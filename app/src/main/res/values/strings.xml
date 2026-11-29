@@ -2,4 +2,53 @@
 <resources>
     <string name="app_name">Health Center</string>
     <string name="placeholder_tagline">Your readings, in one quiet place.</string>
+
+    <!-- Tabs and screens -->
+    <string name="tab_today">Today</string>
+    <string name="tab_history">History</string>
+    <string name="tab_trends">Trends</string>
+    <string name="tab_settings">Settings</string>
+    <string name="title_today">Today</string>
+    <string name="title_history">History</string>
+    <string name="title_trends">Trends</string>
+    <string name="title_settings">Settings</string>
+
+    <!-- Metrics -->
+    <string name="metric_blood_pressure">Blood pressure</string>
+    <string name="metric_blood_glucose">Blood sugar</string>
+    <string name="metric_weight">Weight</string>
+    <string name="metric_body_fat">Body fat</string>
+    <string name="meal_context_fasting">Fasting</string>
+    <string name="meal_context_before">Before meal</string>
+    <string name="meal_context_after">After meal</string>
+    <string name="meal_context_random">Random</string>
+
+    <!-- Shared actions -->
+    <string name="action_log_reading">Log a reading</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="nav_back">Back</string>
+
+    <!-- Loading and empty -->
+    <string name="loading_readings">Loading readings…</string>
+    <string name="empty_readings_title">No readings yet</string>
+    <string name="empty_readings_hint">Log blood pressure, blood sugar, weight, or body fat to start your timeline.</string>
+
+    <!-- Today -->
+    <string name="today_latest_readings">Latest readings</string>
+    <string name="today_recent">Recent</string>
+    <string name="today_not_logged">Not logged yet</string>
+    <string name="today_no_readings">Nothing logged yet</string>
+    <string name="today_no_readings_hint">Your first reading will appear here.</string>
+    <string name="today_privacy">Stored on this device only</string>
+    <string name="today_open_trend">Open %1$s trend</string>
+    <string name="today_edit_reading">Edit %1$s reading</string>
+    <string name="today_updated">Updated %1$s</string>
+
+    <!-- Messages -->
+    <string name="message_reading_saved">Reading saved</string>
+    <string name="message_reading_deleted">Reading deleted</string>
+    <string name="message_save_failed">Could not save the reading</string>
+    <string name="message_delete_failed">Could not delete the reading</string>
 </resources>

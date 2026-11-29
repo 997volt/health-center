@@ -1,0 +1,148 @@
+package io.github.volt997.healthcenter.ui.format
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Percent
+import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.HealthFormat
+import io.github.volt997.healthcenter.domain.HealthReading
+import io.github.volt997.healthcenter.domain.HealthUnits
+import io.github.volt997.healthcenter.domain.MealContext
+import io.github.volt997.healthcenter.domain.MetricType
+import io.github.volt997.healthcenter.ui.theme.TileAccent
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** What one metric is called, coloured, and drawn as. */
+@Composable
+fun MetricType.label(): String = stringResource(
+    when (this) {
+        MetricType.BLOOD_PRESSURE -> R.string.metric_blood_pressure
+        MetricType.BLOOD_GLUCOSE -> R.string.metric_blood_glucose
+        MetricType.WEIGHT -> R.string.metric_weight
+        MetricType.BODY_FAT -> R.string.metric_body_fat
+    },
+)
+
+val MetricType.accent: TileAccent
+    get() = when (this) {
+        MetricType.BLOOD_PRESSURE -> TileAccent.Coral
+        MetricType.BLOOD_GLUCOSE -> TileAccent.Amber
+        MetricType.WEIGHT -> TileAccent.Sky
+        MetricType.BODY_FAT -> TileAccent.Teal
+    }
+
+val MetricType.icon: ImageVector
+    get() = when (this) {
+        MetricType.BLOOD_PRESSURE -> Icons.Filled.MonitorHeart
+        MetricType.BLOOD_GLUCOSE -> Icons.Filled.WaterDrop
+        MetricType.WEIGHT -> Icons.Filled.Scale
+        MetricType.BODY_FAT -> Icons.Filled.Percent
+    }
+
+/** The two parts of a reading's value: the number(s), and the unit after them. */
+data class ReadingValue(val value: String, val unit: String)
+
+fun HealthReading.displayValue(units: HealthUnits): ReadingValue = when (metric) {
+    MetricType.BLOOD_PRESSURE -> ReadingValue(
+        value = "${systolic ?: "—"}/${diastolic ?: "—"}",
+        unit = "mmHg",
+    )
+
+    MetricType.BLOOD_GLUCOSE -> ReadingValue(
+        value = HealthFormat.glucose(glucoseMgDl ?: 0.0, units.glucose),
+        unit = units.glucose.label,
+    )
+
+    MetricType.WEIGHT -> ReadingValue(
+        value = HealthFormat.weight(weightKg ?: 0.0, units.weight),
+        unit = units.weight.label,
+    )
+
+    MetricType.BODY_FAT -> ReadingValue(
+        value = HealthFormat.bodyFat(bodyFatPercent ?: 0.0),
+        unit = "%",
+    )
+}
+
+fun HealthReading.headline(units: HealthUnits): String {
+    val shown = displayValue(units)
+    return "${shown.value} ${shown.unit}"
+}
+
+/** What a row says beneath the value: context first, then the time. */
+fun HealthReading.supportingLine(zone: ZoneId = ZoneId.systemDefault()): String {
+    val time = shortTimestamp(recordedAt, zone = zone)
+    return when (metric) {
+        MetricType.BLOOD_PRESSURE -> pulse?.let { "Pulse $it bpm · $time" } ?: time
+        MetricType.BLOOD_GLUCOSE -> mealContext?.let { "${it.label()} · $time" } ?: time
+        MetricType.WEIGHT, MetricType.BODY_FAT -> time
+    }
+}
+
+@Composable
+fun MealContext.label(): String = stringResource(
+    when (this) {
+        MealContext.FASTING -> R.string.meal_context_fasting
+        MealContext.BEFORE_MEAL -> R.string.meal_context_before
+        MealContext.AFTER_MEAL -> R.string.meal_context_after
+        MealContext.RANDOM -> R.string.meal_context_random
+    },
+)
+
+/** "Today · 8:12 AM", "Yesterday · 7:45 PM", or a date when older. */
+fun shortTimestamp(
+    instant: Instant,
+    now: Instant = Instant.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
+    val moment = instant.atZone(zone)
+    val today = now.atZone(zone).toLocalDate()
+    val time = DateTimeFormatter
+        .ofLocalizedTime(FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(moment)
+    return when (moment.toLocalDate()) {
+        today -> "Today · $time"
+        today.minusDays(1) -> "Yesterday · $time"
+        else -> {
+            val day = DateTimeFormatter
+                .ofPattern("d MMM", locale)
+                .format(moment)
+            "$day · $time"
+        }
+    }
+}
+
+fun fullTimestamp(
+    instant: Instant,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter
+    .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+    .withLocale(locale)
+    .format(instant.atZone(zone))
+
+fun dayLabel(
+    instant: Instant,
+    now: Instant = Instant.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
+    val day = instant.atZone(zone).toLocalDate()
+    val today = now.atZone(zone).toLocalDate()
+    return when (day) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(day)
+    }
+}
