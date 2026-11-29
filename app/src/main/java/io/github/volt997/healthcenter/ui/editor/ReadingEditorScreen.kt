@@ -121,6 +121,7 @@ fun ReadingEditorScreen(
 ) {
     val initialId = initial?.id
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     var metricName by rememberSaveable(initialId) {
         mutableStateOf((initial?.metric ?: initialMetric).name)
     }
@@ -161,7 +162,7 @@ fun ReadingEditorScreen(
     var confirmingDelete by remember { mutableStateOf(false) }
 
     val recordedAt = Instant.ofEpochMilli(recordedAtMillis)
-    val now = remember { Instant.now() }
+    val now = Instant.now()
     val input = ReadingInput(
         id = initial?.id ?: 0L,
         metric = metric,
@@ -178,7 +179,12 @@ fun ReadingEditorScreen(
     val validation = input.validate(units, now)
     val problems = if (attempted) validation.problems else emptyList<FieldProblem>()
 
-    BackHandler(onBack = onBack)
+    fun closeEditor() {
+        focusManager.clearFocus()
+        onBack()
+    }
+
+    BackHandler(enabled = !isSaving, onBack = ::closeEditor)
 
     if (confirmingDelete && initial != null) {
         AlertDialog(
@@ -220,7 +226,7 @@ fun ReadingEditorScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !isSaving) {
+                    IconButton(onClick = ::closeEditor, enabled = !isSaving) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.nav_back),
@@ -251,7 +257,10 @@ fun ReadingEditorScreen(
                 ),
                 onSave = {
                     attempted = true
-                    validation.reading?.let(onSave)
+                    validation.reading?.let { reading ->
+                        focusManager.clearFocus()
+                        onSave(reading)
+                    }
                 },
             )
         },

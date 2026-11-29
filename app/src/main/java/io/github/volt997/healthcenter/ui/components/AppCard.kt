@@ -32,6 +32,7 @@ fun AppCard(
         modifier = interactive.fillMaxWidth(),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.padding(CARD_PADDING), content = content)
     }

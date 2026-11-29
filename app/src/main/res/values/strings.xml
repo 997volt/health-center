@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Health Center</string>
-    <string name="placeholder_tagline">Your readings, in one quiet place.</string>
 
     <!-- Tabs and screens -->
     <string name="tab_today">Today</string>
@@ -84,13 +83,6 @@
         <item quantity="other">%1$d readings</item>
     </plurals>
 
-    <!-- Placeholder tabs; replaced as each surface is built. -->
-    <string name="placeholder_history_title">History is coming next</string>
-    <string name="placeholder_history_hint">The timeline will group readings by day and filter by metric.</string>
-    <string name="placeholder_trends_title">Trends are coming next</string>
-    <string name="placeholder_trends_hint">A chart will show one metric over 7, 30, or 90 days.</string>
-    <string name="placeholder_settings_title">Settings are coming next</string>
-    <string name="placeholder_settings_hint">Units, data ownership, and delete-all will live here.</string>
 
 
     <!-- Log / edit reading -->

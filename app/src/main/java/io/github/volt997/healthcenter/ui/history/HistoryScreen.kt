@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.HealthReading
+import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppFilterChip
@@ -158,7 +159,7 @@ private fun DayHeader(instant: Instant, modifier: Modifier = Modifier) {
 @Composable
 private fun HistoryRow(
     reading: HealthReading,
-    units: io.github.volt997.healthcenter.domain.HealthUnits,
+    units: HealthUnits,
     onOpenReading: (HealthReading) -> Unit,
 ) {
     AppRow(
