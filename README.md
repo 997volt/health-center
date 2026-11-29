@@ -86,7 +86,7 @@ machine can supply a normal JDK/SDK instead.
 | Compose | Empty dashboard, latest values and unit conversion (`TodayScreenTest`) |
 | Manifest | No permissions, backup/transfer excluded |
 
-The implementation currently has 19 tests.
+The implementation currently has 20 tests.
 
 ## Architecture
 
