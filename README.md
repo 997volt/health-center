@@ -26,6 +26,12 @@ about four everyday measurements and the direction they form over time.
 
 *Screenshots use a seeded demo timeline. The app itself ships with no sample data.*
 
+The log sheet starts with the metric choice, keeps the active unit visible, and pins the
+save action above the keyboard. Fixing a reading uses the same screen with saveable values
+and a delete action in the top bar.
+
+<p align="center"><img src="docs/screenshots/log.png" alt="Log reading form" width="300"></p>
+
 ## What works
 
 - **Log a reading** for blood pressure (systolic, diastolic, optional pulse), blood sugar
