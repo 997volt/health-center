@@ -79,6 +79,7 @@ fun HealthReading.headline(units: HealthUnits): String {
 }
 
 /** What a row says beneath the value: context first, then the time. */
+@Composable
 fun HealthReading.supportingLine(zone: ZoneId = ZoneId.systemDefault()): String {
     val time = shortTimestamp(recordedAt, zone = zone)
     return when (metric) {
