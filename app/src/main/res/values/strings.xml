@@ -56,6 +56,34 @@
     <string name="history_empty_filter">No %1$s readings yet</string>
     <string name="history_empty_filter_hint">Log one from the plus button above.</string>
 
+
+    <!-- Trends -->
+    <string name="trend_period_7">7D</string>
+    <string name="trend_period_30">30D</string>
+    <string name="trend_period_90">90D</string>
+    <string name="trends_latest">Latest</string>
+    <string name="trends_average">Average</string>
+    <string name="trends_latest_reading">Latest reading</string>
+    <string name="trends_change">Change</string>
+    <string name="trends_readings_label">Readings</string>
+    <string name="trends_title_label">Trend</string>
+    <string name="trends_recent">Readings in range</string>
+    <string name="trends_empty_title">No %1$s readings in the last %2$d days</string>
+    <string name="trends_empty_hint">Log a reading to start this trend.</string>
+
+    <string name="trends_systolic">Systolic</string>
+    <string name="trends_diastolic">Diastolic</string>
+    <string name="trends_bp_detail">Systolic %1$s · Diastolic %2$s mmHg</string>
+    <string name="trends_glucose_detail">Range %1$s–%2$s %3$s in this window</string>
+    <string name="trends_weight_detail">From %1$s to %2$s %3$s</string>
+    <string name="trends_body_fat_detail">From %1$s%% to %2$s%%</string>
+    <string name="trends_one_point_hint">Add one more reading to draw a line.</string>
+    <string name="trends_chart_description">%1$s trend over the last %2$d days. %3$s. Latest %4$s.</string>
+    <plurals name="trends_reading_count">
+        <item quantity="one">%1$d reading</item>
+        <item quantity="other">%1$d readings</item>
+    </plurals>
+
     <!-- Placeholder tabs; replaced as each surface is built. -->
     <string name="placeholder_history_title">History is coming next</string>
     <string name="placeholder_history_hint">The timeline will group readings by day and filter by metric.</string>

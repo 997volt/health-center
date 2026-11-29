@@ -34,6 +34,7 @@ import io.github.volt997.healthcenter.ui.history.HistoryScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
 import io.github.volt997.healthcenter.ui.today.TodayScreen
+import io.github.volt997.healthcenter.ui.trends.TrendsScreen
 import kotlinx.coroutines.launch
 
 /**
@@ -143,7 +144,17 @@ fun HealthCenterApp(
                 },
                 actions = {
                     if (selectedTab == AppTab.HISTORY || selectedTab == AppTab.TRENDS) {
-                        IconButton(onClick = { openNewReading() }) {
+                        IconButton(
+                            onClick = {
+                                openNewReading(
+                                    if (selectedTab == AppTab.TRENDS) {
+                                        MetricType.valueOf(trendMetricName)
+                                    } else {
+                                        defaultMetric
+                                    },
+                                )
+                            },
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
                                 contentDescription = stringResource(R.string.action_log_reading),
@@ -181,9 +192,12 @@ fun HealthCenterApp(
                     onSelectMetric = { historyFilterName = it?.name },
                     onOpenReading = { openReading(it) },
                 )
-                AppTab.TRENDS -> PlaceholderScreen(
-                    title = stringResource(R.string.placeholder_trends_title),
-                    hint = stringResource(R.string.placeholder_trends_hint),
+                AppTab.TRENDS -> TrendsScreen(
+                    state = state,
+                    selectedMetric = MetricType.valueOf(trendMetricName),
+                    onSelectMetric = { trendMetricName = it.name },
+                    onOpenReading = { openReading(it) },
+                    onLog = { openNewReading(it) },
                 )
                 AppTab.SETTINGS -> PlaceholderScreen(
                     title = stringResource(R.string.placeholder_settings_title),
