@@ -125,6 +125,8 @@ SDK 37 · minSdk 26.
 
 - [Product and UI direction](docs/design.md)
 - [Room v1 schema](app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json)
+- [Release process](docs/RELEASING.md)
+- [Changelog](CHANGELOG.md)
 
 ## Medical note
 

@@ -24,3 +24,6 @@ Thumbs.db
 
 # Workspace-local toolchain
 .toolchain
+
+# Local release artifacts
+/dist/
