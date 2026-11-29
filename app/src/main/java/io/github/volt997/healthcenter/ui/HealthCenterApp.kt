@@ -10,7 +10,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.MetricType
+import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
 import io.github.volt997.healthcenter.ui.history.HistoryScreen
@@ -137,7 +137,7 @@ fun HealthCenterApp(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { HealthSnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {

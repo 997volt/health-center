@@ -508,7 +508,9 @@ private fun summaryStat(readings: List<HealthReading>, units: HealthUnits): Tren
     val earliest = readings.first()
     val metric = latest.metric
     val count = readings.size
-    val detail = when (metric) {
+    val detail = if (count == 1) {
+        stringResource(R.string.trends_single_detail)
+    } else when (metric) {
         MetricType.BLOOD_PRESSURE -> {
             val systolic = readings.mapNotNull { it.systolic }
             val diastolic = readings.mapNotNull { it.diastolic }
@@ -555,13 +557,17 @@ private fun summaryStat(readings: List<HealthReading>, units: HealthUnits): Tren
             "${HealthFormat.glucose(values.average(), units.glucose)} ${units.glucose.label}"
         }
 
-        MetricType.WEIGHT -> {
+        MetricType.WEIGHT -> if (count == 1) {
+            "—"
+        } else {
             val change = (latest.weightKg ?: 0.0) - (earliest.weightKg ?: 0.0)
             val shown = UnitConversion.weightFromKg(abs(change), units.weight)
             signed(change, shown, units.weight.label)
         }
 
-        MetricType.BODY_FAT -> {
+        MetricType.BODY_FAT -> if (count == 1) {
+            "—"
+        } else {
             val change = (latest.bodyFatPercent ?: 0.0) - (earliest.bodyFatPercent ?: 0.0)
             signed(change, abs(change), "%")
         }
