@@ -54,6 +54,43 @@
     <string name="placeholder_settings_title">Settings are coming next</string>
     <string name="placeholder_settings_hint">Units, data ownership, and delete-all will live here.</string>
 
+
+    <!-- Log / edit reading -->
+    <string name="editor_new_title">Log reading</string>
+    <string name="editor_edit_title">Edit reading</string>
+    <string name="editor_what_logging">What are you logging?</string>
+    <string name="editor_edit_hint">Editing a saved reading</string>
+    <string name="editor_choose_metric">Choose %1$s</string>
+    <string name="editor_systolic">Systolic</string>
+    <string name="editor_diastolic">Diastolic</string>
+    <string name="editor_pulse">Pulse (optional)</string>
+    <string name="editor_meal_context">Meal context (optional)</string>
+    <string name="editor_when">When</string>
+    <string name="editor_change_time">Change the time</string>
+    <string name="editor_note">Note (optional)</string>
+    <string name="editor_note_hint">%1$d / %2$d characters</string>
+    <string name="editor_save_new">Save reading</string>
+    <string name="editor_save_edit">Save changes</string>
+    <string name="editor_saving">Saving…</string>
+    <string name="editor_check_fields">Check the highlighted fields.</string>
+    <string name="editor_delete_description">Delete reading</string>
+    <string name="editor_delete_title">Delete this reading?</string>
+    <string name="editor_delete_body">This reading will be removed from your history.</string>
+
+    <!-- Validation -->
+    <string name="error_required">Required.</string>
+    <string name="error_invalid_number">Enter a number.</string>
+    <string name="error_systolic_range">Enter a systolic value between 60 and 250.</string>
+    <string name="error_diastolic_range">Enter a diastolic value between 40 and 150.</string>
+    <string name="error_pulse_range">Enter a pulse between 30 and 220 bpm.</string>
+    <string name="error_glucose_range_mgdl">Enter a blood sugar value between 20 and 600 mg/dL.</string>
+    <string name="error_glucose_range_mmol">Enter a blood sugar value between 1.1 and 33.3 mmol/L.</string>
+    <string name="error_weight_range_kg">Enter a weight between 20 and 400 kg.</string>
+    <string name="error_weight_range_lb">Enter a weight between 44 and 882 lb.</string>
+    <string name="error_body_fat_range">Enter a body fat percentage between 3 and 70.</string>
+    <string name="error_systolic_not_above_diastolic">Systolic must be higher than diastolic.</string>
+    <string name="error_time_in_future">Choose a time that is not in the future.</string>
+
     <!-- Messages -->
     <string name="message_reading_saved">Reading saved</string>
     <string name="message_reading_deleted">Reading deleted</string>

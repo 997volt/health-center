@@ -16,6 +16,13 @@ object TestTags {
     const val EDITOR_DELETE = "editor-delete"
     const val EDITOR_METRIC_PREFIX = "editor-metric-"
     const val EDITOR_WHEN = "editor-when"
+    const val EDITOR_FIELD_SYSTOLIC = "editor-systolic"
+    const val EDITOR_FIELD_DIASTOLIC = "editor-diastolic"
+    const val EDITOR_FIELD_PULSE = "editor-pulse"
+    const val EDITOR_FIELD_GLUCOSE = "editor-glucose"
+    const val EDITOR_FIELD_WEIGHT = "editor-weight"
+    const val EDITOR_FIELD_BODY_FAT = "editor-body-fat"
+    const val EDITOR_FIELD_NOTE = "editor-note"
 
     const val HISTORY_LIST = "history-list"
     const val TREND_CHART = "trend-chart"

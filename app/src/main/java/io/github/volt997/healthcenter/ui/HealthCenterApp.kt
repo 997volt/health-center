@@ -3,9 +3,10 @@ package io.github.volt997.healthcenter.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -17,14 +18,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
+import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
 import io.github.volt997.healthcenter.ui.today.TodayScreen
+import kotlinx.coroutines.launch
 
 /**
  * The single activity's content: one scaffold, four tab roots, and the services that every
@@ -40,6 +45,86 @@ fun HealthCenterApp(
     var selectedTabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var newMetricName by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editorError by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
+    val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
+    val editorOpen = newMetricName != null || editingReading != null
+
+    fun closeEditor() {
+        newMetricName = null
+        editingId = null
+        editorError = null
+        saving = false
+    }
+
+    fun showMessage(message: String) {
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    fun openNewReading(metric: MetricType = defaultMetric) {
+        editorError = null
+        newMetricName = metric.name
+        editingId = null
+    }
+
+    fun openReading(reading: io.github.volt997.healthcenter.domain.HealthReading) {
+        editorError = null
+        editingId = reading.id
+        newMetricName = null
+    }
+
+    LaunchedEffect(editingId, state.isLoading) {
+        if (!state.isLoading && editingId != null && editingReading == null) {
+            closeEditor()
+        }
+    }
+
+    if (editorOpen) {
+        ReadingEditorScreen(
+            initial = editingReading,
+            initialMetric = newMetricName?.let(MetricType::valueOf) ?: defaultMetric,
+            units = state.units,
+            isSaving = saving,
+            saveError = editorError,
+            onBack = { if (!saving) closeEditor() },
+            onSave = { reading ->
+                editorError = null
+                saving = true
+                viewModel.save(
+                    reading = reading,
+                    onSaved = {
+                        closeEditor()
+                        showMessage(context.getString(R.string.message_reading_saved))
+                    },
+                    onFailed = {
+                        saving = false
+                        editorError = context.getString(R.string.message_save_failed)
+                    },
+                )
+            },
+            onDelete = { reading ->
+                saving = true
+                viewModel.delete(
+                    reading = reading,
+                    onDeleted = {
+                        closeEditor()
+                        showMessage(context.getString(R.string.message_reading_deleted))
+                    },
+                    onFailed = {
+                        saving = false
+                        editorError = context.getString(R.string.message_delete_failed)
+                    },
+                )
+            },
+        )
+        return
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -64,7 +149,12 @@ fun HealthCenterApp(
                 .padding(innerPadding),
         ) {
             when (selectedTab) {
-                AppTab.TODAY -> TodayScreen(state = state)
+                AppTab.TODAY -> TodayScreen(
+                    state = state,
+                    onLog = { openNewReading() },
+                    onOpenTrend = { selectedTabName = AppTab.TRENDS.name },
+                    onOpenReading = { openReading(it) },
+                )
                 AppTab.HISTORY -> PlaceholderScreen(
                     title = stringResource(R.string.placeholder_history_title),
                     hint = stringResource(R.string.placeholder_history_hint),

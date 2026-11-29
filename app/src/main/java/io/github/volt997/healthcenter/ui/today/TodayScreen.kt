@@ -19,6 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,6 +38,7 @@ import io.github.volt997.healthcenter.ui.components.AppCard
 import io.github.volt997.healthcenter.ui.components.AppRow
 import io.github.volt997.healthcenter.ui.components.CenteredMessage
 import io.github.volt997.healthcenter.ui.components.IconTile
+import io.github.volt997.healthcenter.ui.components.PrimaryActionButton
 import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.format.accent
@@ -60,6 +63,9 @@ import java.util.Locale
 @Composable
 fun TodayScreen(
     state: HealthUiState,
+    onLog: () -> Unit,
+    onOpenTrend: (MetricType) -> Unit,
+    onOpenReading: (HealthReading) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -96,6 +102,17 @@ fun TodayScreen(
             )
         }
 
+        item(key = "log") {
+            PrimaryActionButton(
+                text = stringResource(R.string.action_log_reading),
+                icon = Icons.Filled.Add,
+                onClick = onLog,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestTags.TODAY_LOG),
+            )
+        }
+
         item(key = "latest") {
             SectionHeader(
                 text = stringResource(R.string.today_latest_readings),
@@ -109,6 +126,7 @@ fun TodayScreen(
                 right = MetricType.BLOOD_GLUCOSE,
                 readings = latestByMetric,
                 units = state.units,
+                onOpenTrend = onOpenTrend,
             )
         }
         item(key = "weight_fat") {
@@ -117,6 +135,7 @@ fun TodayScreen(
                 right = MetricType.BODY_FAT,
                 readings = latestByMetric,
                 units = state.units,
+                onOpenTrend = onOpenTrend,
             )
         }
 
@@ -144,7 +163,11 @@ fun TodayScreen(
                 items = state.readings.take(4),
                 key = { it.id },
             ) { reading ->
-                RecentReadingRow(reading = reading, units = state.units)
+                RecentReadingRow(
+                    reading = reading,
+                    units = state.units,
+                    onOpenReading = onOpenReading,
+                )
             }
         }
 
@@ -179,6 +202,7 @@ private fun MetricCardPair(
     right: MetricType,
     readings: Map<MetricType, HealthReading>,
     units: HealthUnits,
+    onOpenTrend: (MetricType) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -190,6 +214,7 @@ private fun MetricCardPair(
             metric = left,
             reading = readings[left],
             units = units,
+            onOpenTrend = onOpenTrend,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
@@ -198,6 +223,7 @@ private fun MetricCardPair(
             metric = right,
             reading = readings[right],
             units = units,
+            onOpenTrend = onOpenTrend,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
@@ -210,6 +236,7 @@ private fun MetricSummaryCard(
     metric: MetricType,
     reading: HealthReading?,
     units: HealthUnits,
+    onOpenTrend: (MetricType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shownUnit = reading?.displayValue(units)?.unit ?: when (metric) {
@@ -220,7 +247,11 @@ private fun MetricSummaryCard(
     }
     val value = reading?.displayValue(units)?.value ?: "—"
 
-    AppCard(modifier = modifier) {
+    AppCard(
+        modifier = modifier,
+        onClick = { onOpenTrend(metric) },
+        onClickLabel = stringResource(R.string.today_open_trend, metric.label()),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -266,6 +297,7 @@ private fun MetricSummaryCard(
 private fun RecentReadingRow(
     reading: HealthReading,
     units: HealthUnits,
+    onOpenReading: (HealthReading) -> Unit,
 ) {
     AppRow(
         headline = reading.headline(units),
@@ -277,6 +309,15 @@ private fun RecentReadingRow(
                 size = 40.dp,
             )
         },
+        trailing = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        onClick = { onOpenReading(reading) },
+        onClickLabel = stringResource(R.string.today_edit_reading, reading.metric.label()),
         testTag = TestTags.TODAY_RECENT,
     )
 }
