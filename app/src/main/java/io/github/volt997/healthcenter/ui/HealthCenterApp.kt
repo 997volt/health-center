@@ -33,6 +33,7 @@ import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
 import io.github.volt997.healthcenter.ui.history.HistoryScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
+import io.github.volt997.healthcenter.ui.settings.SettingsScreen
 import io.github.volt997.healthcenter.ui.today.TodayScreen
 import io.github.volt997.healthcenter.ui.trends.TrendsScreen
 import kotlinx.coroutines.launch
@@ -199,9 +200,20 @@ fun HealthCenterApp(
                     onOpenReading = { openReading(it) },
                     onLog = { openNewReading(it) },
                 )
-                AppTab.SETTINGS -> PlaceholderScreen(
-                    title = stringResource(R.string.placeholder_settings_title),
-                    hint = stringResource(R.string.placeholder_settings_hint),
+                AppTab.SETTINGS -> SettingsScreen(
+                    state = state,
+                    onGlucoseUnit = viewModel::setGlucoseUnit,
+                    onWeightUnit = viewModel::setWeightUnit,
+                    onDeleteAll = {
+                        viewModel.clearAll(
+                            onCleared = {
+                                showMessage(context.getString(R.string.message_all_readings_deleted))
+                            },
+                            onFailed = {
+                                showMessage(context.getString(R.string.message_clear_failed))
+                            },
+                        )
+                    },
                 )
             }
         }

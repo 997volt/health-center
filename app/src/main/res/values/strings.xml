@@ -129,6 +129,33 @@
     <string name="error_systolic_not_above_diastolic">Systolic must be higher than diastolic.</string>
     <string name="error_time_in_future">Choose a time that is not in the future.</string>
 
+
+    <!-- Settings -->
+    <string name="settings_units">Units</string>
+    <string name="settings_glucose_hint">The unit used on every blood sugar reading and chart.</string>
+    <string name="settings_weight_hint">The unit used on every weight reading and chart.</string>
+    <string name="settings_data">Your data</string>
+    <string name="settings_on_device">On this device only</string>
+    <string name="settings_on_device_hint">There is no account, no cloud copy, and no network permission.</string>
+    <plurals name="settings_saved_count">
+        <item quantity="one">%1$d reading saved</item>
+        <item quantity="other">%1$d readings saved</item>
+    </plurals>
+    <string name="settings_delete_all">Delete all readings</string>
+    <string name="settings_delete_all_hint">Permanently remove every reading from this device.</string>
+    <string name="settings_delete_all_empty">Nothing to delete yet.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_body">A personal record, not a medical device. Health Center does not diagnose, treat, or give emergency guidance.</string>
+    <string name="settings_no_network">No account. No cloud. No analytics.</string>
+    <string name="settings_delete_dialog_title">Delete all readings?</string>
+    <plurals name="settings_delete_dialog_body">
+        <item quantity="one">This permanently removes %1$d reading from this device. It cannot be undone.</item>
+        <item quantity="other">This permanently removes all %1$d readings from this device. It cannot be undone.</item>
+    </plurals>
+    <string name="settings_delete_confirm">Delete all</string>
+    <string name="message_all_readings_deleted">All readings deleted</string>
+    <string name="message_clear_failed">Could not delete the readings</string>
+
     <!-- Messages -->
     <string name="message_reading_saved">Reading saved</string>
     <string name="message_reading_deleted">Reading deleted</string>

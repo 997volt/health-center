@@ -1,0 +1,273 @@
+package io.github.volt997.healthcenter.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.GlucoseUnit
+import io.github.volt997.healthcenter.domain.HealthUnits
+import io.github.volt997.healthcenter.domain.WeightUnit
+import io.github.volt997.healthcenter.ui.HealthUiState
+import io.github.volt997.healthcenter.ui.components.AppCard
+import io.github.volt997.healthcenter.ui.components.AppFilterChip
+import io.github.volt997.healthcenter.ui.components.AppRow
+import io.github.volt997.healthcenter.ui.components.IconTile
+import io.github.volt997.healthcenter.ui.components.SectionHeader
+import io.github.volt997.healthcenter.ui.components.TestTags
+import io.github.volt997.healthcenter.ui.theme.Coral
+import io.github.volt997.healthcenter.ui.theme.Crimson
+import io.github.volt997.healthcenter.ui.theme.TileAccent
+
+/**
+ * The narrow settings surface: units, the record's local ownership, and deletion.
+ *
+ * There is no account toggle and no cloud switch to fill the screen. The whole privacy
+ * model is that there is nowhere for the data to go, and this screen says so once.
+ */
+@Composable
+fun SettingsScreen(
+    state: HealthUiState,
+    onGlucoseUnit: (GlucoseUnit) -> Unit,
+    onWeightUnit: (WeightUnit) -> Unit,
+    onDeleteAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+
+    if (confirmingDelete) {
+        DeleteAllDialog(
+            count = state.readings.size,
+            onDismiss = { confirmingDelete = false },
+            onConfirm = {
+                confirmingDelete = false
+                onDeleteAll()
+            },
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "units_header") {
+            SectionHeader(text = stringResource(R.string.settings_units), modifier = Modifier.padding(top = 8.dp))
+        }
+        item(key = "glucose_unit") {
+            UnitCard(
+                title = stringResource(R.string.metric_blood_glucose),
+                hint = stringResource(R.string.settings_glucose_hint),
+            ) {
+                GlucoseUnit.entries.forEach { unit ->
+                    AppFilterChip(
+                        selected = state.units.glucose == unit,
+                        onClick = { onGlucoseUnit(unit) },
+                        label = unit.label,
+                    )
+                }
+            }
+        }
+        item(key = "weight_unit") {
+            UnitCard(
+                title = stringResource(R.string.metric_weight),
+                hint = stringResource(R.string.settings_weight_hint),
+            ) {
+                WeightUnit.entries.forEach { unit ->
+                    AppFilterChip(
+                        selected = state.units.weight == unit,
+                        onClick = { onWeightUnit(unit) },
+                        label = unit.label,
+                    )
+                }
+            }
+        }
+
+        item(key = "data_header") {
+            SectionHeader(text = stringResource(R.string.settings_data))
+        }
+        item(key = "ownership") {
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(
+                        icon = Icons.Filled.Lock,
+                        accent = TileAccent.Teal,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = stringResource(R.string.settings_on_device),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_on_device_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(vertical = 14.dp),
+                )
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.settings_saved_count,
+                        state.readings.size,
+                        state.readings.size,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        item(key = "delete_all") {
+            val hasReadings = state.readings.isNotEmpty()
+            AppRow(
+                headline = stringResource(R.string.settings_delete_all),
+                supporting = if (hasReadings) {
+                    stringResource(R.string.settings_delete_all_hint)
+                } else {
+                    stringResource(R.string.settings_delete_all_empty)
+                },
+                leading = {
+                    IconTile(
+                        icon = Icons.Filled.DeleteForever,
+                        accent = TileAccent.Coral,
+                    )
+                },
+                trailing = if (hasReadings) {
+                    {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Crimson,
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClick = if (hasReadings) {
+                    { confirmingDelete = true }
+                } else {
+                    null
+                },
+                onClickLabel = stringResource(R.string.settings_delete_all),
+                headlineColor = if (hasReadings) Crimson else MaterialTheme.colorScheme.onSurface,
+                testTag = TestTags.SETTINGS_CLEAR,
+            )
+        }
+
+        item(key = "about_header") {
+            SectionHeader(text = stringResource(R.string.settings_about))
+        }
+        item(key = "about") {
+            AppCard {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_about_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_no_network),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnitCard(
+    title: String,
+    hint: String,
+    chips: @Composable () -> Unit,
+) {
+    AppCard {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Row(
+            modifier = Modifier.padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            chips()
+        }
+    }
+}
+
+@Composable
+private fun DeleteAllDialog(
+    count: Int,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_delete_dialog_title)) },
+        text = {
+            Text(
+                pluralStringResource(
+                    R.plurals.settings_delete_dialog_body,
+                    count,
+                    count,
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.settings_delete_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
