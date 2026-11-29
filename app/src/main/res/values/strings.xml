@@ -46,6 +46,16 @@
     <string name="today_edit_reading">Edit %1$s reading</string>
     <string name="today_updated">Updated %1$s</string>
 
+
+    <!-- History -->
+    <string name="history_filter_all">All</string>
+    <plurals name="history_reading_count">
+        <item quantity="one">%1$d reading</item>
+        <item quantity="other">%1$d readings</item>
+    </plurals>
+    <string name="history_empty_filter">No %1$s readings yet</string>
+    <string name="history_empty_filter_hint">Log one from the plus button above.</string>
+
     <!-- Placeholder tabs; replaced as each surface is built. -->
     <string name="placeholder_history_title">History is coming next</string>
     <string name="placeholder_history_hint">The timeline will group readings by day and filter by metric.</string>

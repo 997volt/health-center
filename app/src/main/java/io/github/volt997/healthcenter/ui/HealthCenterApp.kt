@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +30,7 @@ import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
+import io.github.volt997.healthcenter.ui.history.HistoryScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
 import io.github.volt997.healthcenter.ui.today.TodayScreen
@@ -48,6 +53,8 @@ fun HealthCenterApp(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
+    var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
     var newMetricName by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editorError by remember { mutableStateOf<String?>(null) }
@@ -134,6 +141,16 @@ fun HealthCenterApp(
                 title = {
                     TopBarTitle(text = stringResource(selectedTab.titleRes))
                 },
+                actions = {
+                    if (selectedTab == AppTab.HISTORY || selectedTab == AppTab.TRENDS) {
+                        IconButton(onClick = { openNewReading() }) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = stringResource(R.string.action_log_reading),
+                            )
+                        }
+                    }
+                },
             )
         },
         bottomBar = {
@@ -152,12 +169,17 @@ fun HealthCenterApp(
                 AppTab.TODAY -> TodayScreen(
                     state = state,
                     onLog = { openNewReading() },
-                    onOpenTrend = { selectedTabName = AppTab.TRENDS.name },
+                    onOpenTrend = {
+                        trendMetricName = it.name
+                        selectedTabName = AppTab.TRENDS.name
+                    },
                     onOpenReading = { openReading(it) },
                 )
-                AppTab.HISTORY -> PlaceholderScreen(
-                    title = stringResource(R.string.placeholder_history_title),
-                    hint = stringResource(R.string.placeholder_history_hint),
+                AppTab.HISTORY -> HistoryScreen(
+                    state = state,
+                    selectedMetric = historyFilterName?.let(MetricType::valueOf),
+                    onSelectMetric = { historyFilterName = it?.name },
+                    onOpenReading = { openReading(it) },
                 )
                 AppTab.TRENDS -> PlaceholderScreen(
                     title = stringResource(R.string.placeholder_trends_title),
