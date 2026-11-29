@@ -483,10 +483,26 @@ private fun ReadingFields(
     problems: List<FieldProblem>,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = metric.label(),
-            style = MaterialTheme.typography.titleSmall,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = metric.label(),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = when (metric) {
+                    MetricType.BLOOD_PRESSURE -> "mmHg · bpm"
+                    MetricType.BLOOD_GLUCOSE -> units.glucose.label
+                    MetricType.WEIGHT -> units.weight.label
+                    MetricType.BODY_FAT -> "%"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         when (metric) {
             MetricType.BLOOD_PRESSURE -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
