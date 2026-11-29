@@ -97,8 +97,9 @@ class ReadingInputTest {
         ).validate(units.copy(glucose = GlucoseUnit.MMOL_L), now)
 
         assertThat(result.isValid).isTrue()
-        assertThat(result.reading!!.glucoseMgDl!!).isWithin(0.01).of(99.1)
-        assertThat(result.reading!!.mealContext).isEqualTo(MealContext.FASTING)
+        val reading = result.reading!!
+        assertThat(reading.glucoseMgDl!!).isWithin(0.01).of(99.1)
+        assertThat(reading.mealContext).isEqualTo(MealContext.FASTING)
     }
 
     @Test
