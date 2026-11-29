@@ -7,7 +7,7 @@ the same near-black Compose surfaces, soft raised cards, colour-coded icon tiles
 screen titles, and a bottom tab bar with a selected pill. The domain is different — this app is
 about four everyday measurements and the direction they form over time.
 
-> **Status:** MVP implemented and checked on a Pixel 6 / Android 16 emulator.
+> **Status:** MVP implemented. [Download the latest signed APK](https://github.com/997volt/health-center/releases/latest) for Android 8.0+.
 
 <table>
   <tr>
