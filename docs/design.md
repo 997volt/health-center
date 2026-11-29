@@ -3,6 +3,8 @@
 Health Center is a calm, local-only health journal for four metrics. It is designed to feel
 like a sibling of `997volt/workout`, not a generic Material fitness template.
 
+> **Status:** implemented. See the [README](../README.md) for build, test and privacy details.
+
 ## Product intent
 
 - **One job:** record blood pressure, blood glucose, weight, and body fat quickly.
@@ -58,7 +60,8 @@ button, borrowing the flow shape of the workout measurement editor.
 ### Log reading
 
 - Metric selector at the top, with the selected metric's accent.
-- Field labels state units. Numeric keyboards where appropriate.
+- The active unit for the selected metric is shown beside the fields, and the numeric
+  keyboard matches the value.
 - Blood pressure: systolic and diastolic side by side; optional pulse.
 - Blood sugar: value plus an optional meal context (fasting, before meal, after meal,
   random).
