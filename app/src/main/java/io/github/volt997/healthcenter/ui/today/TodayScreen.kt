@@ -42,6 +42,7 @@ import io.github.volt997.healthcenter.ui.components.PrimaryActionButton
 import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.format.accent
+import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.displayValue
 import io.github.volt997.healthcenter.ui.format.headline
 import io.github.volt997.healthcenter.ui.format.icon
@@ -52,7 +53,6 @@ import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import io.github.volt997.healthcenter.ui.theme.MetricValueStyle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * The first screen: the latest value for each metric, then the newest readings.
@@ -81,10 +81,11 @@ fun TodayScreen(
         .groupBy { it.metric }
         .mapValues { (_, rows) -> rows.first() }
     val now = LocalDate.now()
+    val locale = currentLocale()
     val date = DateTimeFormatter
-        .ofPattern("EEEE, d MMMM", Locale.getDefault())
+        .ofPattern("EEEE, d MMMM", locale)
         .format(now)
-        .uppercase(Locale.getDefault())
+        .uppercase(locale)
 
     LazyColumn(
         modifier = modifier

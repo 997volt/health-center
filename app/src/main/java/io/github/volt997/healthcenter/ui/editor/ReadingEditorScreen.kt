@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +80,7 @@ import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.format.accent
+import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.fullTimestamp
 import io.github.volt997.healthcenter.ui.format.icon
 import io.github.volt997.healthcenter.ui.format.label
@@ -86,7 +88,6 @@ import io.github.volt997.healthcenter.ui.theme.color
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.Locale
 
 private enum class EditorFieldTag {
     SYSTOLIC,
@@ -352,7 +353,14 @@ fun ReadingEditorScreen(
                         .testTag(TestTags.EDITOR_FIELD_NOTE),
                     label = { Text(stringResource(R.string.editor_note)) },
                     supportingText = {
-                        Text(stringResource(R.string.editor_note_hint, note.length, MAX_NOTE_LENGTH))
+                        Text(
+                            pluralStringResource(
+                                R.plurals.editor_note_hint,
+                                MAX_NOTE_LENGTH,
+                                note.length,
+                                MAX_NOTE_LENGTH,
+                            ),
+                        )
                     },
                     enabled = !isSaving,
                     minLines = 2,
@@ -380,7 +388,7 @@ private fun MetricSelector(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = stringResource(R.string.editor_what_logging).uppercase(Locale.getDefault()),
+            text = stringResource(R.string.editor_what_logging).uppercase(currentLocale()),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 2.dp),
@@ -638,7 +646,7 @@ private fun WhenCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.editor_when).uppercase(Locale.getDefault()),
+                    text = stringResource(R.string.editor_when).uppercase(currentLocale()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

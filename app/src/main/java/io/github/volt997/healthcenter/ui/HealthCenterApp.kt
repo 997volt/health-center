@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,7 +52,12 @@ fun HealthCenterApp(
     val selectedTab = AppTab.valueOf(selectedTabName)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val readingSaved = stringResource(R.string.message_reading_saved)
+    val saveFailed = stringResource(R.string.message_save_failed)
+    val readingDeleted = stringResource(R.string.message_reading_deleted)
+    val deleteFailed = stringResource(R.string.message_delete_failed)
+    val allDeleted = stringResource(R.string.message_all_readings_deleted)
+    val clearFailed = stringResource(R.string.message_clear_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
@@ -109,11 +113,11 @@ fun HealthCenterApp(
                     reading = reading,
                     onSaved = {
                         closeEditor()
-                        showMessage(context.getString(R.string.message_reading_saved))
+                        showMessage(readingSaved)
                     },
                     onFailed = {
                         saving = false
-                        editorError = context.getString(R.string.message_save_failed)
+                        editorError = saveFailed
                     },
                 )
             },
@@ -123,11 +127,11 @@ fun HealthCenterApp(
                     reading = reading,
                     onDeleted = {
                         closeEditor()
-                        showMessage(context.getString(R.string.message_reading_deleted))
+                        showMessage(readingDeleted)
                     },
                     onFailed = {
                         saving = false
-                        editorError = context.getString(R.string.message_delete_failed)
+                        editorError = deleteFailed
                     },
                 )
             },
@@ -207,10 +211,10 @@ fun HealthCenterApp(
                     onDeleteAll = {
                         viewModel.clearAll(
                             onCleared = {
-                                showMessage(context.getString(R.string.message_all_readings_deleted))
+                                showMessage(allDeleted)
                             },
                             onFailed = {
-                                showMessage(context.getString(R.string.message_clear_failed))
+                                showMessage(clearFailed)
                             },
                         )
                     },

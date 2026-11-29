@@ -58,6 +58,7 @@ import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.components.TrendChart
 import io.github.volt997.healthcenter.ui.format.accent
+import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.displayValue
 import io.github.volt997.healthcenter.ui.format.headline
 import io.github.volt997.healthcenter.ui.format.icon
@@ -72,7 +73,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -102,6 +102,7 @@ fun TrendsScreen(
     val range = TrendRange.valueOf(rangeName)
     val now = remember { Instant.now() }
     val from = now.minus(range.days, ChronoUnit.DAYS)
+    val locale = currentLocale()
     val readings = remember(state.readings, selectedMetric, range, now) {
         state.readings
             .filter { it.metric == selectedMetric }
@@ -174,10 +175,10 @@ fun TrendsScreen(
             val series = chartSeries(readings, state.units)
             val stat = summaryStat(readings, state.units)
             val startLabel = DateTimeFormatter
-                .ofPattern("d MMM", Locale.getDefault())
+                .ofPattern("d MMM", locale)
                 .format(from.atZone(ZoneId.systemDefault()))
             val endLabel = DateTimeFormatter
-                .ofPattern("d MMM", Locale.getDefault())
+                .ofPattern("d MMM", locale)
                 .format(now.atZone(ZoneId.systemDefault()))
 
             LazyColumn(
@@ -192,7 +193,6 @@ fun TrendsScreen(
                         latest = latest,
                         latestValue = latestValue,
                         stat = stat,
-                        units = state.units,
                     )
                 }
 
@@ -204,7 +204,7 @@ fun TrendsScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.trends_title_label)
-                                    .uppercase(Locale.getDefault()),
+                                    .uppercase(locale),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -278,11 +278,10 @@ private fun SummaryCard(
     latest: HealthReading,
     latestValue: io.github.volt997.healthcenter.ui.format.ReadingValue,
     stat: TrendStat,
-    units: HealthUnits,
 ) {
     AppCard {
         Text(
-            text = stringResource(R.string.trends_latest).uppercase(Locale.getDefault()),
+            text = stringResource(R.string.trends_latest).uppercase(currentLocale()),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -410,7 +409,7 @@ private fun EmptyTrend(
     ) {
         AppCard {
             Text(
-                text = stringResource(R.string.trends_empty_title, metric.label(), days),
+                text = pluralStringResource(R.plurals.trends_empty_title, days.toInt(), metric.label(), days),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Start,
             )
@@ -607,8 +606,9 @@ private fun chartDescription(
     val metricLabel = metric.label()
     val countText = pluralStringResource(R.plurals.trends_reading_count, count, count)
     val latestText = latest.headline(units)
-    return stringResource(
-        R.string.trends_chart_description,
+    return pluralStringResource(
+        R.plurals.trends_chart_description,
+        days.toInt(),
         metricLabel,
         days,
         countText,

@@ -32,6 +32,7 @@ import io.github.volt997.healthcenter.ui.components.CenteredMessage
 import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.format.accent
+import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.dayLabel
 import io.github.volt997.healthcenter.ui.format.headline
 import io.github.volt997.healthcenter.ui.format.icon
@@ -40,7 +41,6 @@ import io.github.volt997.healthcenter.ui.format.supportingLine
 import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 /**
  * The record: every reading, newest first, grouped by the local day it belongs to.
@@ -149,7 +149,7 @@ fun HistoryScreen(
 @Composable
 private fun DayHeader(instant: Instant, modifier: Modifier = Modifier) {
     Text(
-        text = dayLabel(instant).uppercase(Locale.getDefault()),
+        text = dayLabel(instant).uppercase(currentLocale()),
         style = EyebrowStyle,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,

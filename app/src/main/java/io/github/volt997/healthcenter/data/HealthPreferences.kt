@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.WeightUnit
@@ -18,12 +19,12 @@ class HealthPreferences(context: Context) {
     val units: StateFlow<HealthUnits> = _units.asStateFlow()
 
     fun setGlucoseUnit(unit: GlucoseUnit) {
-        preferences.edit().putString(KEY_GLUCOSE_UNIT, unit.name).apply()
+        preferences.edit { putString(KEY_GLUCOSE_UNIT, unit.name) }
         _units.update { it.copy(glucose = unit) }
     }
 
     fun setWeightUnit(unit: WeightUnit) {
-        preferences.edit().putString(KEY_WEIGHT_UNIT, unit.name).apply()
+        preferences.edit { putString(KEY_WEIGHT_UNIT, unit.name) }
         _units.update { it.copy(weight = unit) }
     }
 

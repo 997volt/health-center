@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.HealthFormat
@@ -20,6 +21,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+
+/** The active locale as observable Compose state, not a stale `Locale.getDefault()`. */
+@Composable
+fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /** What one metric is called, coloured, and drawn as. */
 @Composable

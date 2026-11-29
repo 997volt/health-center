@@ -47,6 +47,13 @@ android {
             isIncludeAndroidResources = true
         }
     }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = true
+        // A dependency bump is a deliberate maintenance act, not a source error.
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
 }
 
 dependencies {
