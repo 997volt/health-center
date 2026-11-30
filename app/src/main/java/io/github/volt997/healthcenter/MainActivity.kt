@@ -21,6 +21,10 @@ import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private companion object {
+        const val EXTRA_ALLOW_SCREENSHOTS = "allow_screenshots"
+    }
+
     /**
      * The app's language is resolved before any resource is loaded.
      *
@@ -46,7 +50,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A health journal should not appear in the recents thumbnail or a screen recording.
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Debug builds may opt out for documentation/tests with
+        // `adb shell am start ... --ez allow_screenshots true`; release builds always secure it.
+        val allowScreenshots = BuildConfig.DEBUG &&
+            intent?.getBooleanExtra(EXTRA_ALLOW_SCREENSHOTS, false) == true
+        if (!allowScreenshots) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
