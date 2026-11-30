@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-11-30
 
 - Full Polish translation, selected automatically when the device language is Polish.
 - Language setting with System default, English, and Polski; the choice is stored on the device

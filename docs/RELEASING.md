@@ -78,8 +78,8 @@ gh release create v0.2.0 \
   dist/SHA256SUMS.txt
 ```
 
-The 0.1.0 artifacts in `dist/` predate the review fixes on `main`; do not reuse that tag for a
-build that includes them.
+0.2.0 is the current release; bump `versionCode`/`versionName` before building, and do not
+reuse an old tag for a new artifact.
 
 The APK is for direct installation. The AAB is for a store such as Google Play; it is not
 installable on a phone by itself.

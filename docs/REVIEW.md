@@ -353,8 +353,7 @@ build is otherwise warning-free.
   `INTERNET` permission, only the AndroidX self permission. `tools/verify-release-permissions.sh`
   passes.
 - A device smoke test is in `app/src/androidTest`; CI runs it on an API 36 emulator.
-- The 0.1.0 release artifacts in `dist/` predate these fixes; a new version bump/tag is required
-  to publish them.
+- 0.2.0 (versionCode 2) ships these fixes; the 0.1.0 artifacts in `dist/` are historical.
 
 ---
 

@@ -9,10 +9,8 @@ the same near-black Compose surfaces, soft raised cards, colour-coded icon tiles
 screen titles, and a bottom tab bar with a selected pill. The domain is different — this app is
 about four everyday measurements and the direction they form over time.
 
-> **Status:** MVP implemented and reviewed. [Download the signed 0.1.0 APK](https://github.com/997volt/health-center/releases/tag/v0.1.0)
-> for Android 8.0+. The 0.1.0 release predates the review fixes on `main` (export/import,
-> accessibility, Polish dates, R8); a new release is required to ship them. See
-> [CHANGELOG.md](CHANGELOG.md).
+> **Status:** 0.2.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> for Android 8.0+. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes.
 
 <table>
   <tr>
@@ -29,8 +27,7 @@ about four everyday measurements and the direction they form over time.
   </tr>
 </table>
 
-*Screenshots use a seeded demo timeline and were captured for 0.1.0; newer UI changes are in
-`main` but not in those images. The app itself ships with no sample data.*
+*Screenshots use a seeded demo timeline. The app itself ships with no sample data.*
 
 The log form starts with the metric choice, keeps the active unit visible, and pins the save
 action above the keyboard. Fixing a reading uses the same screen; closing a changed form asks
