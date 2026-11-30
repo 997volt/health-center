@@ -33,7 +33,9 @@ identity for the app; losing it means installed builds cannot be updated in plac
 ```
 
 If `keystore.properties` is present, Gradle signs the release APK and AAB. Without it the release
-APK still builds unsigned.
+APK still builds unsigned. The release has R8 and resource shrinking enabled; the current APK is
+about 1.4 MB rather than the 12.9 MB of the 0.1.0 build, so an unexpected size jump is worth
+investigating before publishing.
 
 Verify the artifact before publishing:
 
@@ -42,28 +44,42 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs \
   app/build/outputs/apk/release/app-release.apk
 
 $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging \
-  app/build/outputs/apk/release/app-release.apk | head -4
+  app/build/outputs/apk/release/app-release.apk | head -6
+
+tools/verify-release-permissions.sh app/build/outputs/apk/release/app-release.apk
 ```
 
-The release must not contain `application-debuggable`.
+The release must not contain `application-debuggable`, and the permission script must report no
+`INTERNET` and no permission beyond the AndroidX self permission. CI runs the same checks.
+
+If the app is published to a store, link [PRIVACY.md](../PRIVACY.md) in the store listing. The
+repository is MIT-licensed; see [LICENSE](../LICENSE) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Publish to GitHub
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Add the release to `CHANGELOG.md`.
 3. Build and verify.
-4. Commit, tag, and create the release:
+4. Commit, tag, and create the release (the example uses 0.2.0):
 
 ```bash
-git tag -a v0.1.0 -m "Health Center 0.1.0"
-git push origin v0.1.0
-gh release create v0.1.0 \
-  --title "Health Center 0.1.0" \
+cp app/build/outputs/apk/release/app-release.apk dist/health-center-0.2.0.apk
+cp app/build/outputs/bundle/release/app-release.aab dist/health-center-0.2.0.aab
+(cd dist && sha256sum health-center-0.2.0.apk health-center-0.2.0.aab > SHA256SUMS.txt)
+
+git tag -a v0.2.0 -m "Health Center 0.2.0"
+git push origin v0.2.0
+gh release create v0.2.0 \
+  --title "Health Center 0.2.0" \
   --notes-file release-notes.md \
-  dist/health-center-0.1.0.apk \
-  dist/health-center-0.1.0.aab \
+  dist/health-center-0.2.0.apk \
+  dist/health-center-0.2.0.aab \
   dist/SHA256SUMS.txt
 ```
+
+The 0.1.0 artifacts in `dist/` predate the review fixes on `main`; do not reuse that tag for a
+build that includes them.
 
 The APK is for direct installation. The AAB is for a store such as Google Play; it is not
 installable on a phone by itself.

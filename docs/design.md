@@ -43,7 +43,7 @@ Four tabs:
 1. **Today** — latest snapshot, log action, recent readings.
 2. **History** — all readings, filterable by metric, grouped by day.
 3. **Trends** — one metric at a time, with a date range and line chart.
-4. **Settings** — units, data ownership, delete all.
+4. **Settings** — language, units, export/import, data ownership, delete all.
 
 The log/edit form opens as a full screen with its own top bar and a pinned primary Save
 button, borrowing the flow shape of the workout measurement editor.
@@ -53,9 +53,13 @@ button, borrowing the flow shape of the workout measurement editor.
 ### Today
 
 - Top bar: `TODAY`, centred and tracked.
-- A two-column grid of latest-reading cards. Empty metrics say "Not logged yet".
+- A **Snapshot** eyebrow with the current date; the cards show the latest value per metric,
+  not necessarily a reading from today.
+- A two-column grid of latest-reading cards with a chevron affordance; empty metrics say
+  "Not logged yet".
 - A full-width primary action: **Log a reading**.
-- Section **Recent** listing the newest readings.
+- Section **Recent** listing the newest readings, with the note previewed on each row and a
+  **View all readings** action when there are more than four.
 
 ### Log reading
 
@@ -66,9 +70,12 @@ button, borrowing the flow shape of the workout measurement editor.
 - Blood sugar: value plus an optional meal context (fasting, before meal, after meal,
   random).
 - Weight and body fat: one decimal field.
-- "When" defaults to now and can be edited with the platform date and time pickers.
-- Optional note.
+- "When" defaults to now and can be edited with the platform date and time pickers; a future
+  time is rejected rather than silently clamped.
+- Optional note, capped at 200 characters in both the form and the domain.
 - Save validates and keeps the user's input on failure.
+- Closing a form with unsaved changes asks before discarding them; the form is restored across
+  rotation and the save/delete operation lives in the ViewModel.
 
 ### History
 
@@ -79,19 +86,25 @@ button, borrowing the flow shape of the workout measurement editor.
 
 ### Trends
 
-- Metric and range (`7D`, `30D`, `90D`) selectors.
-- Summary card: latest, average, count.
-- Line chart drawn with Compose Canvas on the same surface as the cards.
+- Metric and range (`7D`, `30D`, `90D`) selectors; the range survives tab switches.
+- Summary card: latest, then a metric-specific statistic and count. Blood pressure shows its
+  average and a pulse range; blood sugar shows its range and states a separate average across
+  meal contexts; weight and body fat show the signed change over the window.
+- Line chart drawn with Compose Canvas on the same surface as the cards, never anchored at zero
+  just to make a slope visible, and never showing a negative tick for a non-negative metric.
 - Blood pressure plots systolic and diastolic as two series.
-- Missing days are gaps, never zeroes.
+- A day with no reading is simply absent from the x-axis; no zero is invented.
 
 ### Settings
 
 - Language: follows the system by default, with System / English / Polski choices that
-  persist locally and reload the app.
+  persist locally and reload the app; both languages are declared for Android's per-app
+  language setting.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
-- Data section: number of readings, **Delete all readings** with confirmation.
-- About: local-only privacy statement and the medical disclaimer.
+- Data section: number of readings, **Export readings** (CSV via the system file picker),
+  **Import readings** (CSV, with a confirmation that duplicates are not detected), and
+  **Delete all readings** with confirmation.
+- About: version, local-only privacy statement and the medical disclaimer.
 
 ## Data and units
 
@@ -103,23 +116,35 @@ Canonical storage:
 - Body fat: percent.
 - Timestamp: epoch milliseconds, displayed in the device timezone.
 
-Display conversions happen at the edge. Changing units never rewrites stored values.
+Display conversions happen at the edge. Changing units never rewrites stored values. The
+editor seeds its fields from the stored value (up to four decimals in a converted unit), not
+from the rounded display string, so opening and saving an untouched edit does not silently
+change the record.
+
+## Data portability
+
+Readings can be exported as a header-based CSV with canonical units, quoted notes and a UTF-8
+BOM for spreadsheets. Import adds each valid row through the same validation as the form and
+counts malformed rows instead of aborting the whole file. The file never leaves the device
+except through the system picker the user chooses; no network permission exists.
 
 Validation is a form guard, not medical classification:
 
 - Blood pressure: systolic 60–250, diastolic 40–150, systolic greater than diastolic,
   pulse 30–220.
-- Blood glucose: 20–600 mg/dL (1.1–33.3 mmol/L).
-- Weight: 20–400 kg (44–882 lb).
+- Blood glucose: 20–600 mg/dL (1.11–33.3 mmol/L).
+- Weight: 20–400 kg (44.1–881.8 lb).
 - Body fat: 3–70%.
 
 ## Accessibility
 
 - Every field has a visible label, not just a placeholder.
-- Row actions carry named click labels.
+- Row actions carry named click labels and notes are shown in the rows.
 - Chart summaries are available as text; the history list is the full data alternative.
-- 48 dp minimum targets; system font scaling supported.
+- 48 dp minimum touch targets, including filter chips whose visual height is 32 dp; metric
+  values wrap to two lines and the save bar grows instead of clipping at large font scales.
 - Colour is reinforced by icons, labels, and values.
+- `FLAG_SECURE` keeps readings out of the recents thumbnail and screen recordings.
 
 ## Non-goals for the first release
 

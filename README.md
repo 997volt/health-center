@@ -1,5 +1,7 @@
 # Health Center
 
+[![CI](https://github.com/997volt/health-center/actions/workflows/ci.yml/badge.svg)](https://github.com/997volt/health-center/actions/workflows/ci.yml)
+
 A private, local-only Android journal for **blood pressure, blood sugar, weight, and body fat**.
 
 Health Center is designed as a sibling of [997volt/workout](https://github.com/997volt/workout):
@@ -7,8 +9,10 @@ the same near-black Compose surfaces, soft raised cards, colour-coded icon tiles
 screen titles, and a bottom tab bar with a selected pill. The domain is different — this app is
 about four everyday measurements and the direction they form over time.
 
-> **Status:** MVP implemented. [Download the latest signed APK](https://github.com/997volt/health-center/releases/latest) for Android 8.0+.
-> The download currently corresponds to the 0.1.0 tag; language selection below is on `main` for the next release.
+> **Status:** MVP implemented and reviewed. [Download the signed 0.1.0 APK](https://github.com/997volt/health-center/releases/tag/v0.1.0)
+> for Android 8.0+. The 0.1.0 release predates the review fixes on `main` (export/import,
+> accessibility, Polish dates, R8); a new release is required to ship them. See
+> [CHANGELOG.md](CHANGELOG.md).
 
 <table>
   <tr>
@@ -25,11 +29,12 @@ about four everyday measurements and the direction they form over time.
   </tr>
 </table>
 
-*Screenshots use a seeded demo timeline. The app itself ships with no sample data.*
+*Screenshots use a seeded demo timeline and were captured for 0.1.0; newer UI changes are in
+`main` but not in those images. The app itself ships with no sample data.*
 
-The log sheet starts with the metric choice, keeps the active unit visible, and pins the
-save action above the keyboard. Fixing a reading uses the same screen with saveable values
-and a delete action in the top bar.
+The log form starts with the metric choice, keeps the active unit visible, and pins the save
+action above the keyboard. Fixing a reading uses the same screen; closing a changed form asks
+before discarding it, and an existing reading can be deleted from the top bar.
 
 <p align="center"><img src="docs/screenshots/log.png" alt="Log reading form" width="300"></p>
 
@@ -37,16 +42,25 @@ and a delete action in the top bar.
 
 - **Log a reading** for blood pressure (systolic, diastolic, optional pulse), blood sugar
   (with meal context), weight, or body fat.
-- **Backdate** with the platform date and time pickers; add a short note.
-- **Edit or delete** any saved reading. Deletions and saves are confirmed.
-- **Today** shows the latest value for all four metrics and the newest readings.
+- **Backdate** with the platform date and time pickers; add a short note. Notes are visible in
+  the reading rows, not only in the editor.
+- **Edit or delete** any saved reading. Closing an edited form with unsaved changes asks first;
+  deletions use a confirmation dialog, and both save and delete report failures.
+- **Today** shows the latest value for all four metrics, the newest readings, and a “view all”
+  link when there are more than four. Metric cards open the matching trend.
 - **History** groups readings by local day and filters by metric.
 - **Trends** shows 7, 30, or 90 days for one metric, with a custom Compose-canvas chart,
-  latest value, summary and recent readings. Blood pressure has systolic and diastolic series.
+  latest value, summary and recent readings. Blood pressure has systolic and diastolic series
+  plus a pulse range; blood sugar shows a range with a separate average across meal contexts.
 - **Units** switch between `mg/dL`/`mmol/L` and `kg`/`lb` without rewriting stored values.
+  Editing a reading preserves its stored precision instead of rounding it to the display copy.
 - **Language** follows the system by default, with a persisted choice between System, English,
-  and Polski in Settings. Changing it reloads the app in the new language.
-- **Delete all** with a confirmation sheet and a count of what will be removed.
+  and Polski in Settings. Changing it reloads the app in the new language; both languages are
+  declared in `res/xml/locales_config.xml` for Android's per-app language settings.
+- **Export and import** readings as CSV through Android's file picker. The export uses canonical
+  units and quoted notes, so it can move between devices; an import adds the file's valid rows
+  and reports how many malformed rows were skipped.
+- **Delete all** with a confirmation dialog and a count of what will be removed.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
 classifications and no target bands. It is a record, not a diagnosis.
@@ -55,13 +69,21 @@ classifications and no target bands. It is a record, not a diagnosis.
 
 - No account, no cloud sync, no analytics.
 - **No network permission** is declared. There is nowhere for the data to go.
+- The only permission in the built package is the signature-level
+  `io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` AndroidX defines for
+  its own receiver. `tools/verify-release-permissions.sh` fails CI if any other permission,
+  especially `INTERNET`, appears in an APK.
 - Android backup and device-to-device transfer are excluded in
   `data_extraction_rules.xml` and `backup_rules.xml`.
-- Readings live in app-private Room storage; unit choices live in app-private preferences.
-- The one irreversible action — deleting all readings — is behind a confirmation sheet.
+- Readings live in app-private, unencrypted Room storage; unit and language choices live in
+  app-private preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
+- Export/import is user-initiated: a file leaves the app only where the user points the system
+  picker, and the app never uploads it.
+- Deleting one reading or all of them is irreversible and confirmed by a dialog.
 
-`ManifestPrivacyTest` asserts the no-permission and no-backup facts so the README cannot drift
-from the package.
+`ManifestPrivacyTest` checks the source manifest and, when the build output exists, the merged
+manifest. The final APK is checked in CI by `tools/verify-release-permissions.sh`. The full
+statement is in [PRIVACY.md](PRIVACY.md).
 
 ## Build
 
@@ -74,13 +96,24 @@ Requirements:
 ```bash
 ./gradlew assembleDebug
 # app/build/outputs/apk/debug/app-debug.apk
+
+./gradlew assembleRelease
+# app/build/outputs/apk/release/app-release.apk (signed from keystore.properties, or unsigned)
 ```
 
 Quality gate:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
+# with an emulator or device:
+./gradlew connectedDebugAndroidTest
+# verify the built APK's permissions:
+tools/verify-release-permissions.sh app/build/outputs/apk/debug/app-debug.apk
 ```
+
+The release uses R8 and resource shrinking: the 0.1.0 APK was ~12.9 MB; the current release
+build is ~1.4 MB. CI (`.github/workflows/ci.yml`) runs the unit/lint/release gate, the APK
+permission check, and an emulator smoke test.
 
 The repository carries the wrapper (Gradle 9.8.2) and can use a workspace-local `.toolchain/`
 via `tools/android-env.sh`. That directory is machine-specific and gitignored; CI or another
@@ -90,47 +123,63 @@ machine can supply a normal JDK/SDK instead.
 
 | Layer | Coverage |
 |---|---|
-| Domain | Unit conversions, display precision, every validation rule, future timestamps |
-| Persistence | Room insert/update/delete/clear and newest-first ordering (Robolectric) |
-| Compose | Empty dashboard, latest values and unit conversion; language selection wiring |
-| Localisation | Every translatable resource has Polish copy, and format placeholders match |
-| Manifest | No permissions, backup/transfer excluded |
+| Domain | Unit conversions, editable-precision round trips, every validation rule, note limits, decimal parsing, per-metric invariants, future timestamps |
+| Persistence | Room insert/update/delete/clear, newest-first ordering, update-missing failure, unreadable-row handling (Robolectric) |
+| CSV | Round-trip with commas/quotes/newlines, BOM, bad rows, bad headers, future rows, unknown meal contexts |
+| Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
+| Localisation | Every translatable resource has Polish copy, placeholders match, Polish genitive dates |
+| Locale | `MainActivity` applies the persisted language before content; `FLAG_SECURE` is set |
+| Manifest | Source and merged no-permission facts, backup/transfer wiring |
+| Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
+| Device | Empty Today screen launches (instrumentation smoke test) |
 
-The implementation currently has 29 tests.
+The unit suite currently has 73 tests plus one instrumentation smoke test; `./gradlew
+testDebugUnitTest` reports the exact count.
 
 ## Architecture
 
 ```
 MainActivity
   └─ HealthCenterApp        one activity, four tab roots, modal editor route
-       ├─ TodayScreen       latest + recent
+       ├─ TodayScreen       snapshot + recent
        ├─ HistoryScreen     filter + day-grouped record
        ├─ TrendsScreen      metric/range + Canvas chart
-       ├─ SettingsScreen    units, data ownership, delete-all
+       ├─ SettingsScreen    units, language, export/import, delete-all
        └─ ReadingEditorScreen
+            ├─ EditorFields  metric selector + numeric fields
+            └─ EditorChrome  date/time card + save bar
 HealthViewModel
   ├─ ReadingRepository  Flow<List<HealthReading>>
+  ├─ ReadingCsv         canonical-units CSV encode/decode
   ├─ HealthDatabase     Room, version 1, schema committed under app/schemas
-  └─ HealthPreferences  unit choices
+  └─ HealthPreferences  unit and language choices
 ```
 
 - **Kotlin + Jetpack Compose + Material 3**, fixed dark theme, no dynamic colour.
-- **Room** stores one canonical reading shape; display conversion happens in the UI layer.
-- **No navigation library yet:** the app has one level of navigation, so tab state and the
-  editor route live in one composable. A navigation graph can be added when a second depth is
-  genuinely needed.
+- **Room** stores one canonical reading shape; display conversion happens in the UI layer. Each
+  reading's invariant (only the fields belonging to its metric) is enforced at construction, and
+  an unreadable stored row is skipped instead of crashing the timeline.
+- **No navigation library:** the app has one level of navigation, so tab state and the editor
+  route live in one composable. A `SaveableStateHolder` keeps each tab's scroll/range state, and
+  save/delete progress lives in the ViewModel so a rotation cannot duplicate a write.
 - **Canonical units:** mmHg, bpm, mg/dL, kg, percent, epoch milliseconds. Unit changes never
   rewrite the database.
+- **The clock** is provided through `LocalNow` and updates every minute, so “Today” labels and
+  the trend window do not go stale while a screen stays open.
 
 Build stack: AGP 9.4.1 · Kotlin 2.4.21 · Gradle 9.8.2 · Compose BOM 2026.09.00 · compile/target
 SDK 37 · minSdk 26.
 
 ## Documentation
 
+- [Review findings and fix log](docs/REVIEW.md)
 - [Product and UI direction](docs/design.md)
+- [Privacy policy](PRIVACY.md)
+- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Room v1 schema](app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json)
 - [Release process](docs/RELEASING.md)
 - [Changelog](CHANGELOG.md)
+- [License](LICENSE) (MIT)
 
 ## Medical note
 

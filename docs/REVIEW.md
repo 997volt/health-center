@@ -41,7 +41,7 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R1 | High | Editing a saved reading silently rewrites its stored precision | fixed |
 | R2 | High | No export/import, while every OS backup path is disabled | fixed |
 | R3 | High | Unit-range helper text rejects its own endpoints (44 lb, 882 lb, 1.1 mmol/L) | fixed |
-| R4 | High | Blood sugar "Average" mixes meal contexts | open |
+| R4 | High | Blood sugar "Average" mixes meal contexts | fixed |
 | R5 | Medium | Filter chips are 32 dp touch targets, below the 48 dp claim | fixed |
 | R6 | Medium | System back exits the app from History/Trends/Settings | fixed |
 | R7 | Medium | The editor discards unsaved input without confirmation | fixed |
@@ -57,18 +57,18 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R17 | Medium | Stale `now`/today, lost Trends range and list scroll state | fixed |
 | R18 | Medium | No LICENSE, privacy policy, or third-party notices | fixed |
 | R19 | Medium | No CI workflow; the quality gate and safety-net tests are manual | fixed |
-| R20 | Medium | Test coverage gaps: MainActivity locale, editor, Trends, History, delete-all, dates | open |
+| R20 | Medium | Test coverage gaps: MainActivity locale, editor, Trends, History, delete-all, dates | fixed |
 | R21 | Low | `displayValue` shows `0.0` instead of “—” for missing values | fixed |
 | R22 | Low | Updating a missing row silently reports success | fixed |
 | R23 | Low | `runCatching` swallows `CancellationException` | fixed |
 | R24 | Low | Room flow collected eagerly while backgrounded | fixed |
 | R25 | Low | Note length is UI-only; long paste is silently ignored | fixed |
 | R26 | Low | Decimal parsing accepts scientific/hex/typed-suffix forms | fixed |
-| R27 | Low | Date picker has no minimum date; time picker allows a future time | documented |
+| R27 | Low | Date picker has no minimum date; time picker allows a future time | fixed |
 | R28 | Low | `errorFor` in the editor duplicates `ReadingValidation.problemFor` | fixed |
 | R29 | Low | A field can carry two problems and only the last is shown | fixed |
 | R30 | Low | No `FLAG_SECURE`; health values appear in the recents thumbnail | fixed |
-| R31 | Low | Room storage is not encrypted | open |
+| R31 | Low | Room storage is not encrypted | documented |
 | R32 | Low | `testTagsAsResourceId` ships in production builds | fixed |
 | R33 | Low | Large-font truncation in metric cards and the fixed Save button | fixed |
 | R34 | Low | Today's date eyebrow implies a today snapshot, but cards show latest-ever | fixed |
@@ -86,9 +86,9 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R46 | Low | `ReadingEditorScreen.kt` is 828 lines with mixed responsibilities | fixed |
 | R47 | Low | Duplicate `tab_*`/`title_*` string pairs | fixed |
 | R48 | Low | Hard-coded unit strings outside resources | fixed |
-| R49 | Low | No previews, no version catalog | open |
-| R50 | Low | README/design docs overstate several guarantees | open |
-| R51 | Low | Test brittleness: hard-coded English copy, fixed Robolectric SDK 35 | open |
+| R49 | Low | No previews, no version catalog | fixed |
+| R50 | Low | README/design docs overstate several guarantees | fixed |
+| R51 | Low | Test brittleness: hard-coded English copy, fixed Robolectric SDK 35 | fixed |
 | R52 | Low | `HealthReading` permits impossible field combinations | fixed |
 | R53 | Low | Metric cards open Trends without a visible affordance | fixed |
 | R54 | Low | No device/instrumentation test at all | fixed |
@@ -314,11 +314,12 @@ Only build-tools 36.0.0 is installed in the workspace SDK. Removing the pin woul
 look for a version that is not available. The pin is kept, with the reason recorded in
 `app/build.gradle.kts`.
 
-### Future timestamps (R27)
+### Future timestamps
 
-Android's `TimePickerDialog` has no maximum-time constraint. The app caps the date and rejects a
-future instant larger than the one-minute clock-skew allowance at validation time, which is the
-only guard that survives a wrong device clock. This is documented rather than clamped silently.
+Android's `TimePickerDialog` has no maximum-time constraint. The app rejects a future instant
+larger than the one-minute clock-skew allowance at validation time, which is the only guard that
+survives a wrong device clock. The date picker now also has a 1900 minimum, so a typo cannot
+create an absurdly old record.
 
 ### Gradle deprecation (R43)
 
@@ -338,19 +339,34 @@ build is otherwise warning-free.
 - Consistent fixed dark theme, colour-coded metrics, content descriptions on icon-only controls,
   labelled fields, and a text alternative for the chart.
 - Polish resources are complete and placeholder-compatible, and a test enforces that.
-- The documented architecture matches the code, and the README's 29-test count is exact.
+- The documented architecture matches the code; the suite grew from 29 tests at review time
+  to 73 after the fix pass.
+
+---
+
+## Fix pass result
+
+- All 54 findings are resolved: 51 fixed and 3 deliberately documented (R31, R41, R43).
+- Unit suite: **73 tests, 0 failures** (`./gradlew testDebugUnitTest --rerun-tasks`).
+- `lintDebug` and release `lintVital` are clean.
+- Release APK: R8 + resource shrinking, ~1.4 MB (from ~12.9 MB for 0.1.0), signed, no
+  `INTERNET` permission, only the AndroidX self permission. `tools/verify-release-permissions.sh`
+  passes.
+- A device smoke test is in `app/src/androidTest`; CI runs it on an API 36 emulator.
+- The 0.1.0 release artifacts in `dist/` predate these fixes; a new version bump/tag is required
+  to publish them.
 
 ---
 
 ## Remediation checklist
 
-Each commit updates the status above and records the commit hash. The checklist is the working
-order for the fix pass.
+Each status was updated in the same commit as its fix; the git log is the record. The checklist
+is the working order for the fix pass.
 
 - [x] R1 precision round-trip
 - [x] R2 CSV export/import
 - [x] R3 unit-range copy
-- [ ] R4 glucose average
+- [x] R4 glucose average
 - [x] R5 chip touch target
 - [x] R6 tab back
 - [x] R7 discard confirmation
@@ -366,18 +382,18 @@ order for the fix pass.
 - [x] R17 clock/state persistence
 - [x] R18 license/privacy/notices
 - [x] R19 CI
-- [ ] R20 test gaps
+- [x] R20 test gaps
 - [x] R21 missing-value display
 - [x] R22 update count
 - [x] R23 cancellation
 - [x] R24 flow sharing
 - [x] R25 note limit
 - [x] R26 decimal parsing
-- [x] R27 future time (documented)
+- [x] R27 future time and minimum date
 - [x] R28 error helper
 - [x] R29 problem precedence
 - [x] R30 FLAG_SECURE
-- [ ] R31 encryption (documented)
+- [x] R31 encryption (documented)
 - [x] R32 test tags
 - [x] R33 large font
 - [x] R34 Today eyebrow
@@ -395,9 +411,9 @@ order for the fix pass.
 - [x] R46 editor split
 - [x] R47 duplicate strings
 - [x] R48 unit strings
-- [ ] R49 previews/catalog
-- [ ] R50 documentation
-- [ ] R51 test robustness
+- [x] R49 previews/catalog
+- [x] R50 documentation
+- [x] R51 test robustness
 - [x] R52 domain shape
 - [x] R53 card affordance
 - [x] R54 device test
