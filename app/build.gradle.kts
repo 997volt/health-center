@@ -27,6 +27,8 @@ val hasReleaseSigning = keystoreProperties.getProperty("storeFile") != null
 android {
     namespace = "io.github.volt997.healthcenter"
     compileSdk = 37
+    // Only build-tools 36.0.0 is installed in the workspace SDK, and compileSdk 37 accepts
+    // that combination. Remove this pin when the SDK ships matching 37 build tools.
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
@@ -52,7 +54,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -66,6 +69,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // The app ships English and Polish only; dependency translations for the other ~80
+    // locales were being packaged without ever being reachable through the language setting.
+    androidResources {
+        localeFilters += listOf("en", "pl")
     }
 
     buildFeatures {
@@ -123,6 +132,11 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.17")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.test.ext:junit:1.3.0")
+
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

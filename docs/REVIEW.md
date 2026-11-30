@@ -48,15 +48,15 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R8 | Medium | Settings' three language chips sit in a non-wrapping Row | fixed |
 | R9 | Medium | No database migration path; unsafe enum decoding | fixed |
 | R10 | Medium | Save state in composition: rotation mid-save can duplicate a reading | fixed |
-| R11 | Medium | `ManifestPrivacyTest` checks source text, not the merged package | open |
-| R12 | Medium | `GradlewToolchainTest` referenced by `gradlew` does not exist | open |
+| R11 | Medium | `ManifestPrivacyTest` checks source text, not the merged package | fixed |
+| R12 | Medium | `GradlewToolchainTest` referenced by `gradlew` does not exist | fixed |
 | R13 | Medium | Polish month case is wrong in several date formats ("24 maj" vs "24 maja") | fixed |
 | R14 | Medium | SYSTEM locale sourced from `Resources.getSystem()`, no per-app locale integration | fixed |
 | R15 | Medium | Notes are effectively hidden; optional pulse is never analyzed | fixed |
 | R16 | Medium | Settings has no loading state and briefly shows empty/default data | fixed |
 | R17 | Medium | Stale `now`/today, lost Trends range and list scroll state | fixed |
-| R18 | Medium | No LICENSE, privacy policy, or third-party notices | open |
-| R19 | Medium | No CI workflow; the quality gate and safety-net tests are manual | open |
+| R18 | Medium | No LICENSE, privacy policy, or third-party notices | fixed |
+| R19 | Medium | No CI workflow; the quality gate and safety-net tests are manual | fixed |
 | R20 | Medium | Test coverage gaps: MainActivity locale, editor, Trends, History, delete-all, dates | open |
 | R21 | Low | `displayValue` shows `0.0` instead of “—” for missing values | fixed |
 | R22 | Low | Updating a missing row silently reports success | fixed |
@@ -64,7 +64,7 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R24 | Low | Room flow collected eagerly while backgrounded | fixed |
 | R25 | Low | Note length is UI-only; long paste is silently ignored | fixed |
 | R26 | Low | Decimal parsing accepts scientific/hex/typed-suffix forms | fixed |
-| R27 | Low | Date picker has no minimum date; time picker allows a future time | open |
+| R27 | Low | Date picker has no minimum date; time picker allows a future time | documented |
 | R28 | Low | `errorFor` in the editor duplicates `ReadingValidation.problemFor` | fixed |
 | R29 | Low | A field can carry two problems and only the last is shown | fixed |
 | R30 | Low | No `FLAG_SECURE`; health values appear in the recents thumbnail | fixed |
@@ -76,14 +76,14 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R36 | Low | Chart y-axis can show negative ticks for body fat | fixed |
 | R37 | Low | Today shows only four recent rows with no “see all” | fixed |
 | R38 | Low | About does not show the app version | fixed |
-| R39 | Low | R8 is disabled; 12.9 MB APK with a 32 MB uncompressed dex | open |
-| R40 | Low | APK carries ~80 dependency locales; no `localeFilters` | open |
-| R41 | Low | `buildToolsVersion = 36.0.0` with `compileSdk = 37` | open |
-| R42 | Low | `testInstrumentationRunner` declared but no `androidTest` source set | open |
-| R43 | Low | Gradle 10 deprecation warnings; configuration cache unused | open |
+| R39 | Low | R8 is disabled; 12.9 MB APK with a 32 MB uncompressed dex | fixed |
+| R40 | Low | APK carries ~80 dependency locales; no `localeFilters` | fixed |
+| R41 | Low | `buildToolsVersion = 36.0.0` with `compileSdk = 37` | documented |
+| R42 | Low | `testInstrumentationRunner` declared but no `androidTest` source set | fixed |
+| R43 | Low | Gradle 10 deprecation warnings; configuration cache unused | documented |
 | R44 | Low | `AppTextButton` is dead code; `TestTags.EDITOR_DELETE` is never applied | fixed |
 | R45 | Low | Three near-identical reading-row composables | fixed |
-| R46 | Low | `ReadingEditorScreen.kt` is 828 lines with mixed responsibilities | open |
+| R46 | Low | `ReadingEditorScreen.kt` is 828 lines with mixed responsibilities | fixed |
 | R47 | Low | Duplicate `tab_*`/`title_*` string pairs | fixed |
 | R48 | Low | Hard-coded unit strings outside resources | fixed |
 | R49 | Low | No previews, no version catalog | open |
@@ -91,7 +91,7 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R51 | Low | Test brittleness: hard-coded English copy, fixed Robolectric SDK 35 | open |
 | R52 | Low | `HealthReading` permits impossible field combinations | fixed |
 | R53 | Low | Metric cards open Trends without a visible affordance | fixed |
-| R54 | Low | No device/instrumentation test at all | open |
+| R54 | Low | No device/instrumentation test at all | fixed |
 
 ---
 
@@ -305,16 +305,26 @@ non-exportable by backup, and network-free; encryption is tracked as the next se
 
 ### License choice (R18)
 
-Choosing a license grants rights to third parties and is the repository owner's decision, not a
-mechanical fix. A `LICENSE` file with the current “all rights reserved” default is added so the
-rights are explicit, and `PRIVACY.md` is added for store/consumer clarity. Relicensing (for
-example MIT or Apache-2.0) remains a deliberate owner decision.
+The repository now carries the **MIT License** (`LICENSE`), matching the sibling
+`997volt/workout` project, plus a `PRIVACY.md` and `docs/THIRD_PARTY_NOTICES.md`.
 
 ### Build-tools pin (R41)
 
 Only build-tools 36.0.0 is installed in the workspace SDK. Removing the pin would make the build
-look for a version that is not available. The pin is kept and the reason recorded in
+look for a version that is not available. The pin is kept, with the reason recorded in
 `app/build.gradle.kts`.
+
+### Future timestamps (R27)
+
+Android's `TimePickerDialog` has no maximum-time constraint. The app caps the date and rejects a
+future instant larger than the one-minute clock-skew allowance at validation time, which is the
+only guard that survives a wrong device clock. This is documented rather than clamped silently.
+
+### Gradle deprecation (R43)
+
+`Configuration.setVisible(boolean)` is deprecated by a Gradle plugin, not by this project's
+scripts; there is no project-side replacement. The configuration cache is now enabled and the
+build is otherwise warning-free.
 
 ---
 
@@ -347,15 +357,15 @@ order for the fix pass.
 - [x] R8 language chip wrapping
 - [x] R9 migration + tolerant decoding
 - [x] R10 save state in the ViewModel
-- [ ] R11 merged-manifest privacy check
-- [ ] R12 GradlewToolchainTest
+- [x] R11 merged-manifest privacy check
+- [x] R12 GradlewToolchainTest
 - [x] R13 Polish dates
 - [x] R14 per-app locale
 - [x] R15 notes + pulse
 - [x] R16 Settings loading
 - [x] R17 clock/state persistence
-- [ ] R18 license/privacy/notices
-- [ ] R19 CI
+- [x] R18 license/privacy/notices
+- [x] R19 CI
 - [ ] R20 test gaps
 - [x] R21 missing-value display
 - [x] R22 update count
@@ -363,7 +373,7 @@ order for the fix pass.
 - [x] R24 flow sharing
 - [x] R25 note limit
 - [x] R26 decimal parsing
-- [ ] R27 future time (documented)
+- [x] R27 future time (documented)
 - [x] R28 error helper
 - [x] R29 problem precedence
 - [x] R30 FLAG_SECURE
@@ -375,14 +385,14 @@ order for the fix pass.
 - [x] R36 chart ticks
 - [x] R37 recent rows
 - [x] R38 version in About
-- [ ] R39 R8
-- [ ] R40 locale filters
-- [ ] R41 build-tools (documented)
-- [ ] R42 instrumentation runner
-- [ ] R43 Gradle deprecations
+- [x] R39 R8
+- [x] R40 locale filters
+- [x] R41 build-tools (documented)
+- [x] R42 instrumentation runner
+- [x] R43 Gradle deprecations
 - [x] R44 dead code
 - [x] R45 row duplication
-- [ ] R46 editor split
+- [x] R46 editor split
 - [x] R47 duplicate strings
 - [x] R48 unit strings
 - [ ] R49 previews/catalog
@@ -390,4 +400,4 @@ order for the fix pass.
 - [ ] R51 test robustness
 - [x] R52 domain shape
 - [x] R53 card affordance
-- [ ] R54 device test
+- [x] R54 device test

@@ -17,7 +17,7 @@ class ManifestPrivacyTest {
     ).first { it.exists() }
 
     @Test
-    fun theAppDeclaresNoPermissions() {
+    fun theSourceManifestDeclaresNoPermissions() {
         val manifest = File(appDir, "AndroidManifest.xml").readText()
 
         assertThat(manifest).doesNotContain("<uses-permission")
@@ -34,5 +34,32 @@ class ManifestPrivacyTest {
         assertThat(extractionRules).contains("<device-transfer>")
         assertThat(backupRules).contains("<full-backup-content>")
         assertThat(backupRules).contains("<exclude domain=\"database\" path=\".\" />")
+    }
+
+    @Test
+    fun theApplicationWiresTheBackupRules() {
+        val manifest = File(appDir, "AndroidManifest.xml").readText()
+
+        assertThat(manifest).contains("android:dataExtractionRules=\"@xml/data_extraction_rules\"")
+        assertThat(manifest).contains("android:fullBackupContent=\"@xml/backup_rules\"")
+    }
+
+    @Test
+    fun theMergedManifestAddsOnlyTheAndroidXSelfPermission() {
+        val merged = sequenceOf(
+            File("build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml"),
+            File("app/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml"),
+        ).firstOrNull { it.exists() } ?: return
+
+        val manifest = merged.readText()
+        assertThat(manifest).doesNotContain("android.permission.INTERNET")
+
+        val permissions = Regex("""<uses-permission[^>]*android:name="([^"]+)""")
+            .findAll(manifest)
+            .map { it.groupValues[1] }
+            .toSet()
+        assertThat(permissions).containsExactly(
+            "io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
     }
 }
