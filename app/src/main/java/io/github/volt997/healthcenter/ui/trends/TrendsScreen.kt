@@ -148,18 +148,6 @@ fun TrendsScreen(
                     label = stringResource(option.labelRes),
                 )
             }
-            Spacer(Modifier.weight(1f))
-            if (readings.isNotEmpty()) {
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.trends_reading_count,
-                        readings.size,
-                        readings.size,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
 
         if (readings.isEmpty()) {

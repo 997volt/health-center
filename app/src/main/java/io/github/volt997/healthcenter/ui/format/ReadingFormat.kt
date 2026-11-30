@@ -85,11 +85,17 @@ fun HealthReading.headline(units: HealthUnits): String {
 
 /** What a row says beneath the value: context first, then the time. */
 @Composable
-fun HealthReading.supportingLine(zone: ZoneId = ZoneId.systemDefault()): String {
-    val time = shortTimestamp(recordedAt, zone = zone)
+fun HealthReading.supportingLine(): String {
+    val time = shortTimestamp(recordedAt)
     return when (metric) {
-        MetricType.BLOOD_PRESSURE -> pulse?.let { "Pulse $it bpm · $time" } ?: time
-        MetricType.BLOOD_GLUCOSE -> mealContext?.let { "${it.label()} · $time" } ?: time
+        MetricType.BLOOD_PRESSURE -> pulse?.let {
+            stringResource(R.string.reading_pulse_time, it, time)
+        } ?: time
+
+        MetricType.BLOOD_GLUCOSE -> mealContext?.let {
+            stringResource(R.string.reading_context_time, it.label(), time)
+        } ?: time
+
         MetricType.WEIGHT, MetricType.BODY_FAT -> time
     }
 }
@@ -105,50 +111,42 @@ fun MealContext.label(): String = stringResource(
 )
 
 /** "Today · 8:12 AM", "Yesterday · 7:45 PM", or a date when older. */
-fun shortTimestamp(
-    instant: Instant,
-    now: Instant = Instant.now(),
-    zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
-): String {
+@Composable
+fun shortTimestamp(instant: Instant): String {
+    val locale = currentLocale()
+    val zone = ZoneId.systemDefault()
     val moment = instant.atZone(zone)
-    val today = now.atZone(zone).toLocalDate()
+    val today = Instant.now().atZone(zone).toLocalDate()
     val time = DateTimeFormatter
         .ofLocalizedTime(FormatStyle.SHORT)
         .withLocale(locale)
         .format(moment)
     return when (moment.toLocalDate()) {
-        today -> "Today · $time"
-        today.minusDays(1) -> "Yesterday · $time"
-        else -> {
-            val day = DateTimeFormatter
-                .ofPattern("d MMM", locale)
-                .format(moment)
-            "$day · $time"
-        }
+        today -> stringResource(R.string.time_today_at, time)
+        today.minusDays(1) -> stringResource(R.string.time_yesterday_at, time)
+        else -> stringResource(
+            R.string.time_date_at,
+            DateTimeFormatter.ofPattern("d MMM", locale).format(moment),
+            time,
+        )
     }
 }
 
-fun fullTimestamp(
-    instant: Instant,
-    zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
-): String = DateTimeFormatter
+@Composable
+fun fullTimestamp(instant: Instant): String = DateTimeFormatter
     .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    .withLocale(locale)
-    .format(instant.atZone(zone))
+    .withLocale(currentLocale())
+    .format(instant.atZone(ZoneId.systemDefault()))
 
-fun dayLabel(
-    instant: Instant,
-    now: Instant = Instant.now(),
-    zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
-): String {
+@Composable
+fun dayLabel(instant: Instant): String {
+    val locale = currentLocale()
+    val zone = ZoneId.systemDefault()
     val day = instant.atZone(zone).toLocalDate()
-    val today = now.atZone(zone).toLocalDate()
+    val today = Instant.now().atZone(zone).toLocalDate()
     return when (day) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
+        today -> stringResource(R.string.time_today)
+        today.minusDays(1) -> stringResource(R.string.time_yesterday)
         else -> DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(day)
     }
 }

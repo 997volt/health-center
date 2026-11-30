@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tabs and screens -->
+    <string name="tab_today">Dzisiaj</string>
+    <string name="tab_history">Historia</string>
+    <string name="tab_trends">Trendy</string>
+    <string name="tab_settings">Ustawienia</string>
+    <string name="title_today">Dzisiaj</string>
+    <string name="title_history">Historia</string>
+    <string name="title_trends">Trendy</string>
+    <string name="title_settings">Ustawienia</string>
+
+    <!-- Metrics -->
+    <string name="metric_blood_pressure">Ciśnienie krwi</string>
+    <string name="metric_blood_glucose">Cukier we krwi</string>
+    <string name="metric_weight">Waga</string>
+    <string name="metric_body_fat">Tkanka tłuszczowa</string>
+    <string name="meal_context_fasting">Na czczo</string>
+    <string name="meal_context_before">Przed posiłkiem</string>
+    <string name="meal_context_after">Po posiłku</string>
+    <string name="meal_context_random">Losowo</string>
+
+    <!-- Relative time and supporting labels -->
+    <string name="time_today">Dzisiaj</string>
+    <string name="time_yesterday">Wczoraj</string>
+    <string name="time_today_at">Dzisiaj · %1$s</string>
+    <string name="time_yesterday_at">Wczoraj · %1$s</string>
+    <string name="time_date_at">%1$s · %2$s</string>
+    <string name="reading_pulse_time">Tętno %1$d bpm · %2$s</string>
+    <string name="reading_context_time">%1$s · %2$s</string>
+
+    <!-- Shared actions -->
+    <string name="action_log_reading">Zapisz pomiar</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_delete">Usuń</string>
+    <string name="nav_back">Wstecz</string>
+
+    <!-- Loading and empty -->
+    <string name="loading_readings">Wczytywanie pomiarów…</string>
+    <string name="empty_readings_title">Brak pomiarów</string>
+    <string name="empty_readings_hint">Zapisz ciśnienie krwi, cukier, wagę lub tkankę tłuszczową, aby rozpocząć historię.</string>
+
+    <!-- Today -->
+    <string name="today_latest_readings">Najnowsze pomiary</string>
+    <string name="today_recent">Ostatnie</string>
+    <string name="today_not_logged">Jeszcze nie zapisano</string>
+    <string name="today_privacy">Dane tylko na tym urządzeniu</string>
+    <string name="today_open_trend">Otwórz trend: %1$s</string>
+    <string name="today_edit_reading">Edytuj pomiar: %1$s</string>
+
+    <!-- History -->
+    <string name="history_filter_all">Wszystkie</string>
+    <plurals name="history_reading_count">
+        <item quantity="one">%1$d pomiar</item>
+        <item quantity="few">%1$d pomiary</item>
+        <item quantity="many">%1$d pomiarów</item>
+        <item quantity="other">%1$d pomiaru</item>
+    </plurals>
+    <string name="history_empty_filter">Brak pomiarów: %1$s</string>
+    <string name="history_empty_filter_hint">Dodaj pomiar przyciskiem plus u góry.</string>
+
+    <!-- Trends -->
+    <string name="trend_period_7">7 dni</string>
+    <string name="trend_period_30">30 dni</string>
+    <string name="trend_period_90">90 dni</string>
+    <string name="trends_latest">Najnowszy</string>
+    <string name="trends_average">Średnia</string>
+    <string name="trends_change">Zmiana</string>
+    <string name="trends_readings_label">Pomiary</string>
+    <string name="trends_title_label">Trend</string>
+    <string name="trends_recent">Pomiary w zakresie</string>
+    <string name="trends_empty_hint">Zapisz pomiar, aby rozpocząć trend.</string>
+    <string name="trends_systolic">Skurczowe</string>
+    <string name="trends_diastolic">Rozkurczowe</string>
+    <string name="trends_bp_detail">Skurczowe %1$s · Rozkurczowe %2$s mmHg</string>
+    <string name="trends_glucose_detail">Zakres %1$s–%2$s %3$s w tym okresie</string>
+    <string name="trends_weight_detail">Od %1$s do %2$s %3$s</string>
+    <string name="trends_body_fat_detail">Od %1$s%% do %2$s%%</string>
+    <string name="trends_one_point_hint">Dodaj jeszcze jeden pomiar, aby narysować linię.</string>
+    <string name="trends_single_detail">Jeden pomiar w tym okresie. Dodaj kolejny, aby zobaczyć kierunek.</string>
+    <plurals name="trends_empty_title">
+        <item quantity="one">Brak pomiarów: %1$s w ciągu %2$d dnia</item>
+        <item quantity="few">Brak pomiarów: %1$s w ciągu %2$d dni</item>
+        <item quantity="many">Brak pomiarów: %1$s w ciągu %2$d dni</item>
+        <item quantity="other">Brak pomiarów: %1$s w ciągu %2$d dni</item>
+    </plurals>
+    <plurals name="trends_chart_description">
+        <item quantity="one">%1$s: trend w ciągu %2$d dnia. %3$s. Najnowszy: %4$s.</item>
+        <item quantity="few">%1$s: trend w ciągu %2$d dni. %3$s. Najnowszy: %4$s.</item>
+        <item quantity="many">%1$s: trend w ciągu %2$d dni. %3$s. Najnowszy: %4$s.</item>
+        <item quantity="other">%1$s: trend w ciągu %2$d dni. %3$s. Najnowszy: %4$s.</item>
+    </plurals>
+    <plurals name="trends_reading_count">
+        <item quantity="one">%1$d pomiar</item>
+        <item quantity="few">%1$d pomiary</item>
+        <item quantity="many">%1$d pomiarów</item>
+        <item quantity="other">%1$d pomiaru</item>
+    </plurals>
+
+    <!-- Log / edit reading -->
+    <string name="editor_new_title">Zapisz pomiar</string>
+    <string name="editor_edit_title">Edytuj pomiar</string>
+    <string name="editor_what_logging">Co chcesz zapisać?</string>
+    <string name="editor_edit_hint">Edytujesz zapisany pomiar</string>
+    <string name="editor_choose_metric">Wybierz: %1$s</string>
+    <string name="editor_systolic">Skurczowe</string>
+    <string name="editor_diastolic">Rozkurczowe</string>
+    <string name="editor_pulse">Tętno (opcjonalnie)</string>
+    <string name="editor_meal_context">Kontekst posiłku (opcjonalnie)</string>
+    <string name="editor_when">Kiedy</string>
+    <string name="editor_change_time">Zmień czas</string>
+    <string name="editor_note">Notatka (opcjonalnie)</string>
+    <plurals name="editor_note_hint">
+        <item quantity="one">%1$d / %2$d znak</item>
+        <item quantity="few">%1$d / %2$d znaki</item>
+        <item quantity="many">%1$d / %2$d znaków</item>
+        <item quantity="other">%1$d / %2$d znaku</item>
+    </plurals>
+    <string name="editor_save_new">Zapisz pomiar</string>
+    <string name="editor_save_edit">Zapisz zmiany</string>
+    <string name="editor_saving">Zapisywanie…</string>
+    <string name="editor_check_fields">Sprawdź zaznaczone pola.</string>
+    <string name="editor_delete_description">Usuń pomiar</string>
+    <string name="editor_delete_title">Usunąć ten pomiar?</string>
+    <string name="editor_delete_body">Ten pomiar zostanie usunięty z historii.</string>
+
+    <!-- Validation -->
+    <string name="error_required">Wymagane.</string>
+    <string name="error_invalid_number">Wpisz liczbę.</string>
+    <string name="error_systolic_range">Wpisz wartość skurczową od 60 do 250.</string>
+    <string name="error_diastolic_range">Wpisz wartość rozkurczową od 40 do 150.</string>
+    <string name="error_pulse_range">Wpisz tętno od 30 do 220 bpm.</string>
+    <string name="error_glucose_range_mgdl">Wpisz poziom cukru od 20 do 600 mg/dL.</string>
+    <string name="error_glucose_range_mmol">Wpisz poziom cukru od 1,1 do 33,3 mmol/L.</string>
+    <string name="error_weight_range_kg">Wpisz wagę od 20 do 400 kg.</string>
+    <string name="error_weight_range_lb">Wpisz wagę od 44 do 882 lb.</string>
+    <string name="error_body_fat_range">Wpisz procent tkanki tłuszczowej od 3 do 70.</string>
+    <string name="error_systolic_not_above_diastolic">Ciśnienie skurczowe musi być wyższe niż rozkurczowe.</string>
+    <string name="error_time_in_future">Wybierz czas, który nie jest w przyszłości.</string>
+
+    <!-- Settings -->
+    <string name="settings_units">Jednostki</string>
+    <string name="settings_glucose_hint">Jednostka używana dla wszystkich pomiarów i wykresów cukru we krwi.</string>
+    <string name="settings_weight_hint">Jednostka używana dla wszystkich pomiarów i wykresów wagi.</string>
+    <string name="settings_data">Twoje dane</string>
+    <string name="settings_on_device">Tylko na tym urządzeniu</string>
+    <string name="settings_on_device_hint">Brak konta, kopii w chmurze i uprawnień do sieci.</string>
+    <plurals name="settings_saved_count">
+        <item quantity="one">%1$d zapisany pomiar</item>
+        <item quantity="few">%1$d zapisane pomiary</item>
+        <item quantity="many">%1$d zapisanych pomiarów</item>
+        <item quantity="other">%1$d zapisanego pomiaru</item>
+    </plurals>
+    <string name="settings_delete_all">Usuń wszystkie pomiary</string>
+    <string name="settings_delete_all_hint">Trwale usuń wszystkie pomiary z tego urządzenia.</string>
+    <string name="settings_delete_all_empty">Nie ma jeszcze czego usuwać.</string>
+    <string name="settings_about">Informacje</string>
+    <string name="settings_about_body">To osobisty dziennik, a nie wyrób medyczny. Aplikacja nie diagnozuje, nie leczy i nie udziela porad w nagłych przypadkach.</string>
+    <string name="settings_no_network">Bez konta. Bez chmury. Bez analityki.</string>
+    <string name="settings_delete_dialog_title">Usunąć wszystkie pomiary?</string>
+    <plurals name="settings_delete_dialog_body">
+        <item quantity="one">Trwale usunie to %1$d pomiar z tego urządzenia. Tej operacji nie można cofnąć.</item>
+        <item quantity="few">Trwale usunie to %1$d pomiary z tego urządzenia. Tej operacji nie można cofnąć.</item>
+        <item quantity="many">Trwale usunie to wszystkie %1$d pomiarów z tego urządzenia. Tej operacji nie można cofnąć.</item>
+        <item quantity="other">Trwale usunie to %1$d pomiaru z tego urządzenia. Tej operacji nie można cofnąć.</item>
+    </plurals>
+    <string name="settings_delete_confirm">Usuń wszystko</string>
+    <string name="message_all_readings_deleted">Usunięto wszystkie pomiary</string>
+    <string name="message_clear_failed">Nie udało się usunąć pomiarów</string>
+
+    <!-- Messages -->
+    <string name="message_reading_saved">Zapisano pomiar</string>
+    <string name="message_reading_deleted">Usunięto pomiar</string>
+    <string name="message_save_failed">Nie udało się zapisać pomiaru</string>
+    <string name="message_delete_failed">Nie udało się usunąć pomiaru</string>
+</resources>

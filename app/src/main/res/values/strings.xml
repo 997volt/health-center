@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Health Center</string>
+    <string name="app_name" translatable="false">Health Center</string>
 
     <!-- Tabs and screens -->
     <string name="tab_today">Today</string>
@@ -21,6 +21,15 @@
     <string name="meal_context_before">Before meal</string>
     <string name="meal_context_after">After meal</string>
     <string name="meal_context_random">Random</string>
+
+    <!-- Relative time and supporting labels -->
+    <string name="time_today">Today</string>
+    <string name="time_yesterday">Yesterday</string>
+    <string name="time_today_at">Today · %1$s</string>
+    <string name="time_yesterday_at">Yesterday · %1$s</string>
+    <string name="time_date_at">%1$s · %2$s</string>
+    <string name="reading_pulse_time">Pulse %1$d bpm · %2$s</string>
+    <string name="reading_context_time">%1$s · %2$s</string>
 
     <!-- Shared actions -->
     <string name="action_log_reading">Log a reading</string>
