@@ -8,6 +8,7 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements and the direction they form over time.
 
 > **Status:** MVP implemented. [Download the latest signed APK](https://github.com/997volt/health-center/releases/latest) for Android 8.0+.
+> The download currently corresponds to the 0.1.0 tag; language selection below is on `main` for the next release.
 
 <table>
   <tr>
@@ -43,6 +44,8 @@ and a delete action in the top bar.
 - **Trends** shows 7, 30, or 90 days for one metric, with a custom Compose-canvas chart,
   latest value, summary and recent readings. Blood pressure has systolic and diastolic series.
 - **Units** switch between `mg/dL`/`mmol/L` and `kg`/`lb` without rewriting stored values.
+- **Language** follows the system by default, with a persisted choice between System, English,
+  and Polski in Settings. Changing it reloads the app in the new language.
 - **Delete all** with a confirmation sheet and a count of what will be removed.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
@@ -89,10 +92,11 @@ machine can supply a normal JDK/SDK instead.
 |---|---|
 | Domain | Unit conversions, display precision, every validation rule, future timestamps |
 | Persistence | Room insert/update/delete/clear and newest-first ordering (Robolectric) |
-| Compose | Empty dashboard, latest values and unit conversion (`TodayScreenTest`) |
+| Compose | Empty dashboard, latest values and unit conversion; language selection wiring |
+| Localisation | Every translatable resource has Polish copy, and format placeholders match |
 | Manifest | No permissions, backup/transfer excluded |
 
-The implementation currently has 20 tests.
+The implementation currently has 29 tests.
 
 ## Architecture
 

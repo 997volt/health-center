@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Full Polish translation, selected automatically when the device language is Polish.
+- Language setting with System default, English, and Polski; the choice is stored on the device.
+
 ## 0.1.0 — 2026-11-29
 
 The first public build of Health Center.

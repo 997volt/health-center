@@ -87,6 +87,8 @@ button, borrowing the flow shape of the workout measurement editor.
 
 ### Settings
 
+- Language: follows the system by default, with System / English / Polski choices that
+  persist locally and reload the app.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
 - Data section: number of readings, **Delete all readings** with confirmation.
 - About: local-only privacy statement and the medical disclaimer.
