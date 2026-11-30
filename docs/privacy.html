@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Health Center — Privacy policy</title>
+  <meta name="description" content="Privacy policy for Health Center, a local-only journal for blood pressure, blood sugar, weight and body fat.">
+  <style>
+    :root { color-scheme: dark; --ink: #0A0A0F; --raised: #14141B; --line: #2A2A36; --text: #F4F4F7; --muted: #9A9AA8; --indigo: #6C5CE7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 56px 24px 80px; }
+    header { display: flex; align-items: center; gap: 14px; margin-bottom: 40px; }
+    .mark { width: 44px; height: 44px; border-radius: 12px; background: #1F2430; display: grid; place-items: center; border: 1px solid var(--line); }
+    .mark svg { width: 30px; height: 30px; }
+    .brand { font-weight: 700; letter-spacing: .08em; font-size: 13px; text-transform: uppercase; color: var(--muted); }
+    h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 10px; }
+    h2 { font-size: 20px; margin: 38px 0 10px; }
+    p, li { color: #D6D6DE; }
+    .lede { color: var(--muted); font-size: 18px; max-width: 60ch; }
+    .card { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 24px 0; }
+    .card strong { color: var(--text); }
+    a { color: #B0A4F0; text-underline-offset: 3px; }
+    ul { padding-left: 20px; }
+    li { margin: 6px 0; }
+    code { background: #1D1D26; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 14px; }
+    footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; color: var(--muted); font-size: 14px; }
+    @media (max-width: 520px) { h1 { font-size: 32px; } main { padding-top: 36px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 108 108" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M28 55 L42 55 L48 42 L58 68 L65 50 L80 50"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand">Health Center</div>
+      <div style="color:var(--muted);font-size:13px">Privacy policy · effective 30 November 2026</div>
+    </div>
+  </header>
+
+  <h1>Privacy policy</h1>
+  <p class="lede">Health Center is a local-only journal for blood pressure, blood sugar, weight and body fat. It has no account, no server, no analytics, and no network permission.</p>
+
+  <div class="card">
+    <strong>Short version.</strong> Your readings stay in the app's private storage on your phone.
+    The app cannot transmit them because it has no network permission. Nothing is sold, shared
+    with advertisers, or uploaded. You can export a CSV whenever you choose, and you can delete
+    the journal in the app.
+  </div>
+
+  <h2>What the app stores</h2>
+  <ul>
+    <li>Readings you enter: metric, value, date and time, optional meal context, and an optional note.</li>
+    <li>Your glucose and weight unit choices, and your language choice.</li>
+  </ul>
+  <p>Readings are stored in a Room (SQLite) database inside the app's private sandbox. Unit and
+  language choices are stored in app-private preferences. There is no account, no cloud copy,
+  and no server.</p>
+
+  <h2>Collection, sharing and network access</h2>
+  <ul>
+    <li>No account, no sign-in, no cloud sync, no analytics and no advertising.</li>
+    <li>The app declares no network permission. It cannot send data off the device.</li>
+    <li>No data is sold or shared with third parties.</li>
+    <li>No Android backup or device-to-device transfer is allowed for the app's data.</li>
+  </ul>
+  <p>The built package contains one signature-level permission,
+  <code>io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>, which
+  AndroidX defines for its own dynamically registered receiver. It is not a system permission and
+  gives no access to data. The release pipeline fails if any other permission, especially
+  <code>android.permission.INTERNET</code>, appears in an APK.</p>
+
+  <h2>Export and import</h2>
+  <p>Settings → <strong>Export readings</strong> opens Android's Storage Access Framework. The app
+  writes a CSV to the location you choose. From that moment the file is yours and outside the
+  app's control; the app does not upload it. <strong>Import readings</strong> reads a file you
+  explicitly choose and adds its valid rows to this device; the app does not copy the file
+  anywhere else.</p>
+
+  <h2>Security</h2>
+  <p>Readings live in app-private storage and are protected by Android's app sandbox. The database
+  is not additionally encrypted; the app keeps it out of backup and exposes no network path.
+  Screenshots and screen recordings are blocked with <code>FLAG_SECURE</code>, so readings do not
+  appear in the recent-apps thumbnail. If you need a portable copy, export a CSV and store it
+  securely.</p>
+
+  <h2>Retention and deletion</h2>
+  <p>Data remains on the device until you delete it. You can delete one reading from its editor,
+  or delete all readings in Settings; both ask for confirmation. Uninstalling the app removes its
+  private database. Because there is no server or account, there is no server-side copy to delete.
+  Export before uninstalling if you want to keep the journal.</p>
+
+  <h2>Children</h2>
+  <p>The app is a personal record and is not directed at children. Its store listing targets an
+  adult audience.</p>
+
+  <h2>Medical note</h2>
+  <p>Health Center is not a medical device. It does not diagnose, treat, cure, prevent or monitor
+  a disease, gives no emergency guidance, and has no target ranges or "normal/high" labels. Talk
+  to a qualified clinician about what readings mean for you.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be published at this URL with an updated
+  effective date. The app's source and history are at
+  <a href="https://github.com/997volt/health-center">github.com/997volt/health-center</a>.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or concerns: <a href="mailto:phgit@pm.me">phgit@pm.me</a>, or open an issue at
+  <a href="https://github.com/997volt/health-center/issues">github.com/997volt/health-center/issues</a>.</p>
+
+  <footer>
+    Health Center is open source under the MIT License. See the
+    <a href="https://github.com/997volt/health-center/blob/main/LICENSE">license</a> and
+    <a href="https://github.com/997volt/health-center/blob/main/docs/THIRD_PARTY_NOTICES.md">third-party notices</a>.
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Play Console — Data safety answers
+
+The app is local-only: no account, no server, no analytics, no advertising and **no network
+permission**. Play's Data safety definition of "collection" is transmission off the device; this
+app does not transmit anything. The readings live in the app's private storage.
+
+## Intended answers
+
+| Form question | Answer |
+|---|---|
+| Does your app collect or share any of the required user data types? | **No** |
+| Data types collected | None |
+| Data types shared | None |
+| Is data encrypted in transit? | Not applicable — no data is transmitted |
+| Do you provide a way for users to request data deletion? | No account or server-side data exists. The app has **Delete all readings** in Settings; uninstalling removes the local database. If the form requires a URL only for account-based apps, this app does not qualify. |
+| Does the app contain ads? | No |
+| Does the app use analytics? | No |
+| Does the app collect health and fitness data? | Not off-device. Readings are entered and kept locally. |
+| Is any data shared with third parties? | No |
+
+## Why local storage is not "collection"
+
+Google's Data safety guidance defines collection as data transmitted off the device. Health
+Center's readings are stored in a Room/SQLite database inside the app's private sandbox and are
+never sent anywhere. The app has no `INTERNET` permission; `tools/verify-release-permissions.sh`
+verifies the built APK.
+
+## Export is user-initiated
+
+Settings → Export readings opens Android's Storage Access Framework. The app writes a CSV to the
+location the user selects. The app does not upload the file, does not know where it went, and
+does not share it with a third party. Import reads a file the user chooses. The privacy policy
+describes this.
+
+## If a reviewer disagrees
+
+If Play insists that on-device health storage counts as collection, the accurate fallback is:
+health and fitness data **collected**, **not shared**, used for app functionality only, and
+deleted in app (Delete all readings / uninstall). Do not mark it as shared or advertised; that
+would be false. The privacy policy covers both readings and export.

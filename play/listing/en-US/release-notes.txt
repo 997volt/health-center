@@ -1,0 +1,7 @@
+First Play release.
+
+- Log blood pressure, blood sugar, weight and body fat.
+- 7/30/90-day trends, pulse range and meal context.
+- Metric-filtered timeline, notes and full English/Polish UI.
+- CSV export/import and unit choices.
+- Local-only: no account, no network permission, no backup.

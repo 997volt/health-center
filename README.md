@@ -11,6 +11,10 @@ about four everyday measurements and the direction they form over time.
 
 > **Status:** 0.2.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
 > for Android 8.0+. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes.
+>
+> **Google Play:** the 0.2.0 AAB, listing copy, graphics and submission checklist are in
+> [play/README.md](play/README.md). The app is not published on Play yet; that step needs the
+> developer's Play Console account.
 
 <table>
   <tr>
@@ -171,8 +175,9 @@ SDK 37 · minSdk 26.
 
 - [Review findings and fix log](docs/REVIEW.md)
 - [Product and UI direction](docs/design.md)
-- [Privacy policy](PRIVACY.md)
+- [Privacy policy](PRIVACY.md) and the [hosted version](https://997volt.github.io/health-center/privacy.html)
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
+- [Google Play submission package](play/README.md)
 - [Room v1 schema](app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json)
 - [Release process](docs/RELEASING.md)
 - [Changelog](CHANGELOG.md)

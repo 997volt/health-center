@@ -1,0 +1,46 @@
+# Play Console — Health apps declaration notes
+
+Use these notes for Play Console's Health apps declaration and the store listing review.
+
+## Classification
+
+- **Type:** personal health record / health and fitness utility.
+- **Medical device:** **No.** Health Center does not diagnose, treat, cure, prevent or monitor a
+  disease, and it is not a regulated medical device.
+- **Clinical decision support:** No. It does not recommend treatment, dosages or diagnoses.
+- **Telehealth, prescriptions, emergency services:** No.
+- **Health Connect / wearable import:** No.
+
+## Data handling
+
+- Readings are entered by the user and stored in the app's private Room database. There is no
+  account and no server.
+- The app has **no network permission** and makes no network requests. It cannot transmit data.
+- No data is sold, shared with advertisers, or shared with third parties.
+- Export is initiated by the user through Android's file picker and writes a local CSV to the
+  location the user chooses. Import reads a user-selected file. The app does not upload either.
+- Android cloud backup and device-to-device transfer are excluded by `allowBackup="false"` and
+  the data-extraction rules.
+- The user can delete one reading or the entire journal in the app; uninstalling removes the
+  local database.
+
+## Claims and safety
+
+- The store listing and About card state that the app is **a record, not a diagnosis** and does
+  not give emergency guidance.
+- The app has no target ranges, "normal/high" classifications, risk scores or medical advice.
+- There are no medical claims and no implied clinical benefit.
+- The privacy policy is at <https://997volt.github.io/health-center/privacy.html>.
+
+## If Play asks for more
+
+- **"Does the app provide health information?"** It displays the user's own entered readings and
+  neutral trends; it does not provide medical information or advice.
+- **"Does the app collect health data?"** It does not transmit health data off the device. The
+  Data safety answer is "no collection"; local storage is not off-device collection.
+- **"Is the app a medical device?"** No.
+- **"Does the app share health data with third parties?"** No. The user can export a CSV and
+  chooses the destination; the app never uploads it.
+
+Keep the medical disclaimer in the listing and in the About card. Do not add target ranges or
+clinical claims to the store copy.

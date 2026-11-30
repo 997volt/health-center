@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Health Center — a private health journal</title>
+  <meta name="description" content="Health Center is a local-only Android journal for blood pressure, blood sugar, weight and body fat.">
+  <style>
+    :root { color-scheme: dark; --ink: #0A0A0F; --raised: #14141B; --line: #2A2A36; --text: #F4F4F7; --muted: #9A9AA8; --indigo: #6C5CE7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 64px 24px 80px; }
+    .mark { width: 72px; height: 72px; border-radius: 18px; background: #1F2430; display: grid; place-items: center; border: 1px solid var(--line); margin-bottom: 26px; }
+    .mark svg { width: 48px; height: 48px; }
+    .brand { letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-size: 12px; font-weight: 700; }
+    h1 { font-size: 48px; line-height: 1.05; letter-spacing: -.03em; margin: 8px 0 14px; }
+    .lede { color: var(--muted); font-size: 19px; max-width: 60ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 40px; }
+    a.button { display: inline-block; padding: 12px 18px; border-radius: 999px; background: var(--indigo); color: #fff; text-decoration: none; font-weight: 600; }
+    a.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 26px 0; }
+    .card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+    .card strong { display: block; margin-bottom: 4px; }
+    .card span { color: var(--muted); font-size: 14px; }
+    p { color: #D6D6DE; }
+    a { color: #B0A4F0; text-underline-offset: 3px; }
+    footer { border-top: 1px solid var(--line); margin-top: 44px; padding-top: 18px; color: var(--muted); font-size: 14px; }
+    @media (max-width: 520px) { h1 { font-size: 38px; } main { padding-top: 40px; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true">
+    <svg viewBox="0 0 108 108" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M28 55 L42 55 L48 42 L58 68 L65 50 L80 50"/>
+    </svg>
+  </div>
+  <div class="brand">Health Center</div>
+  <h1>A private journal for four everyday measurements.</h1>
+  <p class="lede">Blood pressure, blood sugar, weight and body fat — recorded on your phone, not in
+  someone else's cloud. No account, no network permission, no analytics.</p>
+
+  <div class="actions">
+    <a class="button" href="https://github.com/997volt/health-center/releases/latest">Get the Android APK</a>
+    <a class="button secondary" href="https://github.com/997volt/health-center">View the source</a>
+    <a class="button secondary" href="privacy.html">Privacy policy</a>
+  </div>
+
+  <div class="grid">
+    <div class="card"><strong>Local-only</strong><span>Readings live in app-private storage. The app has no network permission.</span></div>
+    <div class="card"><strong>Four metrics</strong><span>Blood pressure, blood sugar, weight and body fat in one timeline.</span></div>
+    <div class="card"><strong>Trends</strong><span>7, 30 and 90 day charts, with systolic/diastolic and pulse context.</span></div>
+    <div class="card"><strong>Portable</strong><span>Export or import a CSV through Android's file picker.</span></div>
+  </div>
+
+  <p>Health Center is a personal record, not a medical device. It does not diagnose, treat or give
+  emergency guidance, and it has no target ranges or “normal/high” labels. Talk to a qualified
+  clinician about what readings mean for you.</p>
+
+  <footer>
+    Open source under the MIT License · <a href="https://github.com/997volt/health-center/blob/main/CHANGELOG.md">changelog</a> ·
+    <a href="https://github.com/997volt/health-center/blob/main/docs/REVIEW.md">review notes</a>
+  </footer>
+</main>
+</body>
+</html>
