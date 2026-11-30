@@ -1,5 +1,6 @@
 package io.github.volt997.healthcenter.ui
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasText
@@ -9,8 +10,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.MetricType
@@ -25,6 +28,8 @@ import org.junit.runner.RunWith
 class ReadingEditorScreenTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun editor(
         onBack: () -> Unit = {},
@@ -51,7 +56,7 @@ class ReadingEditorScreenTest {
         var closed = false
         editor(onBack = { closed = true })
 
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.nav_back)).performClick()
 
         assertThat(closed).isTrue()
     }
@@ -62,12 +67,12 @@ class ReadingEditorScreenTest {
         editor(onBack = { closed = true })
 
         compose.onNodeWithTag(TestTags.EDITOR_FIELD_SYSTOLIC).performTextInput("120")
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.nav_back)).performClick()
 
-        compose.onNodeWithText("Discard changes?").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.editor_discard_title)).assertIsDisplayed()
         assertThat(closed).isFalse()
 
-        compose.onNodeWithText("Discard").performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_discard_confirm)).performClick()
 
         assertThat(closed).isTrue()
     }
@@ -80,8 +85,8 @@ class ReadingEditorScreenTest {
         compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
 
         compose.onNodeWithTag(TestTags.EDITOR_LIST)
-            .performScrollToNode(hasText("Check the highlighted fields."))
-        compose.onNodeWithText("Check the highlighted fields.").assertIsDisplayed()
+            .performScrollToNode(hasText(context.getString(R.string.editor_check_fields)))
+        compose.onNodeWithText(context.getString(R.string.editor_check_fields)).assertIsDisplayed()
         assertThat(saved).isNull()
     }
 }

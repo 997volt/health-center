@@ -79,6 +79,7 @@ fun HistoryScreen(
                     selected = selectedMetric == null,
                     onClick = { onSelectMetric(null) },
                     label = stringResource(R.string.history_filter_all),
+                    testTag = TestTags.HISTORY_FILTER_ALL,
                 )
             }
             items(items = MetricType.entries, key = { it.name }) { metric ->
@@ -86,6 +87,7 @@ fun HistoryScreen(
                     selected = selectedMetric == metric,
                     onClick = { onSelectMetric(metric) },
                     label = metric.label(),
+                    testTag = TestTags.HISTORY_FILTER_PREFIX + metric.name,
                 )
             }
         }

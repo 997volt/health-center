@@ -26,7 +26,10 @@ object TestTags {
     const val EDITOR_FIELD_NOTE = "editor-note"
 
     const val HISTORY_LIST = "history-list"
+    const val HISTORY_FILTER_ALL = "history-filter-all"
+    const val HISTORY_FILTER_PREFIX = "history-filter-"
     const val TREND_CHART = "trend-chart"
+    const val TRENDS_LIST = "trends-list"
     const val SETTINGS_LIST = "settings-list"
     const val SETTINGS_CLEAR = "settings-clear"
     const val SETTINGS_EXPORT = "settings-export"

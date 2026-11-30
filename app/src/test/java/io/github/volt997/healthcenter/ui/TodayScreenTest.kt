@@ -1,18 +1,24 @@
 package io.github.volt997.healthcenter.ui
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import io.github.volt997.healthcenter.ui.today.TodayScreen
+import java.util.Locale
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,8 +26,25 @@ import java.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class TodayScreenTest {
+    private val originalLocale: Locale = Locale.getDefault()
+
+    @Before
+    fun pinDisplayLocale() {
+        Locale.setDefault(Locale.US)
+    }
+
+    @After
+    fun restoreDisplayLocale() {
+        Locale.setDefault(originalLocale)
+    }
+
     @get:Rule
     val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private val emptyTitle = context.getString(R.string.empty_readings_title)
+    private val emptyHint = context.getString(R.string.empty_readings_hint)
 
     @Test
     fun emptyDashboardExplainsWhereToStart() {
@@ -38,10 +61,9 @@ class TodayScreenTest {
         }
 
         compose.onNodeWithTag("today-list")
-            .performScrollToNode(hasText("No readings yet"))
-        compose.onNodeWithText("No readings yet").assertIsDisplayed()
-        compose.onNodeWithText("Log blood pressure, blood sugar, weight, or body fat to start your timeline.")
-            .assertIsDisplayed()
+            .performScrollToNode(hasText(emptyTitle))
+        compose.onNodeWithText(emptyTitle).assertIsDisplayed()
+        compose.onNodeWithText(emptyHint).assertIsDisplayed()
     }
 
     @Test

@@ -7,8 +7,10 @@ import org.junit.Test
 /**
  * The privacy promise is only real if it is in the package, not just the README.
  *
- * The app needs no permissions and asks Android to keep the database out of both cloud
- * backup and device-to-device transfer.
+ * The source manifest needs no permissions and asks Android to keep the database out of both
+ * cloud backup and device-to-device transfer. When the build output exists, the merged manifest
+ * is checked too; the authoritative check of the final APK is
+ * `tools/verify-release-permissions.sh`, run in CI.
  */
 class ManifestPrivacyTest {
     private val appDir: File = sequenceOf(

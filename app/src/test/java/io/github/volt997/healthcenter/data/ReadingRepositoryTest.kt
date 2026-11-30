@@ -7,6 +7,7 @@ import io.github.volt997.healthcenter.data.local.ReadingEntity
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.MealContext
 import io.github.volt997.healthcenter.domain.MetricType
+import io.github.volt997.healthcenter.domain.WeightUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -164,6 +165,20 @@ class ReadingRepositoryTest {
 
         assertThat(rows).hasSize(1)
         assertThat(rows.single().metric).isEqualTo(MetricType.WEIGHT)
+    }
+
+    @Test
+    fun changingAUnitDoesNotRewriteAStoredReading() = runTest {
+        repository.save(
+            reading(
+                metric = MetricType.WEIGHT,
+                at = "2026-05-24T08:00:00Z",
+                weightKg = 72.4,
+            ),
+        )
+        HealthPreferences(RuntimeEnvironment.getApplication()).setWeightUnit(WeightUnit.LB)
+
+        assertThat(repository.readings.first().single().weightKg).isEqualTo(72.4)
     }
 
     @Test

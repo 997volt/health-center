@@ -5,6 +5,8 @@ import android.view.WindowManager
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.domain.AppLanguage
+import java.util.Locale
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +19,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class MainActivityLocaleTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val originalLocale: Locale = Locale.getDefault()
+
+    @After
+    fun restoreProcessState() {
+        Locale.setDefault(originalLocale)
+        clearPreferences()
+    }
 
     @Before
     fun clearPreferences() {
