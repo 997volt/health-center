@@ -89,6 +89,7 @@ import io.github.volt997.healthcenter.ui.format.label
 import io.github.volt997.healthcenter.ui.format.sentenceLabel
 import io.github.volt997.healthcenter.ui.theme.color
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -232,5 +233,11 @@ internal fun showDateTimePicker(
         zoned.dayOfMonth,
     )
     datePicker.datePicker.maxDate = System.currentTimeMillis()
+    datePicker.datePicker.minDate = MIN_RECORDED_AT_MILLIS
     datePicker.show()
 }
+
+private val MIN_RECORDED_AT_MILLIS: Long = LocalDate.of(1900, 1, 1)
+    .atStartOfDay(ZoneId.systemDefault())
+    .toInstant()
+    .toEpochMilli()
