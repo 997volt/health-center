@@ -1,5 +1,7 @@
 # Google Play submission package
 
+**In a hurry?** The four-step version is in [QUICKSTART.md](QUICKSTART.md).
+
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet
 published on Google Play** — that requires the owner's Play developer account and Play Console,
 which are outside this repository. This folder is the hand-off checklist.
@@ -18,6 +20,7 @@ which are outside this repository. This folder is the hand-off checklist.
 
 | Path | Purpose |
 |---|---|
+| `QUICKSTART.md` | The four-step minimum path |
 | `listing/en-US/title.txt` | Play title (29 characters) |
 | `listing/en-US/short-description.txt` | Short description (80 characters) |
 | `listing/en-US/full-description.txt` | Full description |

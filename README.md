@@ -13,8 +13,9 @@ about four everyday measurements and the direction they form over time.
 > for Android 8.0+. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes.
 >
 > **Google Play:** the 0.2.0 AAB, listing copy, graphics and submission checklist are in
-> [play/README.md](play/README.md). The app is not published on Play yet; that step needs the
-> developer's Play Console account.
+> [play/README.md](play/README.md); the four-step minimum path is
+> [play/QUICKSTART.md](play/QUICKSTART.md). The app is not published on Play yet; that step needs
+> the developer's Play Console account.
 
 <table>
   <tr>
