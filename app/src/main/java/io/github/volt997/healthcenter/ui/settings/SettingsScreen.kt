@@ -33,6 +33,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.WeightUnit
@@ -56,6 +57,7 @@ import io.github.volt997.healthcenter.ui.theme.TileAccent
 @Composable
 fun SettingsScreen(
     state: HealthUiState,
+    onLanguage: (AppLanguage) -> Unit,
     onGlucoseUnit: (GlucoseUnit) -> Unit,
     onWeightUnit: (WeightUnit) -> Unit,
     onDeleteAll: () -> Unit,
@@ -79,11 +81,33 @@ fun SettingsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item(key = "language_header") {
+            SectionHeader(
+                text = stringResource(R.string.settings_language),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        item(key = "language") {
+            ChoiceCard(
+                title = stringResource(R.string.settings_language_choice),
+                hint = stringResource(R.string.settings_language_hint),
+            ) {
+                AppLanguage.entries.forEach { language ->
+                    AppFilterChip(
+                        selected = state.language == language,
+                        onClick = { onLanguage(language) },
+                        label = language.label(),
+                        testTag = language.testTag(),
+                    )
+                }
+            }
+        }
+
         item(key = "units_header") {
             SectionHeader(text = stringResource(R.string.settings_units), modifier = Modifier.padding(top = 8.dp))
         }
         item(key = "glucose_unit") {
-            UnitCard(
+            ChoiceCard(
                 title = stringResource(R.string.metric_blood_glucose),
                 hint = stringResource(R.string.settings_glucose_hint),
             ) {
@@ -97,7 +121,7 @@ fun SettingsScreen(
             }
         }
         item(key = "weight_unit") {
-            UnitCard(
+            ChoiceCard(
                 title = stringResource(R.string.metric_weight),
                 hint = stringResource(R.string.settings_weight_hint),
             ) {
@@ -216,7 +240,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun UnitCard(
+private fun ChoiceCard(
     title: String,
     hint: String,
     chips: @Composable () -> Unit,
@@ -237,6 +261,17 @@ private fun UnitCard(
         }
     }
 }
+
+@Composable
+private fun AppLanguage.label(): String = stringResource(
+    when (this) {
+        AppLanguage.SYSTEM -> R.string.language_system
+        AppLanguage.ENGLISH -> R.string.language_english
+        AppLanguage.POLISH -> R.string.language_polish
+    },
+)
+
+private fun AppLanguage.testTag(): String = TestTags.SETTINGS_LANGUAGE_PREFIX + name
 
 @Composable
 private fun DeleteAllDialog(

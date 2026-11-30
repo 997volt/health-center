@@ -140,6 +140,10 @@
     <string name="error_time_in_future">Wybierz czas, który nie jest w przyszłości.</string>
 
     <!-- Settings -->
+    <string name="settings_language">Język</string>
+    <string name="settings_language_choice">Język aplikacji</string>
+    <string name="settings_language_hint">Domyślnie zgodny z językiem systemu. Zmiana odświeży aplikację.</string>
+    <string name="language_system">Język systemu</string>
     <string name="settings_units">Jednostki</string>
     <string name="settings_glucose_hint">Jednostka używana dla wszystkich pomiarów i wykresów cukru we krwi.</string>
     <string name="settings_weight_hint">Jednostka używana dla wszystkich pomiarów i wykresów wagi.</string>

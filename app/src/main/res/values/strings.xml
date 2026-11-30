@@ -137,6 +137,12 @@
 
 
     <!-- Settings -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_choice">App language</string>
+    <string name="settings_language_hint">Follows your device language by default. Changing it reloads the app.</string>
+    <string name="language_system">System default</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_polish" translatable="false">Polski</string>
     <string name="settings_units">Units</string>
     <string name="settings_glucose_hint">The unit used on every blood sugar reading and chart.</string>
     <string name="settings_weight_hint">The unit used on every weight reading and chart.</string>

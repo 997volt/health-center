@@ -78,6 +78,14 @@ android {
         }
     }
 
+    // The app has an in-app language switcher, so every language must be present in the
+    // base module of an AAB. Play must not split Polish out of the download.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = true

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.volt997.healthcenter.HealthCenterApplication
+import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
@@ -18,6 +19,7 @@ data class HealthUiState(
     val isLoading: Boolean = true,
     val readings: List<HealthReading> = emptyList(),
     val units: HealthUnits = HealthUnits(),
+    val language: AppLanguage = AppLanguage.SYSTEM,
 )
 
 /**
@@ -34,11 +36,12 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val uiState: StateFlow<HealthUiState> =
-        combine(readings, app.preferences.units) { rows, units ->
+        combine(readings, app.preferences.units, app.preferences.language) { rows, units, language ->
             HealthUiState(
                 isLoading = rows == null,
                 readings = rows.orEmpty(),
                 units = units,
+                language = language,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HealthUiState())
 
@@ -83,5 +86,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setWeightUnit(unit: WeightUnit) {
         app.preferences.setWeightUnit(unit)
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        app.preferences.setLanguage(language)
     }
 }

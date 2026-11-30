@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HealthCenterApp(
     viewModel: HealthViewModel = viewModel(),
+    onLanguageChanged: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
@@ -206,6 +207,12 @@ fun HealthCenterApp(
                 )
                 AppTab.SETTINGS -> SettingsScreen(
                     state = state,
+                    onLanguage = { language ->
+                        if (language != state.language) {
+                            viewModel.setLanguage(language)
+                            onLanguageChanged()
+                        }
+                    },
                     onGlucoseUnit = viewModel::setGlucoseUnit,
                     onWeightUnit = viewModel::setWeightUnit,
                     onDeleteAll = {

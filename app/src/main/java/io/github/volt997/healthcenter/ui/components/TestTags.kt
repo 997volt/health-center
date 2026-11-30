@@ -27,4 +27,5 @@ object TestTags {
     const val HISTORY_LIST = "history-list"
     const val TREND_CHART = "trend-chart"
     const val SETTINGS_CLEAR = "settings-clear"
+    const val SETTINGS_LANGUAGE_PREFIX = "settings-language-"
 }
