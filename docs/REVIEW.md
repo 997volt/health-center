@@ -42,55 +42,55 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R2 | High | No export/import, while every OS backup path is disabled | fixed |
 | R3 | High | Unit-range helper text rejects its own endpoints (44 lb, 882 lb, 1.1 mmol/L) | fixed |
 | R4 | High | Blood sugar "Average" mixes meal contexts | open |
-| R5 | Medium | Filter chips are 32 dp touch targets, below the 48 dp claim | open |
-| R6 | Medium | System back exits the app from History/Trends/Settings | open |
-| R7 | Medium | The editor discards unsaved input without confirmation | open |
-| R8 | Medium | Settings' three language chips sit in a non-wrapping Row | open |
+| R5 | Medium | Filter chips are 32 dp touch targets, below the 48 dp claim | fixed |
+| R6 | Medium | System back exits the app from History/Trends/Settings | fixed |
+| R7 | Medium | The editor discards unsaved input without confirmation | fixed |
+| R8 | Medium | Settings' three language chips sit in a non-wrapping Row | fixed |
 | R9 | Medium | No database migration path; unsafe enum decoding | fixed |
-| R10 | Medium | Save state in composition: rotation mid-save can duplicate a reading | open |
+| R10 | Medium | Save state in composition: rotation mid-save can duplicate a reading | fixed |
 | R11 | Medium | `ManifestPrivacyTest` checks source text, not the merged package | open |
 | R12 | Medium | `GradlewToolchainTest` referenced by `gradlew` does not exist | open |
-| R13 | Medium | Polish month case is wrong in several date formats ("24 maj" vs "24 maja") | open |
-| R14 | Medium | SYSTEM locale sourced from `Resources.getSystem()`, no per-app locale integration | open |
-| R15 | Medium | Notes are effectively hidden; optional pulse is never analyzed | open |
+| R13 | Medium | Polish month case is wrong in several date formats ("24 maj" vs "24 maja") | fixed |
+| R14 | Medium | SYSTEM locale sourced from `Resources.getSystem()`, no per-app locale integration | fixed |
+| R15 | Medium | Notes are effectively hidden; optional pulse is never analyzed | fixed |
 | R16 | Medium | Settings has no loading state and briefly shows empty/default data | fixed |
-| R17 | Medium | Stale `now`/today, lost Trends range and list scroll state | open |
+| R17 | Medium | Stale `now`/today, lost Trends range and list scroll state | fixed |
 | R18 | Medium | No LICENSE, privacy policy, or third-party notices | open |
 | R19 | Medium | No CI workflow; the quality gate and safety-net tests are manual | open |
 | R20 | Medium | Test coverage gaps: MainActivity locale, editor, Trends, History, delete-all, dates | open |
 | R21 | Low | `displayValue` shows `0.0` instead of “—” for missing values | fixed |
 | R22 | Low | Updating a missing row silently reports success | fixed |
-| R23 | Low | `runCatching` swallows `CancellationException` | open |
-| R24 | Low | Room flow collected eagerly while backgrounded | open |
+| R23 | Low | `runCatching` swallows `CancellationException` | fixed |
+| R24 | Low | Room flow collected eagerly while backgrounded | fixed |
 | R25 | Low | Note length is UI-only; long paste is silently ignored | fixed |
 | R26 | Low | Decimal parsing accepts scientific/hex/typed-suffix forms | fixed |
 | R27 | Low | Date picker has no minimum date; time picker allows a future time | open |
 | R28 | Low | `errorFor` in the editor duplicates `ReadingValidation.problemFor` | fixed |
 | R29 | Low | A field can carry two problems and only the last is shown | fixed |
-| R30 | Low | No `FLAG_SECURE`; health values appear in the recents thumbnail | open |
+| R30 | Low | No `FLAG_SECURE`; health values appear in the recents thumbnail | fixed |
 | R31 | Low | Room storage is not encrypted | open |
-| R32 | Low | `testTagsAsResourceId` ships in production builds | open |
-| R33 | Low | Large-font truncation in metric cards and the fixed Save button | open |
-| R34 | Low | Today's date eyebrow implies a today snapshot, but cards show latest-ever | open |
-| R35 | Low | Metric labels are capitalised but reused mid-sentence | open |
-| R36 | Low | Chart y-axis can show negative ticks for body fat | open |
-| R37 | Low | Today shows only four recent rows with no “see all” | open |
-| R38 | Low | About does not show the app version | open |
+| R32 | Low | `testTagsAsResourceId` ships in production builds | fixed |
+| R33 | Low | Large-font truncation in metric cards and the fixed Save button | fixed |
+| R34 | Low | Today's date eyebrow implies a today snapshot, but cards show latest-ever | fixed |
+| R35 | Low | Metric labels are capitalised but reused mid-sentence | fixed |
+| R36 | Low | Chart y-axis can show negative ticks for body fat | fixed |
+| R37 | Low | Today shows only four recent rows with no “see all” | fixed |
+| R38 | Low | About does not show the app version | fixed |
 | R39 | Low | R8 is disabled; 12.9 MB APK with a 32 MB uncompressed dex | open |
 | R40 | Low | APK carries ~80 dependency locales; no `localeFilters` | open |
 | R41 | Low | `buildToolsVersion = 36.0.0` with `compileSdk = 37` | open |
 | R42 | Low | `testInstrumentationRunner` declared but no `androidTest` source set | open |
 | R43 | Low | Gradle 10 deprecation warnings; configuration cache unused | open |
-| R44 | Low | `AppTextButton` is dead code; `TestTags.EDITOR_DELETE` is never applied | open |
-| R45 | Low | Three near-identical reading-row composables | open |
+| R44 | Low | `AppTextButton` is dead code; `TestTags.EDITOR_DELETE` is never applied | fixed |
+| R45 | Low | Three near-identical reading-row composables | fixed |
 | R46 | Low | `ReadingEditorScreen.kt` is 828 lines with mixed responsibilities | open |
-| R47 | Low | Duplicate `tab_*`/`title_*` string pairs | open |
-| R48 | Low | Hard-coded unit strings outside resources | open |
+| R47 | Low | Duplicate `tab_*`/`title_*` string pairs | fixed |
+| R48 | Low | Hard-coded unit strings outside resources | fixed |
 | R49 | Low | No previews, no version catalog | open |
 | R50 | Low | README/design docs overstate several guarantees | open |
 | R51 | Low | Test brittleness: hard-coded English copy, fixed Robolectric SDK 35 | open |
 | R52 | Low | `HealthReading` permits impossible field combinations | fixed |
-| R53 | Low | Metric cards open Trends without a visible affordance | open |
+| R53 | Low | Metric cards open Trends without a visible affordance | fixed |
 | R54 | Low | No device/instrumentation test at all | open |
 
 ---
@@ -341,53 +341,53 @@ order for the fix pass.
 - [x] R2 CSV export/import
 - [x] R3 unit-range copy
 - [ ] R4 glucose average
-- [ ] R5 chip touch target
-- [ ] R6 tab back
-- [ ] R7 discard confirmation
-- [ ] R8 language chip wrapping
+- [x] R5 chip touch target
+- [x] R6 tab back
+- [x] R7 discard confirmation
+- [x] R8 language chip wrapping
 - [x] R9 migration + tolerant decoding
-- [ ] R10 save state in the ViewModel
+- [x] R10 save state in the ViewModel
 - [ ] R11 merged-manifest privacy check
 - [ ] R12 GradlewToolchainTest
-- [ ] R13 Polish dates
-- [ ] R14 per-app locale
-- [ ] R15 notes + pulse
+- [x] R13 Polish dates
+- [x] R14 per-app locale
+- [x] R15 notes + pulse
 - [x] R16 Settings loading
-- [ ] R17 clock/state persistence
+- [x] R17 clock/state persistence
 - [ ] R18 license/privacy/notices
 - [ ] R19 CI
 - [ ] R20 test gaps
 - [x] R21 missing-value display
 - [x] R22 update count
-- [ ] R23 cancellation
-- [ ] R24 flow sharing
+- [x] R23 cancellation
+- [x] R24 flow sharing
 - [x] R25 note limit
 - [x] R26 decimal parsing
 - [ ] R27 future time (documented)
 - [x] R28 error helper
 - [x] R29 problem precedence
-- [ ] R30 FLAG_SECURE
+- [x] R30 FLAG_SECURE
 - [ ] R31 encryption (documented)
-- [ ] R32 test tags
-- [ ] R33 large font
-- [ ] R34 Today eyebrow
-- [ ] R35 sentence-case labels
-- [ ] R36 chart ticks
-- [ ] R37 recent rows
-- [ ] R38 version in About
+- [x] R32 test tags
+- [x] R33 large font
+- [x] R34 Today eyebrow
+- [x] R35 sentence-case labels
+- [x] R36 chart ticks
+- [x] R37 recent rows
+- [x] R38 version in About
 - [ ] R39 R8
 - [ ] R40 locale filters
 - [ ] R41 build-tools (documented)
 - [ ] R42 instrumentation runner
 - [ ] R43 Gradle deprecations
-- [ ] R44 dead code
-- [ ] R45 row duplication
+- [x] R44 dead code
+- [x] R45 row duplication
 - [ ] R46 editor split
-- [ ] R47 duplicate strings
-- [ ] R48 unit strings
+- [x] R47 duplicate strings
+- [x] R48 unit strings
 - [ ] R49 previews/catalog
 - [ ] R50 documentation
 - [ ] R51 test robustness
 - [x] R52 domain shape
-- [ ] R53 card affordance
+- [x] R53 card affordance
 - [ ] R54 device test

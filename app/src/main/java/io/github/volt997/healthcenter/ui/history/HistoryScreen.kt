@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,21 +20,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.HealthReading
-import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppFilterChip
-import io.github.volt997.healthcenter.ui.components.AppRow
 import io.github.volt997.healthcenter.ui.components.CenteredMessage
-import io.github.volt997.healthcenter.ui.components.IconTile
+import io.github.volt997.healthcenter.ui.components.ReadingRow
 import io.github.volt997.healthcenter.ui.components.TestTags
-import io.github.volt997.healthcenter.ui.format.accent
 import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.dayLabel
-import io.github.volt997.healthcenter.ui.format.headline
-import io.github.volt997.healthcenter.ui.format.icon
 import io.github.volt997.healthcenter.ui.format.label
-import io.github.volt997.healthcenter.ui.format.supportingLine
+import io.github.volt997.healthcenter.ui.format.sentenceLabel
 import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import java.time.Instant
 import java.time.ZoneId
@@ -134,10 +126,10 @@ fun HistoryScreen(
                         )
                     }
                     items(items = entries, key = { it.id }) { reading ->
-                        HistoryRow(
+                        ReadingRow(
                             reading = reading,
                             units = state.units,
-                            onOpenReading = onOpenReading,
+                            onClick = onOpenReading,
                         )
                     }
                 }
@@ -156,33 +148,6 @@ private fun DayHeader(instant: Instant, modifier: Modifier = Modifier) {
     )
 }
 
-@Composable
-private fun HistoryRow(
-    reading: HealthReading,
-    units: HealthUnits,
-    onOpenReading: (HealthReading) -> Unit,
-) {
-    AppRow(
-        headline = reading.headline(units),
-        supporting = "${reading.metric.label()} · ${reading.supportingLine()}",
-        leading = {
-            IconTile(
-                icon = reading.metric.icon,
-                accent = reading.metric.accent,
-                size = 40.dp,
-            )
-        },
-        trailing = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        onClick = { onOpenReading(reading) },
-        onClickLabel = stringResource(R.string.today_edit_reading, reading.metric.label()),
-    )
-}
 
 @Composable
 private fun EmptyHistory(
@@ -192,7 +157,7 @@ private fun EmptyHistory(
 ) {
     val title = when {
         !hasAnyReadings -> stringResource(R.string.empty_readings_title)
-        selectedMetric != null -> stringResource(R.string.history_empty_filter, selectedMetric.label())
+        selectedMetric != null -> stringResource(R.string.history_empty_filter, selectedMetric.sentenceLabel())
         else -> stringResource(R.string.empty_readings_title)
     }
     val hint = when {

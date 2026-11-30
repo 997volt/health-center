@@ -24,14 +24,13 @@ import io.github.volt997.healthcenter.ui.components.TestTags
 /** The app's four surfaces. Each is a place in the map, not a wizard step. */
 enum class AppTab(
     @StringRes val labelRes: Int,
-    @StringRes val titleRes: Int,
     val icon: ImageVector,
     val testTag: String,
 ) {
-    TODAY(R.string.tab_today, R.string.title_today, Icons.Filled.Home, TestTags.TAB_TODAY),
-    HISTORY(R.string.tab_history, R.string.title_history, Icons.Filled.History, TestTags.TAB_HISTORY),
-    TRENDS(R.string.tab_trends, R.string.title_trends, Icons.Filled.Insights, TestTags.TAB_TRENDS),
-    SETTINGS(R.string.tab_settings, R.string.title_settings, Icons.Filled.Settings, TestTags.TAB_SETTINGS),
+    TODAY(R.string.tab_today, Icons.Filled.Home, TestTags.TAB_TODAY),
+    HISTORY(R.string.tab_history, Icons.Filled.History, TestTags.TAB_HISTORY),
+    TRENDS(R.string.tab_trends, Icons.Filled.Insights, TestTags.TAB_TRENDS),
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings, TestTags.TAB_SETTINGS),
 }
 
 /** The bar: labels and a state per item, because four bare glyphs are not a map. */

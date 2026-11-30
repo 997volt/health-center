@@ -6,10 +6,6 @@
     <string name="tab_history">Historia</string>
     <string name="tab_trends">Trendy</string>
     <string name="tab_settings">Ustawienia</string>
-    <string name="title_today">Dzisiaj</string>
-    <string name="title_history">Historia</string>
-    <string name="title_trends">Trendy</string>
-    <string name="title_settings">Ustawienia</string>
 
     <!-- Metrics -->
     <string name="metric_blood_pressure">Ciśnienie krwi</string>
@@ -48,6 +44,8 @@
     <string name="today_privacy">Dane tylko na tym urządzeniu</string>
     <string name="today_open_trend">Otwórz trend: %1$s</string>
     <string name="today_edit_reading">Edytuj pomiar: %1$s</string>
+    <string name="today_see_all">Zobacz wszystkie pomiary</string>
+    <string name="today_snapshot">Przegląd · %1$s</string>
 
     <!-- History -->
     <string name="history_filter_all">Wszystkie</string>
@@ -74,7 +72,9 @@
     <string name="trends_systolic">Skurczowe</string>
     <string name="trends_diastolic">Rozkurczowe</string>
     <string name="trends_bp_detail">Skurczowe %1$s · Rozkurczowe %2$s mmHg</string>
-    <string name="trends_glucose_detail">Zakres %1$s–%2$s %3$s w tym okresie</string>
+    <string name="trends_glucose_range_label">Zakres</string>
+    <string name="trends_glucose_average_detail">Średnia %1$s %2$s ze wszystkich kontekstów posiłku.</string>
+    <string name="trends_bp_pulse_detail">Tętno %1$s–%2$s bpm</string>
     <string name="trends_weight_detail">Od %1$s do %2$s %3$s</string>
     <string name="trends_body_fat_detail">Od %1$s%% do %2$s%%</string>
     <string name="trends_one_point_hint">Dodaj jeszcze jeden pomiar, aby narysować linię.</string>
@@ -124,6 +124,9 @@
     <string name="editor_delete_description">Usuń pomiar</string>
     <string name="editor_delete_title">Usunąć ten pomiar?</string>
     <string name="editor_delete_body">Ten pomiar zostanie usunięty z historii.</string>
+    <string name="editor_discard_title">Odrzucić zmiany?</string>
+    <string name="editor_discard_body">Zmiany w tym pomiarze zostaną utracone.</string>
+    <string name="editor_discard_confirm">Odrzuć</string>
 
     <!-- Validation -->
     <string name="error_required">Wymagane.</string>
@@ -171,6 +174,7 @@
     <string name="settings_about">Informacje</string>
     <string name="settings_about_body">To osobisty dziennik, a nie wyrób medyczny. Aplikacja nie diagnozuje, nie leczy i nie udziela porad w nagłych przypadkach.</string>
     <string name="settings_no_network">Bez konta. Bez chmury. Bez analityki.</string>
+    <string name="settings_version">Wersja %1$s</string>
     <string name="settings_delete_dialog_title">Usunąć wszystkie pomiary?</string>
     <plurals name="settings_delete_dialog_body">
         <item quantity="one">Trwale usunie to %1$d pomiar z tego urządzenia. Tej operacji nie można cofnąć.</item>

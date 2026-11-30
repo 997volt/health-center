@@ -2,9 +2,9 @@ package io.github.volt997.healthcenter
 
 import android.content.Context
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.os.Bundle
 import android.os.LocaleList
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -30,7 +30,10 @@ class MainActivity : ComponentActivity() {
      */
     override fun attachBaseContext(newBase: Context) {
         val language = HealthPreferences.readLanguage(newBase)
-        val locales = Resources.getSystem().configuration.locales
+        // Use the incoming Activity configuration, not Resources.getSystem(): on Android 13+
+        // the framework has already applied a per-app language to this context, and the raw
+        // system resources would silently overwrite it.
+        val locales = newBase.resources.configuration.locales
         val systemLocale = if (locales.isEmpty) Locale.getDefault() else locales[0]
         val locale = language.effectiveLocale(systemLocale)
         Locale.setDefault(locale)
@@ -42,6 +45,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A health journal should not appear in the recents thumbnail or a screen recording.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
@@ -50,7 +55,7 @@ class MainActivity : ComponentActivity() {
             HealthCenterTheme {
                 // Exposes Compose test tags as resource ids so adb can address a control by
                 // identity rather than by a coordinate that moves when a value grows.
-                Box(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+                Box(modifier = Modifier.semantics { testTagsAsResourceId = BuildConfig.DEBUG }) {
                     HealthCenterApp(onLanguageChanged = ::recreate)
                 }
             }

@@ -74,7 +74,9 @@ fun TrendChart(
     val rawMax = values.maxOrNull() ?: 1.0
     val spread = rawMax - rawMin
     val padding = if (spread > 0.0) spread * 0.18 else max(rawMax * 0.06, 1.0)
-    val yMin = min(rawMin - padding, rawMin - 1.0)
+    // Every metric this chart is used for is non-negative. Padding a small minimum below zero
+    // would print a negative body-fat or weight tick, so the floor is zero.
+    val yMin = max(0.0, min(rawMin - padding, rawMin - 1.0))
     val yMax = max(rawMax + padding, rawMax + 1.0)
 
     Canvas(

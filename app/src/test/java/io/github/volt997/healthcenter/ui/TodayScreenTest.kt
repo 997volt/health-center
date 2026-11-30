@@ -32,6 +32,7 @@ class TodayScreenTest {
                     onLog = {},
                     onOpenTrend = {},
                     onOpenReading = {},
+                    onOpenHistory = {},
                 )
             }
         }
@@ -62,11 +63,41 @@ class TodayScreenTest {
                     onLog = {},
                     onOpenTrend = {},
                     onOpenReading = {},
+                    onOpenHistory = {},
                 )
             }
         }
 
         compose.onNodeWithText("5.3").assertIsDisplayed()
         compose.onNodeWithText("mmol/L").assertIsDisplayed()
+    }
+
+    @Test
+    fun recentRowsShowTheNote() {
+        val reading = HealthReading(
+            id = 1,
+            metric = MetricType.WEIGHT,
+            recordedAt = Instant.parse("2026-05-24T08:00:00Z"),
+            weightKg = 72.4,
+            note = "after a walk",
+        )
+        compose.setContent {
+            HealthCenterTheme {
+                TodayScreen(
+                    state = HealthUiState(
+                        isLoading = false,
+                        readings = listOf(reading),
+                    ),
+                    onLog = {},
+                    onOpenTrend = {},
+                    onOpenReading = {},
+                    onOpenHistory = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("today-list")
+            .performScrollToNode(hasText("after a walk"))
+        compose.onNodeWithText("after a walk").assertIsDisplayed()
     }
 }

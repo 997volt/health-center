@@ -35,23 +35,24 @@ import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
-import io.github.volt997.healthcenter.ui.components.AppRow
+import io.github.volt997.healthcenter.ui.components.AppTextButton
 import io.github.volt997.healthcenter.ui.components.CenteredMessage
 import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.PrimaryActionButton
+import io.github.volt997.healthcenter.ui.components.ReadingRow
 import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.format.accent
+import io.github.volt997.healthcenter.ui.format.LocalNow
 import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.displayValue
-import io.github.volt997.healthcenter.ui.format.headline
 import io.github.volt997.healthcenter.ui.format.icon
 import io.github.volt997.healthcenter.ui.format.label
+import io.github.volt997.healthcenter.ui.format.sentenceLabel
 import io.github.volt997.healthcenter.ui.format.shortTimestamp
-import io.github.volt997.healthcenter.ui.format.supportingLine
 import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import io.github.volt997.healthcenter.ui.theme.MetricValueStyle
-import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
@@ -66,6 +67,7 @@ fun TodayScreen(
     onLog: () -> Unit,
     onOpenTrend: (MetricType) -> Unit,
     onOpenReading: (HealthReading) -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -80,12 +82,13 @@ fun TodayScreen(
     val latestByMetric = state.readings
         .groupBy { it.metric }
         .mapValues { (_, rows) -> rows.first() }
-    val now = LocalDate.now()
+    val now = LocalNow.current
+    val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
     val locale = currentLocale()
-    val date = DateTimeFormatter
-        .ofPattern("EEEE, d MMMM", locale)
-        .format(now)
-        .uppercase(locale)
+    val date = stringResource(
+        R.string.today_snapshot,
+        DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(today),
+    ).uppercase(locale)
 
     LazyColumn(
         modifier = modifier
@@ -164,11 +167,22 @@ fun TodayScreen(
                 items = state.readings.take(4),
                 key = { it.id },
             ) { reading ->
-                RecentReadingRow(
+                ReadingRow(
                     reading = reading,
                     units = state.units,
-                    onOpenReading = onOpenReading,
+                    onClick = onOpenReading,
+                    testTag = TestTags.TODAY_RECENT,
                 )
+            }
+            if (state.readings.size > 4) {
+                item(key = "see_all") {
+                    AppTextButton(
+                        onClick = onOpenHistory,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.today_see_all))
+                    }
+                }
             }
         }
 
@@ -241,17 +255,17 @@ private fun MetricSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val shownUnit = reading?.displayValue(units)?.unit ?: when (metric) {
-        MetricType.BLOOD_PRESSURE -> "mmHg"
+        MetricType.BLOOD_PRESSURE -> stringResource(R.string.unit_mmhg)
         MetricType.BLOOD_GLUCOSE -> units.glucose.label
         MetricType.WEIGHT -> units.weight.label
-        MetricType.BODY_FAT -> "%"
+        MetricType.BODY_FAT -> stringResource(R.string.unit_percent)
     }
     val value = reading?.displayValue(units)?.value ?: "—"
 
     AppCard(
         modifier = modifier,
         onClick = { onOpenTrend(metric) },
-        onClickLabel = stringResource(R.string.today_open_trend, metric.label()),
+        onClickLabel = stringResource(R.string.today_open_trend, metric.sentenceLabel()),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -268,13 +282,20 @@ private fun MetricSummaryCard(
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
             )
         }
         Spacer(Modifier.height(14.dp))
         Text(
             text = value,
             style = MetricValueStyle,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
@@ -292,33 +313,4 @@ private fun MetricSummaryCard(
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun RecentReadingRow(
-    reading: HealthReading,
-    units: HealthUnits,
-    onOpenReading: (HealthReading) -> Unit,
-) {
-    AppRow(
-        headline = reading.headline(units),
-        supporting = "${reading.metric.label()} · ${reading.supportingLine()}",
-        leading = {
-            IconTile(
-                icon = reading.metric.icon,
-                accent = reading.metric.accent,
-                size = 40.dp,
-            )
-        },
-        trailing = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        onClick = { onOpenReading(reading) },
-        onClickLabel = stringResource(R.string.today_edit_reading, reading.metric.label()),
-        testTag = TestTags.TODAY_RECENT,
-    )
 }

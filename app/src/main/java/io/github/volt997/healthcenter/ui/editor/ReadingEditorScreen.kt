@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -85,6 +86,7 @@ import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.fullTimestamp
 import io.github.volt997.healthcenter.ui.format.icon
 import io.github.volt997.healthcenter.ui.format.label
+import io.github.volt997.healthcenter.ui.format.sentenceLabel
 import io.github.volt997.healthcenter.ui.theme.color
 import java.time.Instant
 import java.time.ZoneId
@@ -159,7 +161,9 @@ fun ReadingEditorScreen(
         mutableStateOf(initial?.note.orEmpty())
     }
     var attempted by rememberSaveable(initialId) { mutableStateOf(false) }
+    var dirty by rememberSaveable(initialId) { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
+    var confirmingDiscard by remember { mutableStateOf(false) }
 
     val recordedAt = Instant.ofEpochMilli(recordedAtMillis)
     val now = Instant.now()
@@ -184,7 +188,41 @@ fun ReadingEditorScreen(
         onBack()
     }
 
-    BackHandler(enabled = !isSaving, onBack = ::closeEditor)
+    fun requestClose() {
+        if (dirty) {
+            confirmingDiscard = true
+        } else {
+            closeEditor()
+        }
+    }
+
+    BackHandler(enabled = !isSaving, onBack = ::requestClose)
+
+    if (confirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmingDiscard = false },
+            title = { Text(stringResource(R.string.editor_discard_title)) },
+            text = { Text(stringResource(R.string.editor_discard_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingDiscard = false
+                        closeEditor()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.editor_discard_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDiscard = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 
     if (confirmingDelete && initial != null) {
         AlertDialog(
@@ -226,7 +264,7 @@ fun ReadingEditorScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = ::closeEditor, enabled = !isSaving) {
+                    IconButton(onClick = ::requestClose, enabled = !isSaving) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.nav_back),
@@ -238,6 +276,7 @@ fun ReadingEditorScreen(
                         IconButton(
                             onClick = { confirmingDelete = true },
                             enabled = !isSaving,
+                            modifier = Modifier.testTag(TestTags.EDITOR_DELETE),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Delete,
@@ -268,7 +307,8 @@ fun ReadingEditorScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .testTag(TestTags.EDITOR_LIST),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -279,6 +319,7 @@ fun ReadingEditorScreen(
                         onSelect = {
                             metricName = it.name
                             attempted = false
+                            dirty = true
                         },
                     )
                 } else {
@@ -308,19 +349,19 @@ fun ReadingEditorScreen(
                         metric = metric,
                         units = units,
                         systolic = systolic,
-                        onSystolicChange = { systolic = it; attempted = false },
+                        onSystolicChange = { systolic = it; attempted = false; dirty = true },
                         diastolic = diastolic,
-                        onDiastolicChange = { diastolic = it; attempted = false },
+                        onDiastolicChange = { diastolic = it; attempted = false; dirty = true },
                         pulse = pulse,
-                        onPulseChange = { pulse = it; attempted = false },
+                        onPulseChange = { pulse = it; attempted = false; dirty = true },
                         glucose = glucose,
-                        onGlucoseChange = { glucose = it; attempted = false },
+                        onGlucoseChange = { glucose = it; attempted = false; dirty = true },
                         weight = weight,
-                        onWeightChange = { weight = it; attempted = false },
+                        onWeightChange = { weight = it; attempted = false; dirty = true },
                         bodyFat = bodyFat,
-                        onBodyFatChange = { bodyFat = it; attempted = false },
+                        onBodyFatChange = { bodyFat = it; attempted = false; dirty = true },
                         mealContext = mealContextName,
-                        onMealContextChange = { mealContextName = it },
+                        onMealContextChange = { mealContextName = it; dirty = true },
                         validation = shownValidation,
                     )
                 }
@@ -336,6 +377,7 @@ fun ReadingEditorScreen(
                         showDateTimePicker(context, recordedAt, zone = ZoneId.systemDefault()) {
                             recordedAtMillis = it.toEpochMilli()
                             attempted = false
+                            dirty = true
                         }
                     },
                 )
@@ -346,7 +388,10 @@ fun ReadingEditorScreen(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { value ->
-                        if (value.length <= ReadingInput.MAX_NOTE_LENGTH) note = value
+                        if (value.length <= ReadingInput.MAX_NOTE_LENGTH) {
+                            note = value
+                            dirty = true
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -438,7 +483,7 @@ private fun MetricChoice(
     Surface(
         modifier = modifier
             .clip(shape)
-            .clickable(onClickLabel = stringResource(R.string.editor_choose_metric, metric.label()), onClick = onSelect)
+            .clickable(onClickLabel = stringResource(R.string.editor_choose_metric, metric.sentenceLabel()), onClick = onSelect)
             .testTag(TestTags.EDITOR_METRIC_PREFIX + metric.name),
         shape = shape,
         color = if (selected) {
@@ -499,10 +544,10 @@ private fun ReadingFields(
             )
             Text(
                 text = when (metric) {
-                    MetricType.BLOOD_PRESSURE -> "mmHg · bpm"
+                    MetricType.BLOOD_PRESSURE -> stringResource(R.string.unit_bp_pair)
                     MetricType.BLOOD_GLUCOSE -> units.glucose.label
                     MetricType.WEIGHT -> units.weight.label
-                    MetricType.BODY_FAT -> "%"
+                    MetricType.BODY_FAT -> stringResource(R.string.unit_percent)
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -515,7 +560,7 @@ private fun ReadingFields(
                         label = stringResource(R.string.editor_systolic),
                         value = systolic,
                         onValueChange = onSystolicChange,
-                        unit = "mmHg",
+                        unit = stringResource(R.string.unit_mmhg),
                         error = errorFor(validation, ReadingField.SYSTOLIC, units),
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
@@ -526,7 +571,7 @@ private fun ReadingFields(
                         label = stringResource(R.string.editor_diastolic),
                         value = diastolic,
                         onValueChange = onDiastolicChange,
-                        unit = "mmHg",
+                        unit = stringResource(R.string.unit_mmhg),
                         error = errorFor(validation, ReadingField.DIASTOLIC, units),
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
@@ -538,7 +583,7 @@ private fun ReadingFields(
                     label = stringResource(R.string.editor_pulse),
                     value = pulse,
                     onValueChange = onPulseChange,
-                    unit = "bpm",
+                    unit = stringResource(R.string.unit_bpm),
                     error = errorFor(validation, ReadingField.PULSE, units),
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
@@ -598,7 +643,7 @@ private fun ReadingFields(
                     label = stringResource(R.string.metric_body_fat),
                     value = bodyFat,
                     onValueChange = onBodyFatChange,
-                    unit = "%",
+                    unit = stringResource(R.string.unit_percent),
                     error = errorFor(validation, ReadingField.BODY_FAT, units),
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done,
@@ -721,7 +766,7 @@ private fun SaveBar(
                 enabled = !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .testTag(TestTags.EDITOR_SAVE),
             ) {
                 if (isSaving) {

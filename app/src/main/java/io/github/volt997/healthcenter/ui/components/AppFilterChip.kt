@@ -4,6 +4,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,7 +22,11 @@ fun AppFilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(text = label, style = MaterialTheme.typography.labelLarge) },
-        modifier = if (testTag == null) modifier else modifier.testTag(testTag),
+        // The Material3 chip is 32 dp tall. Keep that visual height but give it the 48 dp touch
+        // target the rest of the app's controls and docs/design.md promise.
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .then(if (testTag == null) Modifier else Modifier.testTag(testTag)),
         shape = MaterialTheme.shapes.small,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

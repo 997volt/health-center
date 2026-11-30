@@ -17,10 +17,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,28 +46,26 @@ import io.github.volt997.healthcenter.domain.UnitConversion
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
 import io.github.volt997.healthcenter.ui.components.AppFilterChip
-import io.github.volt997.healthcenter.ui.components.AppRow
 import io.github.volt997.healthcenter.ui.components.CenteredMessage
+import io.github.volt997.healthcenter.ui.components.ReadingRow
 import io.github.volt997.healthcenter.ui.components.ChartPoint
 import io.github.volt997.healthcenter.ui.components.ChartSeries
-import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.PrimaryActionButton
 import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.components.TrendChart
 import io.github.volt997.healthcenter.ui.format.accent
+import io.github.volt997.healthcenter.ui.format.LocalNow
 import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.format.displayValue
 import io.github.volt997.healthcenter.ui.format.headline
-import io.github.volt997.healthcenter.ui.format.icon
 import io.github.volt997.healthcenter.ui.format.label
+import io.github.volt997.healthcenter.ui.format.sentenceLabel
 import io.github.volt997.healthcenter.ui.format.shortTimestamp
-import io.github.volt997.healthcenter.ui.format.supportingLine
 import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import io.github.volt997.healthcenter.ui.theme.MetricValueStyle
 import io.github.volt997.healthcenter.ui.theme.Sky
 import io.github.volt997.healthcenter.ui.theme.color
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -100,7 +96,7 @@ fun TrendsScreen(
 ) {
     var rangeName by rememberSaveable { mutableStateOf(TrendRange.MONTH.name) }
     val range = TrendRange.valueOf(rangeName)
-    val now = remember { Instant.now() }
+    val now = LocalNow.current
     val from = now.minus(range.days, ChronoUnit.DAYS)
     val locale = currentLocale()
     val readings = remember(state.readings, selectedMetric, range, now) {
@@ -163,10 +159,10 @@ fun TrendsScreen(
             val series = chartSeries(readings, state.units)
             val stat = summaryStat(readings, state.units)
             val startLabel = DateTimeFormatter
-                .ofPattern("d MMM", locale)
+                .ofPattern("d MMMM", locale)
                 .format(from.atZone(ZoneId.systemDefault()))
             val endLabel = DateTimeFormatter
-                .ofPattern("d MMM", locale)
+                .ofPattern("d MMMM", locale)
                 .format(now.atZone(ZoneId.systemDefault()))
 
             LazyColumn(
@@ -243,10 +239,11 @@ fun TrendsScreen(
                     SectionHeader(text = stringResource(R.string.trends_recent))
                 }
                 items(items = readings.takeLast(3).reversed(), key = { it.id }) { reading ->
-                    TrendRow(
+                    ReadingRow(
                         reading = reading,
                         units = state.units,
-                        onOpenReading = onOpenReading,
+                        onClick = onOpenReading,
+                        showMetricName = false,
                     )
                 }
             }
@@ -354,33 +351,6 @@ private fun ChartLegend(series: List<ChartSeries>) {
     }
 }
 
-@Composable
-private fun TrendRow(
-    reading: HealthReading,
-    units: HealthUnits,
-    onOpenReading: (HealthReading) -> Unit,
-) {
-    AppRow(
-        headline = reading.headline(units),
-        supporting = reading.supportingLine(),
-        leading = {
-            IconTile(
-                icon = reading.metric.icon,
-                accent = reading.metric.accent,
-                size = 40.dp,
-            )
-        },
-        trailing = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        onClick = { onOpenReading(reading) },
-        onClickLabel = stringResource(R.string.today_edit_reading, reading.metric.label()),
-    )
-}
 
 @Composable
 private fun EmptyTrend(
@@ -397,7 +367,7 @@ private fun EmptyTrend(
     ) {
         AppCard {
             Text(
-                text = pluralStringResource(R.plurals.trends_empty_title, days.toInt(), metric.label(), days),
+                text = pluralStringResource(R.plurals.trends_empty_title, days.toInt(), metric.sentenceLabel(), days),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Start,
             )
@@ -501,19 +471,28 @@ private fun summaryStat(readings: List<HealthReading>, units: HealthUnits): Tren
         MetricType.BLOOD_PRESSURE -> {
             val systolic = readings.mapNotNull { it.systolic }
             val diastolic = readings.mapNotNull { it.diastolic }
-            stringResource(
+            val base = stringResource(
                 R.string.trends_bp_detail,
                 "${systolic.minOrNull() ?: "—"}–${systolic.maxOrNull() ?: "—"}",
                 "${diastolic.minOrNull() ?: "—"}–${diastolic.maxOrNull() ?: "—"}",
             )
+            val pulses = readings.mapNotNull { it.pulse }
+            if (pulses.isEmpty()) {
+                base
+            } else {
+                base + " · " + stringResource(
+                    R.string.trends_bp_pulse_detail,
+                    pulses.minOrNull().toString(),
+                    pulses.maxOrNull().toString(),
+                )
+            }
         }
 
         MetricType.BLOOD_GLUCOSE -> {
-            val values = readings.mapNotNull { it.glucoseMgDl }
+            val average = readings.mapNotNull { it.glucoseMgDl }.average()
             stringResource(
-                R.string.trends_glucose_detail,
-                HealthFormat.glucose(values.minOrNull() ?: 0.0, units.glucose),
-                HealthFormat.glucose(values.maxOrNull() ?: 0.0, units.glucose),
+                R.string.trends_glucose_average_detail,
+                HealthFormat.glucose(average, units.glucose),
                 units.glucose.label,
             )
         }
@@ -541,7 +520,9 @@ private fun summaryStat(readings: List<HealthReading>, units: HealthUnits): Tren
 
         MetricType.BLOOD_GLUCOSE -> {
             val values = readings.mapNotNull { it.glucoseMgDl }
-            "${HealthFormat.glucose(values.average(), units.glucose)} ${units.glucose.label}"
+            "${HealthFormat.glucose(values.minOrNull() ?: 0.0, units.glucose)}–" +
+                "${HealthFormat.glucose(values.maxOrNull() ?: 0.0, units.glucose)} " +
+                units.glucose.label
         }
 
         MetricType.WEIGHT -> if (count == 1) {
@@ -563,7 +544,8 @@ private fun summaryStat(readings: List<HealthReading>, units: HealthUnits): Tren
     return TrendStat(
         label = stringResource(
             when (metric) {
-                MetricType.BLOOD_PRESSURE, MetricType.BLOOD_GLUCOSE -> R.string.trends_average
+                MetricType.BLOOD_PRESSURE -> R.string.trends_average
+                MetricType.BLOOD_GLUCOSE -> R.string.trends_glucose_range_label
                 MetricType.WEIGHT, MetricType.BODY_FAT -> R.string.trends_change
             },
         ),

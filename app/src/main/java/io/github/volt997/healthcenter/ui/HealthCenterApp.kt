@@ -1,8 +1,10 @@
 package io.github.volt997.healthcenter.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -30,6 +33,8 @@ import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
+import io.github.volt997.healthcenter.ui.format.LocalNow
+import io.github.volt997.healthcenter.ui.format.rememberNow
 import io.github.volt997.healthcenter.ui.history.HistoryScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
@@ -50,8 +55,10 @@ fun HealthCenterApp(
     onLanguageChanged: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val editorOperation by viewModel.editorOperation.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val selectedTab = AppTab.valueOf(selectedTabName)
+    val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val readingSaved = stringResource(R.string.message_reading_saved)
@@ -68,8 +75,6 @@ fun HealthCenterApp(
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
     var newMetricName by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var editorError by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
     var importResult by remember { mutableStateOf<ReadingCsv.CsvImportResult?>(null) }
     val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
     val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
@@ -78,8 +83,7 @@ fun HealthCenterApp(
     fun closeEditor() {
         newMetricName = null
         editingId = null
-        editorError = null
-        saving = false
+        viewModel.clearEditorOperation()
     }
 
     fun showMessage(message: String) {
@@ -87,13 +91,11 @@ fun HealthCenterApp(
     }
 
     fun openNewReading(metric: MetricType = defaultMetric) {
-        editorError = null
         newMetricName = metric.name
         editingId = null
     }
 
     fun openReading(reading: io.github.volt997.healthcenter.domain.HealthReading) {
-        editorError = null
         editingId = reading.id
         newMetricName = null
     }
@@ -117,6 +119,22 @@ fun HealthCenterApp(
         }
     }
 
+    LaunchedEffect(editorOperation.completion) {
+        when (editorOperation.completion) {
+            EditorCompletion.SAVED -> {
+                closeEditor()
+                showMessage(readingSaved)
+            }
+
+            EditorCompletion.DELETED -> {
+                closeEditor()
+                showMessage(readingDeleted)
+            }
+
+            null -> Unit
+        }
+    }
+
     LaunchedEffect(editingId, state.isLoading) {
         if (!state.isLoading && editingId != null && editingReading == null) {
             closeEditor()
@@ -128,40 +146,21 @@ fun HealthCenterApp(
             initial = editingReading,
             initialMetric = newMetricName?.let(MetricType::valueOf) ?: defaultMetric,
             units = state.units,
-            isSaving = saving,
-            saveError = editorError,
-            onBack = { if (!saving) closeEditor() },
-            onSave = { reading ->
-                editorError = null
-                saving = true
-                viewModel.save(
-                    reading = reading,
-                    onSaved = {
-                        closeEditor()
-                        showMessage(readingSaved)
-                    },
-                    onFailed = {
-                        saving = false
-                        editorError = saveFailed
-                    },
-                )
+            isSaving = editorOperation.inProgress,
+            saveError = when (editorOperation.error) {
+                EditorError.SAVE -> saveFailed
+                EditorError.DELETE -> deleteFailed
+                null -> null
             },
-            onDelete = { reading ->
-                saving = true
-                viewModel.delete(
-                    reading = reading,
-                    onDeleted = {
-                        closeEditor()
-                        showMessage(readingDeleted)
-                    },
-                    onFailed = {
-                        saving = false
-                        editorError = deleteFailed
-                    },
-                )
-            },
+            onBack = { if (!editorOperation.inProgress) closeEditor() },
+            onSave = viewModel::save,
+            onDelete = viewModel::delete,
         )
         return
+    }
+
+    BackHandler(enabled = selectedTab != AppTab.TODAY) {
+        selectedTabName = AppTab.TODAY.name
     }
 
     Scaffold(
@@ -170,7 +169,7 @@ fun HealthCenterApp(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    TopBarTitle(text = stringResource(selectedTab.titleRes))
+                    TopBarTitle(text = stringResource(selectedTab.labelRes))
                 },
                 actions = {
                     if (selectedTab == AppTab.HISTORY || selectedTab == AppTab.TRENDS) {
@@ -201,11 +200,13 @@ fun HealthCenterApp(
             )
         },
     ) { innerPadding ->
+        CompositionLocalProvider(LocalNow provides rememberNow()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            tabStateHolder.SaveableStateProvider(selectedTab.name) {
             when (selectedTab) {
                 AppTab.TODAY -> TodayScreen(
                     state = state,
@@ -215,6 +216,7 @@ fun HealthCenterApp(
                         selectedTabName = AppTab.TRENDS.name
                     },
                     onOpenReading = { openReading(it) },
+                    onOpenHistory = { selectedTabName = AppTab.HISTORY.name },
                 )
                 AppTab.HISTORY -> HistoryScreen(
                     state = state,
@@ -266,6 +268,8 @@ fun HealthCenterApp(
                     },
                 )
             }
+            }
+        }
         }
     }
 }

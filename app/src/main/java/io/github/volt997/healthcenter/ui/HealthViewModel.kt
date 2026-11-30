@@ -15,8 +15,10 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,6 +31,37 @@ data class HealthUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
 )
 
+/** The operation the editor is waiting on, if any. */
+enum class EditorOperation {
+    NONE,
+    SAVING,
+    DELETING,
+}
+
+enum class EditorError {
+    SAVE,
+    DELETE,
+}
+
+enum class EditorCompletion {
+    SAVED,
+    DELETED,
+}
+
+/**
+ * Save/delete progress lives in the ViewModel, not in the composition.
+ *
+ * A configuration change recreates the composition but keeps this state, so a save that finishes
+ * after a rotation still closes the restored editor instead of leaving it open with Save enabled.
+ */
+data class EditorOperationState(
+    val operation: EditorOperation = EditorOperation.NONE,
+    val error: EditorError? = null,
+    val completion: EditorCompletion? = null,
+) {
+    val inProgress: Boolean get() = operation != EditorOperation.NONE
+}
+
 /**
  * The single owner of the dashboard's data.
  *
@@ -40,7 +73,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val app = application as HealthCenterApplication
 
     private val readings: StateFlow<List<HealthReading>?> = app.readings.readings
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     val uiState: StateFlow<HealthUiState> =
         combine(readings, app.preferences.units, app.preferences.language) { rows, units, language ->
@@ -50,30 +83,44 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 units = units,
                 language = language,
             )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, HealthUiState())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HealthUiState())
 
-    fun save(
-        reading: HealthReading,
-        onSaved: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) {
+    private val _editorOperation = MutableStateFlow(EditorOperationState())
+    val editorOperation: StateFlow<EditorOperationState> = _editorOperation.asStateFlow()
+
+    fun save(reading: HealthReading) {
+        if (_editorOperation.value.inProgress) return
+        _editorOperation.value = EditorOperationState(operation = EditorOperation.SAVING)
         viewModelScope.launch {
-            runCatching { app.readings.save(reading) }
-                .onSuccess { onSaved() }
-                .onFailure(onFailed)
+            try {
+                app.readings.save(reading)
+                _editorOperation.value = EditorOperationState(completion = EditorCompletion.SAVED)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _editorOperation.value = EditorOperationState(error = EditorError.SAVE)
+            }
         }
     }
 
-    fun delete(
-        reading: HealthReading,
-        onDeleted: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) {
+    fun delete(reading: HealthReading) {
+        if (_editorOperation.value.inProgress) return
+        _editorOperation.value = EditorOperationState(operation = EditorOperation.DELETING)
         viewModelScope.launch {
-            runCatching { app.readings.delete(reading.id) }
-                .onSuccess { onDeleted() }
-                .onFailure(onFailed)
+            try {
+                app.readings.delete(reading.id)
+                _editorOperation.value = EditorOperationState(completion = EditorCompletion.DELETED)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _editorOperation.value = EditorOperationState(error = EditorError.DELETE)
+            }
         }
+    }
+
+    /** Called when the editor closes, so a stale error or completion cannot leak into the next one. */
+    fun clearEditorOperation() {
+        _editorOperation.value = EditorOperationState()
     }
 
     fun clearAll(
@@ -81,9 +128,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         onFailed: (Throwable) -> Unit,
     ) {
         viewModelScope.launch {
-            runCatching { app.readings.clear() }
-                .onSuccess { onCleared() }
-                .onFailure(onFailed)
+            try {
+                app.readings.clear()
+                onCleared()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailed(error)
+            }
         }
     }
 
@@ -168,5 +220,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private companion object {
         const val BUFFER_SIZE = 8 * 1024
         const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
+        const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

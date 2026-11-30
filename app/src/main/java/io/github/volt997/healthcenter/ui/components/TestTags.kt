@@ -15,6 +15,7 @@ object TestTags {
     const val EDITOR_SAVE = "editor-save"
     const val EDITOR_DELETE = "editor-delete"
     const val EDITOR_METRIC_PREFIX = "editor-metric-"
+    const val EDITOR_LIST = "editor-list"
     const val EDITOR_WHEN = "editor-when"
     const val EDITOR_FIELD_SYSTOLIC = "editor-systolic"
     const val EDITOR_FIELD_DIASTOLIC = "editor-diastolic"
