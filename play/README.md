@@ -28,6 +28,7 @@ which are outside this repository. This folder is the hand-off checklist.
 | `data-safety.md` | Copy-paste answers for the Data safety form |
 | `content-rating.md` | Answers for the IARC content-rating questionnaire |
 | `health-declaration.md` | Health apps declaration notes |
+| `TESTERS.md` | Tester recruitment messages, opt-in instructions and a 14-day checklist |
 | `privacy-policy-url.txt` | Hosted policy URL |
 
 The screenshots use a seeded demo timeline (no real personal data) and the app itself ships
@@ -109,7 +110,8 @@ avoid medical claims, calls to action, time-sensitive text and personal data.
    - export a CSV and import it back;
    - delete all and confirm the count.
 4. When internal testing is clean, promote the build to **Closed testing**. For a new personal
-   account, keep 12 testers opted in for 14 continuous days.
+   account, keep 12 testers opted in for 14 continuous days. Tester recruitment messages, opt-in
+   instructions and a 14-day tracker are in [TESTERS.md](TESTERS.md).
 5. Apply for production access, then create a production release from the same AAB (or a newer
    versionCode) and roll out.
 
