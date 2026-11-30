@@ -13,7 +13,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +20,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.MetricType
+import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
@@ -59,6 +60,9 @@ fun HealthCenterApp(
     val deleteFailed = stringResource(R.string.message_delete_failed)
     val allDeleted = stringResource(R.string.message_all_readings_deleted)
     val clearFailed = stringResource(R.string.message_clear_failed)
+    val readingsExported = stringResource(R.string.message_exported)
+    val exportFailed = stringResource(R.string.message_export_failed)
+    val importFailed = stringResource(R.string.message_import_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
@@ -66,6 +70,7 @@ fun HealthCenterApp(
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editorError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var importResult by remember { mutableStateOf<ReadingCsv.CsvImportResult?>(null) }
     val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
     val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
     val editorOpen = newMetricName != null || editingReading != null
@@ -91,6 +96,25 @@ fun HealthCenterApp(
         editorError = null
         editingId = reading.id
         newMetricName = null
+    }
+
+    val importMessage = importResult?.let { result ->
+        val base = pluralStringResource(
+            R.plurals.message_imported,
+            result.imported,
+            result.imported,
+        )
+        if (result.skipped > 0) {
+            "$base ${pluralStringResource(R.plurals.message_import_skipped, result.skipped, result.skipped)}"
+        } else {
+            base
+        }
+    }
+    LaunchedEffect(importMessage) {
+        if (importMessage != null) {
+            showMessage(importMessage)
+            importResult = null
+        }
     }
 
     LaunchedEffect(editingId, state.isLoading) {
@@ -215,6 +239,21 @@ fun HealthCenterApp(
                     },
                     onGlucoseUnit = viewModel::setGlucoseUnit,
                     onWeightUnit = viewModel::setWeightUnit,
+                    onExport = { uri ->
+                        viewModel.exportCsv(
+                            uri = uri,
+                            readings = state.readings,
+                            onExported = { showMessage(readingsExported) },
+                            onFailed = { showMessage(exportFailed) },
+                        )
+                    },
+                    onImport = { uri ->
+                        viewModel.importCsv(
+                            uri = uri,
+                            onImported = { importResult = it },
+                            onFailed = { showMessage(importFailed) },
+                        )
+                    },
                     onDeleteAll = {
                         viewModel.clearAll(
                             onCleared = {

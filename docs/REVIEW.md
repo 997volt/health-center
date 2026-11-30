@@ -39,7 +39,7 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | Id | Sev | Finding | Status |
 |---|---|---|---|
 | R1 | High | Editing a saved reading silently rewrites its stored precision | fixed |
-| R2 | High | No export/import, while every OS backup path is disabled | open |
+| R2 | High | No export/import, while every OS backup path is disabled | fixed |
 | R3 | High | Unit-range helper text rejects its own endpoints (44 lb, 882 lb, 1.1 mmol/L) | fixed |
 | R4 | High | Blood sugar "Average" mixes meal contexts | open |
 | R5 | Medium | Filter chips are 32 dp touch targets, below the 48 dp claim | open |
@@ -53,7 +53,7 @@ Status values: **open**, **fixed**, **documented** (deliberately not changed, wi
 | R13 | Medium | Polish month case is wrong in several date formats ("24 maj" vs "24 maja") | open |
 | R14 | Medium | SYSTEM locale sourced from `Resources.getSystem()`, no per-app locale integration | open |
 | R15 | Medium | Notes are effectively hidden; optional pulse is never analyzed | open |
-| R16 | Medium | Settings has no loading state and briefly shows empty/default data | open |
+| R16 | Medium | Settings has no loading state and briefly shows empty/default data | fixed |
 | R17 | Medium | Stale `now`/today, lost Trends range and list scroll state | open |
 | R18 | Medium | No LICENSE, privacy policy, or third-party notices | open |
 | R19 | Medium | No CI workflow; the quality gate and safety-net tests are manual | open |
@@ -338,7 +338,7 @@ Each commit updates the status above and records the commit hash. The checklist 
 order for the fix pass.
 
 - [x] R1 precision round-trip
-- [ ] R2 CSV export/import
+- [x] R2 CSV export/import
 - [x] R3 unit-range copy
 - [ ] R4 glucose average
 - [ ] R5 chip touch target
@@ -352,7 +352,7 @@ order for the fix pass.
 - [ ] R13 Polish dates
 - [ ] R14 per-app locale
 - [ ] R15 notes + pulse
-- [ ] R16 Settings loading
+- [x] R16 Settings loading
 - [ ] R17 clock/state persistence
 - [ ] R18 license/privacy/notices
 - [ ] R19 CI

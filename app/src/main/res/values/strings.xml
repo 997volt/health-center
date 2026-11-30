@@ -154,6 +154,14 @@
         <item quantity="one">%1$d reading saved</item>
         <item quantity="other">%1$d readings saved</item>
     </plurals>
+    <string name="settings_export">Export readings</string>
+    <string name="settings_export_hint">Save a CSV copy you can keep or import later.</string>
+    <string name="settings_export_empty">Nothing to export yet.</string>
+    <string name="settings_import">Import readings</string>
+    <string name="settings_import_hint">Add readings from a Health Center CSV file.</string>
+    <string name="settings_import_confirm_title">Import readings?</string>
+    <string name="settings_import_confirm_body">The file’s readings will be added to this device. Importing the same file twice creates duplicates.</string>
+    <string name="settings_import_confirm">Choose file</string>
     <string name="settings_delete_all">Delete all readings</string>
     <string name="settings_delete_all_hint">Permanently remove every reading from this device.</string>
     <string name="settings_delete_all_empty">Nothing to delete yet.</string>
@@ -168,6 +176,17 @@
     <string name="settings_delete_confirm">Delete all</string>
     <string name="message_all_readings_deleted">All readings deleted</string>
     <string name="message_clear_failed">Could not delete the readings</string>
+    <string name="message_exported">Readings exported</string>
+    <string name="message_export_failed">Could not export the readings</string>
+    <string name="message_import_failed">Could not import that file</string>
+    <plurals name="message_import_skipped">
+        <item quantity="one">(%1$d skipped)</item>
+        <item quantity="other">(%1$d skipped)</item>
+    </plurals>
+    <plurals name="message_imported">
+        <item quantity="one">%1$d reading imported</item>
+        <item quantity="other">%1$d readings imported</item>
+    </plurals>
 
     <!-- Messages -->
     <string name="message_reading_saved">Reading saved</string>

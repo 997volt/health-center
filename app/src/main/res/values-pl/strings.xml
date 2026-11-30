@@ -157,6 +157,14 @@
         <item quantity="many">%1$d zapisanych pomiarów</item>
         <item quantity="other">%1$d zapisanego pomiaru</item>
     </plurals>
+    <string name="settings_export">Eksportuj pomiary</string>
+    <string name="settings_export_hint">Zapisz kopię CSV, którą możesz zachować lub później zaimportować.</string>
+    <string name="settings_export_empty">Nie ma jeszcze czego eksportować.</string>
+    <string name="settings_import">Importuj pomiary</string>
+    <string name="settings_import_hint">Dodaj pomiary z pliku CSV Health Center.</string>
+    <string name="settings_import_confirm_title">Importować pomiary?</string>
+    <string name="settings_import_confirm_body">Pomiary z pliku zostaną dodane do tego urządzenia. Dwukrotny import tego samego pliku utworzy duplikaty.</string>
+    <string name="settings_import_confirm">Wybierz plik</string>
     <string name="settings_delete_all">Usuń wszystkie pomiary</string>
     <string name="settings_delete_all_hint">Trwale usuń wszystkie pomiary z tego urządzenia.</string>
     <string name="settings_delete_all_empty">Nie ma jeszcze czego usuwać.</string>
@@ -173,6 +181,21 @@
     <string name="settings_delete_confirm">Usuń wszystko</string>
     <string name="message_all_readings_deleted">Usunięto wszystkie pomiary</string>
     <string name="message_clear_failed">Nie udało się usunąć pomiarów</string>
+    <string name="message_exported">Wyeksportowano pomiary</string>
+    <string name="message_export_failed">Nie udało się wyeksportować pomiarów</string>
+    <string name="message_import_failed">Nie udało się zaimportować tego pliku</string>
+    <plurals name="message_import_skipped">
+        <item quantity="one">(pominięto: %1$d)</item>
+        <item quantity="few">(pominięto: %1$d)</item>
+        <item quantity="many">(pominięto: %1$d)</item>
+        <item quantity="other">(pominięto: %1$d)</item>
+    </plurals>
+    <plurals name="message_imported">
+        <item quantity="one">Zaimportowano %1$d pomiar</item>
+        <item quantity="few">Zaimportowano %1$d pomiary</item>
+        <item quantity="many">Zaimportowano %1$d pomiarów</item>
+        <item quantity="other">Zaimportowano %1$d pomiaru</item>
+    </plurals>
 
     <!-- Messages -->
     <string name="message_reading_saved">Zapisano pomiar</string>

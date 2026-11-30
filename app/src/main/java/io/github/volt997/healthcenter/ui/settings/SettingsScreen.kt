@@ -1,18 +1,22 @@
 package io.github.volt997.healthcenter.ui.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +27,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,18 +38,18 @@ import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.GlucoseUnit
-import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.WeightUnit
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
 import io.github.volt997.healthcenter.ui.components.AppFilterChip
 import io.github.volt997.healthcenter.ui.components.AppRow
+import io.github.volt997.healthcenter.ui.components.CenteredMessage
 import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
-import io.github.volt997.healthcenter.ui.theme.Coral
 import io.github.volt997.healthcenter.ui.theme.Crimson
 import io.github.volt997.healthcenter.ui.theme.TileAccent
+import java.time.LocalDate
 
 /**
  * The narrow settings surface: units, the record's local ownership, and deletion.
@@ -60,10 +63,51 @@ fun SettingsScreen(
     onLanguage: (AppLanguage) -> Unit,
     onGlucoseUnit: (GlucoseUnit) -> Unit,
     onWeightUnit: (WeightUnit) -> Unit,
+    onExport: (Uri) -> Unit,
+    onImport: (Uri) -> Unit,
     onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (state.isLoading) {
+        CenteredMessage(
+            text = stringResource(R.string.loading_readings),
+            modifier = modifier,
+            showSpinner = true,
+        )
+        return
+    }
+
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmingImport by rememberSaveable { mutableStateOf(false) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(CSV_MIME_TYPE),
+    ) { uri -> if (uri != null) onExport(uri) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onImport(uri) }
+
+    if (confirmingImport) {
+        AlertDialog(
+            onDismissRequest = { confirmingImport = false },
+            title = { Text(stringResource(R.string.settings_import_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_import_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingImport = false
+                        importLauncher.launch(CSV_MIME_TYPES)
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_import_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingImport = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 
     if (confirmingDelete) {
         DeleteAllDialog(
@@ -77,7 +121,9 @@ fun SettingsScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(TestTags.SETTINGS_LIST),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -172,6 +218,63 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+        }
+        item(key = "export") {
+            val hasReadings = state.readings.isNotEmpty()
+            AppRow(
+                headline = stringResource(R.string.settings_export),
+                supporting = if (hasReadings) {
+                    stringResource(R.string.settings_export_hint)
+                } else {
+                    stringResource(R.string.settings_export_empty)
+                },
+                leading = {
+                    IconTile(
+                        icon = Icons.Filled.FileDownload,
+                        accent = TileAccent.Sky,
+                    )
+                },
+                trailing = if (hasReadings) {
+                    {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClick = if (hasReadings) {
+                    { exportLauncher.launch("health-center-${LocalDate.now()}.csv") }
+                } else {
+                    null
+                },
+                onClickLabel = stringResource(R.string.settings_export),
+                testTag = TestTags.SETTINGS_EXPORT,
+            )
+        }
+        item(key = "import") {
+            AppRow(
+                headline = stringResource(R.string.settings_import),
+                supporting = stringResource(R.string.settings_import_hint),
+                leading = {
+                    IconTile(
+                        icon = Icons.Filled.FileUpload,
+                        accent = TileAccent.Teal,
+                    )
+                },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                onClick = { confirmingImport = true },
+                onClickLabel = stringResource(R.string.settings_import),
+                testTag = TestTags.SETTINGS_IMPORT,
+            )
         }
         item(key = "delete_all") {
             val hasReadings = state.readings.isNotEmpty()
@@ -306,3 +409,12 @@ private fun DeleteAllDialog(
         },
     )
 }
+
+private const val CSV_MIME_TYPE = "text/csv"
+
+private val CSV_MIME_TYPES = arrayOf(
+    "text/csv",
+    "text/comma-separated-values",
+    "text/plain",
+    "application/octet-stream",
+)
