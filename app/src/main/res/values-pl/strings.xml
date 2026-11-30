@@ -132,12 +132,13 @@
     <string name="error_diastolic_range">Wpisz wartość rozkurczową od 40 do 150.</string>
     <string name="error_pulse_range">Wpisz tętno od 30 do 220 bpm.</string>
     <string name="error_glucose_range_mgdl">Wpisz poziom cukru od 20 do 600 mg/dL.</string>
-    <string name="error_glucose_range_mmol">Wpisz poziom cukru od 1,1 do 33,3 mmol/L.</string>
+    <string name="error_glucose_range_mmol">Wpisz poziom cukru od 1,11 do 33,3 mmol/L.</string>
     <string name="error_weight_range_kg">Wpisz wagę od 20 do 400 kg.</string>
-    <string name="error_weight_range_lb">Wpisz wagę od 44 do 882 lb.</string>
+    <string name="error_weight_range_lb">Wpisz wagę od 44,1 do 881,8 lb.</string>
     <string name="error_body_fat_range">Wpisz procent tkanki tłuszczowej od 3 do 70.</string>
     <string name="error_systolic_not_above_diastolic">Ciśnienie skurczowe musi być wyższe niż rozkurczowe.</string>
     <string name="error_time_in_future">Wybierz czas, który nie jest w przyszłości.</string>
+    <string name="error_note_too_long">Notatka może mieć najwyżej 200 znaków.</string>
 
     <!-- Settings -->
     <string name="settings_language">Język</string>

@@ -22,19 +22,37 @@ data class ReadingEntity(
     val note: String? = null,
 )
 
-fun ReadingEntity.toDomain(): HealthReading = HealthReading(
-    id = id,
-    metric = MetricType.valueOf(metric),
-    recordedAt = Instant.ofEpochMilli(recordedAt),
-    systolic = systolic,
-    diastolic = diastolic,
-    pulse = pulse,
-    glucoseMgDl = glucoseMgDl,
-    mealContext = mealContext?.let(MealContext::valueOf),
-    weightKg = weightKg,
-    bodyFatPercent = bodyFatPercent,
-    note = note,
-)
+/**
+ * A row that cannot be understood is skipped rather than allowed to throw inside the readings
+ * flow.
+ *
+ * The metric is stored by enum name, so an old/newer build or a hand-edited database could
+ * contain a value this build does not know. One unreadable row must not take the whole journal
+ * down with it. An unknown meal context is downgraded to "no context" because the measurement
+ * itself is still meaningful; an unknown metric has no sensible display, so the row is left in
+ * the database but not shown.
+ */
+fun ReadingEntity.toDomain(): HealthReading? {
+    val metricType = MetricType.entries.firstOrNull { it.name == metric } ?: return null
+    val meal = mealContext?.let { stored ->
+        MealContext.entries.firstOrNull { it.name == stored }
+    }
+    return runCatching {
+        HealthReading(
+            id = id,
+            metric = metricType,
+            recordedAt = Instant.ofEpochMilli(recordedAt),
+            systolic = systolic,
+            diastolic = diastolic,
+            pulse = pulse,
+            glucoseMgDl = glucoseMgDl,
+            mealContext = meal,
+            weightKg = weightKg,
+            bodyFatPercent = bodyFatPercent,
+            note = note,
+        )
+    }.getOrNull()
+}
 
 fun HealthReading.toEntity(): ReadingEntity = ReadingEntity(
     id = id,

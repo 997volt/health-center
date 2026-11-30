@@ -63,7 +63,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
-import io.github.volt997.healthcenter.domain.FieldProblem
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthFormat
 import io.github.volt997.healthcenter.domain.HealthReading
@@ -73,6 +72,8 @@ import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.domain.ReadingField
 import io.github.volt997.healthcenter.domain.ReadingInput
 import io.github.volt997.healthcenter.domain.ReadingProblem
+import io.github.volt997.healthcenter.domain.ReadingValidation
+import io.github.volt997.healthcenter.domain.UnitConversion
 import io.github.volt997.healthcenter.domain.WeightUnit
 import io.github.volt997.healthcenter.ui.components.AppCard
 import io.github.volt997.healthcenter.ui.components.AppFilterChip
@@ -145,9 +146,7 @@ fun ReadingEditorScreen(
     }
     var bodyFat by rememberSaveable(initialId) {
         mutableStateOf(
-            initial?.bodyFatPercent?.let {
-                HealthFormat.oneDecimal(it).replace(',', '.')
-            }.orEmpty(),
+            initial?.bodyFatPercent?.let { HealthFormat.editableNumber(it) }.orEmpty(),
         )
     }
     var mealContextName by rememberSaveable(initialId) {
@@ -178,7 +177,7 @@ fun ReadingEditorScreen(
         note = note,
     )
     val validation = input.validate(units, now)
-    val problems = if (attempted) validation.problems else emptyList<FieldProblem>()
+    val shownValidation = if (attempted) validation else null
 
     fun closeEditor() {
         focusManager.clearFocus()
@@ -322,16 +321,16 @@ fun ReadingEditorScreen(
                         onBodyFatChange = { bodyFat = it; attempted = false },
                         mealContext = mealContextName,
                         onMealContextChange = { mealContextName = it },
-                        problems = problems,
+                        validation = shownValidation,
                     )
                 }
             }
 
             item(key = "when") {
-                val timeProblem = problems.firstOrNull { it.field == ReadingField.RECORDED_AT }
+                val timeProblem = shownValidation?.problemFor(ReadingField.RECORDED_AT)
                 WhenCard(
                     recordedAt = recordedAt,
-                    error = timeProblem?.let { problemText(it.problem, it.field, units) },
+                    error = timeProblem?.let { problemText(it, ReadingField.RECORDED_AT, units) },
                     enabled = !isSaving,
                     onChange = {
                         showDateTimePicker(context, recordedAt, zone = ZoneId.systemDefault()) {
@@ -343,23 +342,29 @@ fun ReadingEditorScreen(
             }
 
             item(key = "note") {
+                val noteProblem = shownValidation?.problemFor(ReadingField.NOTE)
                 OutlinedTextField(
                     value = note,
                     onValueChange = { value ->
-                        if (value.length <= MAX_NOTE_LENGTH) note = value
+                        if (value.length <= ReadingInput.MAX_NOTE_LENGTH) note = value
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(TestTags.EDITOR_FIELD_NOTE),
                     label = { Text(stringResource(R.string.editor_note)) },
+                    isError = noteProblem != null,
                     supportingText = {
                         Text(
-                            pluralStringResource(
-                                R.plurals.editor_note_hint,
-                                MAX_NOTE_LENGTH,
-                                note.length,
-                                MAX_NOTE_LENGTH,
-                            ),
+                            if (noteProblem != null) {
+                                stringResource(R.string.error_note_too_long)
+                            } else {
+                                pluralStringResource(
+                                    R.plurals.editor_note_hint,
+                                    ReadingInput.MAX_NOTE_LENGTH,
+                                    note.length,
+                                    ReadingInput.MAX_NOTE_LENGTH,
+                                )
+                            },
                         )
                     },
                     enabled = !isSaving,
@@ -480,7 +485,7 @@ private fun ReadingFields(
     onBodyFatChange: (String) -> Unit,
     mealContext: String?,
     onMealContextChange: (String?) -> Unit,
-    problems: List<FieldProblem>,
+    validation: ReadingValidation?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -511,7 +516,7 @@ private fun ReadingFields(
                         value = systolic,
                         onValueChange = onSystolicChange,
                         unit = "mmHg",
-                        error = errorFor(problems, ReadingField.SYSTOLIC, units),
+                        error = errorFor(validation, ReadingField.SYSTOLIC, units),
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                         testTag = TestTags.EDITOR_FIELD_SYSTOLIC,
@@ -522,7 +527,7 @@ private fun ReadingFields(
                         value = diastolic,
                         onValueChange = onDiastolicChange,
                         unit = "mmHg",
-                        error = errorFor(problems, ReadingField.DIASTOLIC, units),
+                        error = errorFor(validation, ReadingField.DIASTOLIC, units),
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                         testTag = TestTags.EDITOR_FIELD_DIASTOLIC,
@@ -534,7 +539,7 @@ private fun ReadingFields(
                     value = pulse,
                     onValueChange = onPulseChange,
                     unit = "bpm",
-                    error = errorFor(problems, ReadingField.PULSE, units),
+                    error = errorFor(validation, ReadingField.PULSE, units),
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                     testTag = TestTags.EDITOR_FIELD_PULSE,
@@ -547,7 +552,7 @@ private fun ReadingFields(
                     value = glucose,
                     onValueChange = onGlucoseChange,
                     unit = units.glucose.label,
-                    error = errorFor(problems, ReadingField.GLUCOSE, units),
+                    error = errorFor(validation, ReadingField.GLUCOSE, units),
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done,
                     testTag = TestTags.EDITOR_FIELD_GLUCOSE,
@@ -581,7 +586,7 @@ private fun ReadingFields(
                     value = weight,
                     onValueChange = onWeightChange,
                     unit = units.weight.label,
-                    error = errorFor(problems, ReadingField.WEIGHT, units),
+                    error = errorFor(validation, ReadingField.WEIGHT, units),
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done,
                     testTag = TestTags.EDITOR_FIELD_WEIGHT,
@@ -594,7 +599,7 @@ private fun ReadingFields(
                     value = bodyFat,
                     onValueChange = onBodyFatChange,
                     unit = "%",
-                    error = errorFor(problems, ReadingField.BODY_FAT, units),
+                    error = errorFor(validation, ReadingField.BODY_FAT, units),
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done,
                     testTag = TestTags.EDITOR_FIELD_BODY_FAT,
@@ -737,12 +742,12 @@ private fun SaveBar(
 
 @Composable
 private fun errorFor(
-    problems: List<FieldProblem>,
+    validation: ReadingValidation?,
     field: ReadingField,
     units: HealthUnits,
-): String? = problems
-    .lastOrNull { it.field == field }
-    ?.let { problemText(it.problem, field, units) }
+): String? = validation
+    ?.problemFor(field)
+    ?.let { problemText(it, field, units) }
 
 @Composable
 private fun problemText(
@@ -755,6 +760,7 @@ private fun problemText(
     ReadingProblem.SYSTOLIC_NOT_ABOVE_DIASTOLIC ->
         stringResource(R.string.error_systolic_not_above_diastolic)
     ReadingProblem.TIME_IN_FUTURE -> stringResource(R.string.error_time_in_future)
+    ReadingProblem.NOTE_TOO_LONG -> stringResource(R.string.error_note_too_long)
     ReadingProblem.OUT_OF_RANGE -> when (field) {
         ReadingField.SYSTOLIC -> stringResource(R.string.error_systolic_range)
         ReadingField.DIASTOLIC -> stringResource(R.string.error_diastolic_range)
@@ -769,22 +775,22 @@ private fun problemText(
         }
         ReadingField.BODY_FAT -> stringResource(R.string.error_body_fat_range)
         ReadingField.RECORDED_AT -> stringResource(R.string.error_time_in_future)
+        ReadingField.NOTE -> stringResource(R.string.error_note_too_long)
     }
 }
 
 private fun editableGlucose(mgDl: Double, units: HealthUnits): String =
     when (units.glucose) {
-        GlucoseUnit.MG_DL -> HealthFormat.glucose(mgDl, units.glucose)
-        GlucoseUnit.MMOL_L -> HealthFormat.oneDecimal(
-            io.github.volt997.healthcenter.domain.UnitConversion.glucoseFromMgDl(
-                mgDl,
-                units.glucose,
-            ),
-        ).replace(',', '.')
+        GlucoseUnit.MG_DL -> HealthFormat.editableNumber(mgDl)
+        GlucoseUnit.MMOL_L ->
+            HealthFormat.editableNumber(UnitConversion.glucoseFromMgDl(mgDl, units.glucose))
     }
 
 private fun editableWeight(kg: Double, units: HealthUnits): String =
-    HealthFormat.weight(kg, units.weight).replace(',', '.')
+    when (units.weight) {
+        WeightUnit.KG -> HealthFormat.editableNumber(kg)
+        WeightUnit.LB -> HealthFormat.editableNumber(UnitConversion.weightFromKg(kg, units.weight))
+    }
 
 private fun showDateTimePicker(
     context: Context,
@@ -824,5 +830,4 @@ private fun showDateTimePicker(
     datePicker.show()
 }
 
-private const val MAX_NOTE_LENGTH = 200
 private const val SELECTED_METRIC_WASH = 0.20f

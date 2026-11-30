@@ -128,12 +128,13 @@
     <string name="error_diastolic_range">Enter a diastolic value between 40 and 150.</string>
     <string name="error_pulse_range">Enter a pulse between 30 and 220 bpm.</string>
     <string name="error_glucose_range_mgdl">Enter a blood sugar value between 20 and 600 mg/dL.</string>
-    <string name="error_glucose_range_mmol">Enter a blood sugar value between 1.1 and 33.3 mmol/L.</string>
+    <string name="error_glucose_range_mmol">Enter a blood sugar value between 1.11 and 33.3 mmol/L.</string>
     <string name="error_weight_range_kg">Enter a weight between 20 and 400 kg.</string>
-    <string name="error_weight_range_lb">Enter a weight between 44 and 882 lb.</string>
+    <string name="error_weight_range_lb">Enter a weight between 44.1 and 881.8 lb.</string>
     <string name="error_body_fat_range">Enter a body fat percentage between 3 and 70.</string>
     <string name="error_systolic_not_above_diastolic">Systolic must be higher than diastolic.</string>
     <string name="error_time_in_future">Choose a time that is not in the future.</string>
+    <string name="error_note_too_long">Keep the note to 200 characters or fewer.</string>
 
 
     <!-- Settings -->

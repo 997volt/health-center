@@ -3,6 +3,7 @@ package io.github.volt997.healthcenter.data
 import androidx.room.Room
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.data.local.HealthDatabase
+import io.github.volt997.healthcenter.data.local.ReadingEntity
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.MealContext
 import io.github.volt997.healthcenter.domain.MetricType
@@ -124,6 +125,62 @@ class ReadingRepositoryTest {
         repository.clear()
 
         assertThat(repository.readings.first()).isEmpty()
+    }
+
+    @Test
+    fun updatingAReadingThatNoLongerExistsFails() = runTest {
+        val missing = HealthReading(
+            id = 999L,
+            metric = MetricType.WEIGHT,
+            recordedAt = Instant.parse("2026-05-24T08:00:00Z"),
+            weightKg = 72.4,
+        )
+
+        val failure = runCatching { repository.save(missing) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun anUnreadableRowIsSkippedInsteadOfCrashingTheTimeline() = runTest {
+        val dao = database.readingDao()
+        dao.insert(ReadingEntity(metric = "ALIEN", recordedAt = 0L))
+        dao.insert(
+            ReadingEntity(
+                metric = MetricType.BLOOD_GLUCOSE.name,
+                recordedAt = 0L,
+                weightKg = 70.0,
+            ),
+        )
+        repository.save(
+            reading(
+                metric = MetricType.WEIGHT,
+                at = "2026-05-24T08:00:00Z",
+                weightKg = 72.4,
+            ),
+        )
+
+        val rows = repository.readings.first()
+
+        assertThat(rows).hasSize(1)
+        assertThat(rows.single().metric).isEqualTo(MetricType.WEIGHT)
+    }
+
+    @Test
+    fun anUnknownMealContextIsDowngradedToNoContext() = runTest {
+        database.readingDao().insert(
+            ReadingEntity(
+                metric = MetricType.BLOOD_GLUCOSE.name,
+                recordedAt = 0L,
+                glucoseMgDl = 96.0,
+                mealContext = "BRUNCH",
+            ),
+        )
+
+        val row = repository.readings.first().single()
+
+        assertThat(row.glucoseMgDl).isEqualTo(96.0)
+        assertThat(row.mealContext).isNull()
     }
 
     private fun reading(

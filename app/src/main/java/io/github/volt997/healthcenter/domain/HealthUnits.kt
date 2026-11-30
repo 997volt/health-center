@@ -1,5 +1,7 @@
 package io.github.volt997.healthcenter.domain
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -57,4 +59,23 @@ object HealthFormat {
 
     fun oneDecimal(value: Double, locale: Locale = Locale.getDefault()): String =
         String.format(locale, "%.1f", value)
+
+    /**
+     * The value to put in an editable field, not the value to show on a card.
+     *
+     * [glucose], [weight] and [bodyFat] deliberately round for display. Seeding the editor from
+     * those rounded strings would silently rewrite the stored record when a user opens an edit
+     * form and saves it untouched. This keeps up to four decimal places — enough to round-trip
+     * any value through a unit conversion at the precision this app stores — and drops trailing
+     * zeroes so ordinary values still read as "72.4" rather than "72.4000".
+     */
+    fun editableNumber(value: Double): String =
+        if (value == 0.0) {
+            "0"
+        } else {
+            BigDecimal.valueOf(value)
+                .setScale(4, RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+                .toPlainString()
+        }
 }

@@ -12,6 +12,7 @@ enum class ReadingField {
     WEIGHT,
     BODY_FAT,
     RECORDED_AT,
+    NOTE,
 }
 
 /** Why a field was refused. The UI turns these into sentences, so neither side owns copy. */
@@ -21,6 +22,7 @@ enum class ReadingProblem {
     OUT_OF_RANGE,
     SYSTOLIC_NOT_ABOVE_DIASTOLIC,
     TIME_IN_FUTURE,
+    NOTE_TOO_LONG,
 }
 
 data class FieldProblem(
@@ -59,21 +61,25 @@ data class ReadingInput(
 ) {
     fun validate(units: HealthUnits, now: Instant = Instant.now()): ReadingValidation {
         val problems = mutableListOf<FieldProblem>()
-        val trimmedNote = note.trim().ifBlank { null }
+        val trimmedNote = note.trim()
+        val storedNote = trimmedNote.ifBlank { null }
 
         fun add(field: ReadingField, problem: ReadingProblem) {
             problems += FieldProblem(field, problem)
         }
 
+        if (trimmedNote.length > MAX_NOTE_LENGTH) {
+            add(ReadingField.NOTE, ReadingProblem.NOTE_TOO_LONG)
+        }
         if (recordedAt.isAfter(now.plus(ALLOWED_TIME_SKEW))) {
             add(ReadingField.RECORDED_AT, ReadingProblem.TIME_IN_FUTURE)
         }
 
         val reading = when (metric) {
-            MetricType.BLOOD_PRESSURE -> validateBloodPressure(problems, trimmedNote)
-            MetricType.BLOOD_GLUCOSE -> validateGlucose(problems, trimmedNote, units)
-            MetricType.WEIGHT -> validateWeight(problems, trimmedNote, units)
-            MetricType.BODY_FAT -> validateBodyFat(problems, trimmedNote)
+            MetricType.BLOOD_PRESSURE -> validateBloodPressure(problems, storedNote)
+            MetricType.BLOOD_GLUCOSE -> validateGlucose(problems, storedNote, units)
+            MetricType.WEIGHT -> validateWeight(problems, storedNote, units)
+            MetricType.BODY_FAT -> validateBodyFat(problems, storedNote)
         }
 
         return ReadingValidation(
@@ -95,19 +101,27 @@ data class ReadingInput(
             problems = problems,
         )
 
-        if (systolicValue != null && (systolicValue !in SYSTOLIC_RANGE)) {
+        val systolicInRange = systolicValue != null && systolicValue in SYSTOLIC_RANGE
+        val diastolicInRange = diastolicValue != null && diastolicValue in DIASTOLIC_RANGE
+        if (systolicValue != null && !systolicInRange) {
             problems += FieldProblem(ReadingField.SYSTOLIC, ReadingProblem.OUT_OF_RANGE)
         }
-        if (diastolicValue != null && (diastolicValue !in DIASTOLIC_RANGE)) {
+        if (diastolicValue != null && !diastolicInRange) {
             problems += FieldProblem(ReadingField.DIASTOLIC, ReadingProblem.OUT_OF_RANGE)
         }
-        if (systolicValue != null && diastolicValue != null && systolicValue <= diastolicValue) {
+        // Only judge the relation when both numbers are usable. Otherwise the range message is
+        // the one that can actually be acted on, and the relation would be a second, misleading
+        // complaint about a field the user has already been asked to change.
+        if (systolicValue != null && diastolicValue != null &&
+            systolicInRange && diastolicInRange && systolicValue <= diastolicValue
+        ) {
             problems += FieldProblem(
                 ReadingField.DIASTOLIC,
                 ReadingProblem.SYSTOLIC_NOT_ABOVE_DIASTOLIC,
             )
         }
 
+        if (systolicValue == null || diastolicValue == null) return null
         return HealthReading(
             id = id,
             metric = metric,
@@ -230,7 +244,15 @@ data class ReadingInput(
             problems += FieldProblem(field, ReadingProblem.MISSING)
             return null
         }
-        val value = text.trim().replace(',', '.').toDoubleOrNull()
+        val normalized = text.trim().replace(',', '.')
+        // toDoubleOrNull also accepts "1e3", "0x1p3" and "1.5f". A health measurement is a plain
+        // decimal; accepting a language's exponent or a Java type suffix is a parsing accident,
+        // not an input mode this form offers.
+        if (!DECIMAL_PATTERN.matches(normalized)) {
+            problems += FieldProblem(field, ReadingProblem.INVALID_NUMBER)
+            return null
+        }
+        val value = normalized.toDoubleOrNull()
         if (value == null || !value.isFinite()) {
             problems += FieldProblem(field, ReadingProblem.INVALID_NUMBER)
             return null
@@ -239,6 +261,10 @@ data class ReadingInput(
     }
 
     companion object {
+        /** The longest note the editor offers and the domain accepts. */
+        const val MAX_NOTE_LENGTH = 200
+
+        private val DECIMAL_PATTERN = Regex("""^[+-]?(\d+(\.\d*)?|\.\d+)$""")
         private val SYSTOLIC_RANGE = 60..250
         private val DIASTOLIC_RANGE = 40..150
         private val PULSE_RANGE = 30..220

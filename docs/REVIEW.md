@@ -1,0 +1,393 @@
+# Health Center — code review and remediation log
+
+**Review date:** 2026-11-30
+**Scope:** every Kotlin source and test file, all resources, the manifest, Gradle configuration,
+the design/release documentation, and the shipped `dist/` artifacts.
+
+This file is the durable record of the review. Each finding has a stable id (`R1`…), a severity,
+and a status. The status is updated in the same commit as the fix; the git log is the
+authoritative record of the commits.
+
+## How the review was performed
+
+- Read every file under `app/src/main`, `app/src/test`, `app/schemas`, `docs/`, and the Gradle
+  files.
+- Ran the quality gate fresh: `./gradlew testDebugUnitTest --rerun-tasks lintDebug`
+  → **29 tests, 0 failures; lint clean**.
+- Inspected the shipped release APK with `aapt2`/`apksigner`: `versionCode=1`, `versionName=0.1.0`,
+  minSdk 26, targetSdk 37, not debuggable, signed by the certificate in
+  `~/health-center-signing/health-center-release.jks`, and `dist/SHA256SUMS.txt` verifies.
+- Checked the merged release manifest: the only permission is the AndroidX self-defined
+  `io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; there is no
+  `INTERNET` permission.
+- No emulator or AVD was available on the review machine, so the review is source/static plus
+  artifact inspection rather than a hands-on device pass. Items that need a device are called out.
+
+## Severity
+
+| Level | Meaning |
+|---|---|
+| **High** | Can change or lose recorded health data, or blocks a core use case. |
+| **Medium** | User-visible bug, accessibility/privacy gap, or a latent future failure; a workaround exists. |
+| **Low** | Polish, maintainability, documentation, or build hygiene. |
+
+## Fix status summary
+
+Status values: **open**, **fixed**, **documented** (deliberately not changed, with a rationale),
+**not reproducible** (could not confirm).
+
+| Id | Sev | Finding | Status |
+|---|---|---|---|
+| R1 | High | Editing a saved reading silently rewrites its stored precision | fixed |
+| R2 | High | No export/import, while every OS backup path is disabled | open |
+| R3 | High | Unit-range helper text rejects its own endpoints (44 lb, 882 lb, 1.1 mmol/L) | fixed |
+| R4 | High | Blood sugar "Average" mixes meal contexts | open |
+| R5 | Medium | Filter chips are 32 dp touch targets, below the 48 dp claim | open |
+| R6 | Medium | System back exits the app from History/Trends/Settings | open |
+| R7 | Medium | The editor discards unsaved input without confirmation | open |
+| R8 | Medium | Settings' three language chips sit in a non-wrapping Row | open |
+| R9 | Medium | No database migration path; unsafe enum decoding | fixed |
+| R10 | Medium | Save state in composition: rotation mid-save can duplicate a reading | open |
+| R11 | Medium | `ManifestPrivacyTest` checks source text, not the merged package | open |
+| R12 | Medium | `GradlewToolchainTest` referenced by `gradlew` does not exist | open |
+| R13 | Medium | Polish month case is wrong in several date formats ("24 maj" vs "24 maja") | open |
+| R14 | Medium | SYSTEM locale sourced from `Resources.getSystem()`, no per-app locale integration | open |
+| R15 | Medium | Notes are effectively hidden; optional pulse is never analyzed | open |
+| R16 | Medium | Settings has no loading state and briefly shows empty/default data | open |
+| R17 | Medium | Stale `now`/today, lost Trends range and list scroll state | open |
+| R18 | Medium | No LICENSE, privacy policy, or third-party notices | open |
+| R19 | Medium | No CI workflow; the quality gate and safety-net tests are manual | open |
+| R20 | Medium | Test coverage gaps: MainActivity locale, editor, Trends, History, delete-all, dates | open |
+| R21 | Low | `displayValue` shows `0.0` instead of “—” for missing values | fixed |
+| R22 | Low | Updating a missing row silently reports success | fixed |
+| R23 | Low | `runCatching` swallows `CancellationException` | open |
+| R24 | Low | Room flow collected eagerly while backgrounded | open |
+| R25 | Low | Note length is UI-only; long paste is silently ignored | fixed |
+| R26 | Low | Decimal parsing accepts scientific/hex/typed-suffix forms | fixed |
+| R27 | Low | Date picker has no minimum date; time picker allows a future time | open |
+| R28 | Low | `errorFor` in the editor duplicates `ReadingValidation.problemFor` | fixed |
+| R29 | Low | A field can carry two problems and only the last is shown | fixed |
+| R30 | Low | No `FLAG_SECURE`; health values appear in the recents thumbnail | open |
+| R31 | Low | Room storage is not encrypted | open |
+| R32 | Low | `testTagsAsResourceId` ships in production builds | open |
+| R33 | Low | Large-font truncation in metric cards and the fixed Save button | open |
+| R34 | Low | Today's date eyebrow implies a today snapshot, but cards show latest-ever | open |
+| R35 | Low | Metric labels are capitalised but reused mid-sentence | open |
+| R36 | Low | Chart y-axis can show negative ticks for body fat | open |
+| R37 | Low | Today shows only four recent rows with no “see all” | open |
+| R38 | Low | About does not show the app version | open |
+| R39 | Low | R8 is disabled; 12.9 MB APK with a 32 MB uncompressed dex | open |
+| R40 | Low | APK carries ~80 dependency locales; no `localeFilters` | open |
+| R41 | Low | `buildToolsVersion = 36.0.0` with `compileSdk = 37` | open |
+| R42 | Low | `testInstrumentationRunner` declared but no `androidTest` source set | open |
+| R43 | Low | Gradle 10 deprecation warnings; configuration cache unused | open |
+| R44 | Low | `AppTextButton` is dead code; `TestTags.EDITOR_DELETE` is never applied | open |
+| R45 | Low | Three near-identical reading-row composables | open |
+| R46 | Low | `ReadingEditorScreen.kt` is 828 lines with mixed responsibilities | open |
+| R47 | Low | Duplicate `tab_*`/`title_*` string pairs | open |
+| R48 | Low | Hard-coded unit strings outside resources | open |
+| R49 | Low | No previews, no version catalog | open |
+| R50 | Low | README/design docs overstate several guarantees | open |
+| R51 | Low | Test brittleness: hard-coded English copy, fixed Robolectric SDK 35 | open |
+| R52 | Low | `HealthReading` permits impossible field combinations | fixed |
+| R53 | Low | Metric cards open Trends without a visible affordance | open |
+| R54 | Low | No device/instrumentation test at all | open |
+
+---
+
+## High
+
+### R1 — Editing silently changes stored precision
+
+The editor seeds numeric fields from *display*-formatted values, not the stored value:
+
+- `HealthFormat.glucose(..., MG_DL)` rounds to an integer (`domain/HealthUnits.kt`).
+- `editableGlucose` / `editableWeight` / body-fat prefill use those display formatters
+  (`ui/editor/ReadingEditorScreen.kt`).
+- `ReadingInput.decimalNumber` accepts more precision than the display shows.
+
+Therefore `96.4 mg/dL` displays as `96` and saving the untouched form stores `96`;
+`21.84 %` becomes `21.8`; `5.55 mmol/L` (stored `100.0 mg/dL`) prefills `5.6` and saves
+`100.9 mg/dL`. This is silent data degradation on an “edit” of a health record.
+
+**Fix direction:** prefill the exact stored value with a locale-independent decimal, or constrain
+input precision to exactly what is stored/displayed. Add a round-trip test.
+
+### R2 — No export/import, with all OS backup disabled
+
+There is no share/CSV/export path in Settings, and `allowBackup="false"` plus the excludes in
+`res/xml/data_extraction_rules.xml` and `res/xml/backup_rules.xml` mean a lost phone, uninstall,
+or migration wipes the journal. Privacy-by-design is sound; durability is not.
+
+**Fix direction:** a user-initiated CSV export and import via the Storage Access Framework
+(no permissions), with a confirmation and a result count.
+
+### R3 — Unit-range copy rejects its own endpoints
+
+Validation converts to canonical units before checking, but the copy uses rounded endpoints:
+
+- `44 lb` = `19.96 kg` < 20 → rejected, while the string says “between 44 and 882 lb”.
+- `882 lb` = `400.07 kg` > 400 → rejected, same string.
+- `1.1 mmol/L` = `19.82 mg/dL` < 20 → rejected, while the string says “between 1.1 and
+  33.3 mmol/L”.
+
+Correct inclusive bounds are about **44.1–881.8 lb** and **1.11–33.3 mmol/L**.
+
+**Fix direction:** derive the displayed bounds from the canonical constants, or correct the copy
+and test the exact endpoints.
+
+### R4 — Blood sugar “Average” mixes meal contexts
+
+Trends labels a plain mean of all glucose readings as `Average`, while the source comment says
+glucose deliberately avoids an average across contexts. A fasting 90 and a post-meal 180 average
+to 135, which is not a clinically meaningful number.
+
+**Fix direction:** show the range instead of the average for glucose, or explicitly label the
+value as an average across all meal contexts.
+
+---
+
+## Medium
+
+### R5 — Filter chips are 32 dp touch targets
+
+The Material3 build in use has a 32 dp `FilterChip` container and does not apply
+`minimumInteractiveComponentSize`; `AppFilterChip` adds no minimum size either. This contradicts
+`docs/design.md`'s 48 dp claim.
+
+### R6 — System back exits the app from non-Today tabs
+
+Only the editor has a `BackHandler`. Back on History/Trends/Settings finishes the activity
+instead of returning to Today. Predictive back is also not opted into.
+
+### R7 — The editor discards unsaved input without confirmation
+
+The back arrow and the `BackHandler` close the editor directly; a full form can be lost with one
+mistaken back gesture.
+
+### R8 — Settings language chips do not wrap
+
+A plain `Row` of three chips clips at large font scale or on a narrow device. The meal-context
+chips already use `FlowRow`.
+
+### R9 — No migration path and unsafe enum decoding
+
+The database is version 1 with no migrations; `ReadingEntity.toDomain` uses `MetricType.valueOf`
+and `MealContext.valueOf`, so a renamed constant or unknown stored value throws inside the
+readings `Flow`. A schema change without a migration crashes at open.
+
+### R10 — Save state in composition can duplicate a reading
+
+`saving`/`editorError` are `remember`ed while the save runs in `viewModelScope` with callbacks
+closing over the old composition. Rotate during a save and the new UI keeps the editor open with
+Save enabled; a second tap inserts a second row for a new reading.
+
+### R11 — `ManifestPrivacyTest` does not check the merged package
+
+It greps the source manifest and a few substrings in the backup XML. Manifest merger adds the
+AndroidX self permission, and the test cannot see the wiring or the final APK.
+
+### R12 — `GradlewToolchainTest` is referenced but absent
+
+`gradlew` says this test pins the workspace-toolchain block; no such test exists, so a wrapper
+bump can silently drop the block.
+
+### R13 — Polish date case is wrong in three places
+
+Verified with JDK 17: `d MMM` with `pl-PL` → “24 maj”; `d MMMM yyyy` → “24 maja”.
+The stand-alone form is used in older-row timestamps, Trends range labels, and the editor
+“When” card (localized MEDIUM). Only the History day heading uses the correct genitive.
+
+### R14 — SYSTEM locale ignores the Activity configuration
+
+`MainActivity` resolves the system language from `Resources.getSystem()` instead of the incoming
+context, and the app declares no `localeConfig`, so it neither sees nor participates in Android
+13+ per-app language settings.
+
+### R15 — Notes are hidden and pulse is unanalyzed
+
+Rows show pulse/meal context/time but never the note; there is no detail screen. Optional pulse
+is stored and displayed but never charted or summarized in Trends.
+
+### R16 — Settings has no loading state
+
+Unlike the other tabs, Settings renders while `isLoading` is true, showing “0 readings saved”,
+“Nothing to delete yet”, and default units/language.
+
+### R17 — Stale clock and lost transient state
+
+Trends freezes `now` with `remember { Instant.now() }`; Today computes `LocalDate.now()` during
+composition. The Trends range is local `rememberSaveable` and resets when switching tabs; tab
+scroll positions are discarded when the editor opens or the tab changes.
+
+### R18 — No LICENSE, privacy policy, or third-party notices
+
+The repository is public and distributed as a signed APK/AAB, but by default no rights are
+granted, no privacy policy exists for a store listing, and third-party notices are not surfaced.
+
+### R19 — No CI
+
+The quality gate and the privacy/translation safety-net tests are manual.
+
+### R20 — Test coverage gaps
+
+Not covered: `MainActivity` locale override, editor validation/save gating/metric switching/note
+limit, Trends math and chart series, History filtering/grouping, delete-all, unit preference
+persistence, “units never rewrite stored values”, migration compatibility, merged-manifest
+permissions, Polish date formatting.
+
+---
+
+## Low
+
+- **R21** `displayValue` falls back to `0.0` for missing glucose/weight/body-fat values while blood
+  pressure shows “—”.
+- **R22** `@Update` with a missing id silently does nothing, but the UI reports “Reading saved”.
+- **R23** `runCatching` catches `CancellationException`, so a cancelled ViewModel reports failure.
+- **R24** `SharingStarted.Eagerly` keeps the Room flow collecting in the background.
+- **R25** The 200-character note limit is UI-only; pasting more than 200 characters is silently
+  ignored rather than truncated or refused.
+- **R26** `decimalNumber` accepts scientific notation, hex floats, and `1d`/`1f` suffixes via
+  `toDoubleOrNull`.
+- **R27** No minimum date in the date picker; the time picker can produce a future time that
+  validation then rejects.
+- **R28** `errorFor` re-implements the domain's “last problem wins” rule.
+- **R29** A field can carry two problems; only the last message is shown.
+- **R30** No `FLAG_SECURE`; health values are visible in the recents thumbnail and capturable.
+- **R31** Room storage is app-private but not encrypted. Deliberate MVP trade-off; see the
+  rationale in this file.
+- **R32** `testTagsAsResourceId` ships in release builds.
+- **R33** 30 sp metric values are single-line with ellipsis in half-width cards; the fixed 52 dp
+  Save button can clip at large font scales.
+- **R34** Today's date eyebrow implies a today snapshot, but the cards show the latest-ever value.
+- **R35** Capitalised metric labels are reused mid-sentence (“No Blood pressure readings…”).
+- **R36** The chart's y-axis can show negative ticks for body fat when the spread is wide.
+- **R37** Today shows only four recent rows, with no “see all”.
+- **R38** The About card does not show the app version.
+- **R39** R8 is off (`isMinifyEnabled = false`); the APK is ~12.9 MB with a 32 MB uncompressed
+  `classes.dex`; `material-icons-extended` contributes.
+- **R40** The APK carries ~80 dependency locales; no `localeFilters`.
+- **R41** `buildToolsVersion = "36.0.0"` is pinned with `compileSdk = 37`. The installed SDK only
+  has build-tools 36.0.0, so the pin is currently necessary; document it.
+- **R42** `testInstrumentationRunner` is declared but no `androidTest` source set exists.
+- **R43** Gradle 10 deprecation warnings appear on every build; configuration cache is unused.
+- **R44** `AppTextButton` is dead code; `TestTags.EDITOR_DELETE` is declared but never applied.
+- **R45** `RecentReadingRow`, `HistoryRow`, and `TrendRow` are near-identical.
+- **R46** `ReadingEditorScreen.kt` is 828 lines with form, validation rendering, pickers, and save
+  bar in one file.
+- **R47** `tab_*` and `title_*` strings are identical pairs that translators must keep in sync.
+- **R48** Unit strings (`mmHg`, `bpm`, `%`) are hard-coded outside resources.
+- **R49** No Compose previews and no Gradle version catalog.
+- **R50** Documentation overstates: “no permissions” (there is an AndroidX self permission),
+  “confirmation sheet” (it is an `AlertDialog`), “the one irreversible action” (single deletes are
+  also irreversible), the design doc's “average” summary and “48 dp targets”, and the
+  `ManifestPrivacyTest` guarantee.
+- **R51** `TodayScreenTest` hard-codes English copy and a US-formatted value; Robolectric runs at
+  SDK 35 while the app targets 37.
+- **R52** `HealthReading` permits impossible field combinations (e.g. weight on a blood-pressure
+  reading); only `ReadingInput` upholds the shape.
+- **R53** Today's metric cards open Trends but have no visible affordance.
+- **R54** No instrumentation/device test at all.
+
+---
+
+## Considered and deliberately not changed
+
+These are decisions, recorded here so they are not silently forgotten.
+
+### Database encryption (R31)
+
+SQLCipher (or an equivalent) needs a new dependency, a `SupportSQLiteOpenHelper.Factory`, a
+migration of every existing plaintext database, and on-device verification. No emulator was
+available and the dependency is not in the offline cache; adding it without a migration and a
+device pass would risk losing the very data it protects. The app remains app-private,
+non-exportable by backup, and network-free; encryption is tracked as the next security milestone.
+
+### License choice (R18)
+
+Choosing a license grants rights to third parties and is the repository owner's decision, not a
+mechanical fix. A `LICENSE` file with the current “all rights reserved” default is added so the
+rights are explicit, and `PRIVACY.md` is added for store/consumer clarity. Relicensing (for
+example MIT or Apache-2.0) remains a deliberate owner decision.
+
+### Build-tools pin (R41)
+
+Only build-tools 36.0.0 is installed in the workspace SDK. Removing the pin would make the build
+look for a version that is not available. The pin is kept and the reason recorded in
+`app/build.gradle.kts`.
+
+---
+
+## Verified strengths
+
+- Clean domain/UI split; validation is JVM-testable and the UI only supplies strings.
+- Canonical storage (mmHg, bpm, mg/dL, kg, percent, epoch milliseconds) with conversions confined
+  to one object; changing units never rewrites stored values.
+- No network permission, no analytics, backup and device transfer excluded, release not
+  debuggable, signed artifacts with checksums.
+- Consistent fixed dark theme, colour-coded metrics, content descriptions on icon-only controls,
+  labelled fields, and a text alternative for the chart.
+- Polish resources are complete and placeholder-compatible, and a test enforces that.
+- The documented architecture matches the code, and the README's 29-test count is exact.
+
+---
+
+## Remediation checklist
+
+Each commit updates the status above and records the commit hash. The checklist is the working
+order for the fix pass.
+
+- [x] R1 precision round-trip
+- [ ] R2 CSV export/import
+- [x] R3 unit-range copy
+- [ ] R4 glucose average
+- [ ] R5 chip touch target
+- [ ] R6 tab back
+- [ ] R7 discard confirmation
+- [ ] R8 language chip wrapping
+- [x] R9 migration + tolerant decoding
+- [ ] R10 save state in the ViewModel
+- [ ] R11 merged-manifest privacy check
+- [ ] R12 GradlewToolchainTest
+- [ ] R13 Polish dates
+- [ ] R14 per-app locale
+- [ ] R15 notes + pulse
+- [ ] R16 Settings loading
+- [ ] R17 clock/state persistence
+- [ ] R18 license/privacy/notices
+- [ ] R19 CI
+- [ ] R20 test gaps
+- [x] R21 missing-value display
+- [x] R22 update count
+- [ ] R23 cancellation
+- [ ] R24 flow sharing
+- [x] R25 note limit
+- [x] R26 decimal parsing
+- [ ] R27 future time (documented)
+- [x] R28 error helper
+- [x] R29 problem precedence
+- [ ] R30 FLAG_SECURE
+- [ ] R31 encryption (documented)
+- [ ] R32 test tags
+- [ ] R33 large font
+- [ ] R34 Today eyebrow
+- [ ] R35 sentence-case labels
+- [ ] R36 chart ticks
+- [ ] R37 recent rows
+- [ ] R38 version in About
+- [ ] R39 R8
+- [ ] R40 locale filters
+- [ ] R41 build-tools (documented)
+- [ ] R42 instrumentation runner
+- [ ] R43 Gradle deprecations
+- [ ] R44 dead code
+- [ ] R45 row duplication
+- [ ] R46 editor split
+- [ ] R47 duplicate strings
+- [ ] R48 unit strings
+- [ ] R49 previews/catalog
+- [ ] R50 documentation
+- [ ] R51 test robustness
+- [x] R52 domain shape
+- [ ] R53 card affordance
+- [ ] R54 device test

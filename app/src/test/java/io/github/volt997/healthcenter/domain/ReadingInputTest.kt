@@ -137,4 +137,75 @@ class ReadingInputTest {
         assertThat(result.problemFor(ReadingField.RECORDED_AT))
             .isEqualTo(ReadingProblem.TIME_IN_FUTURE)
     }
+
+    @Test
+    fun anOutOfRangeNumberDoesNotAlsoProduceARelationComplaint() {
+        val result = ReadingInput(
+            metric = MetricType.BLOOD_PRESSURE,
+            recordedAt = now,
+            systolic = "20",
+            diastolic = "90",
+        ).validate(units, now)
+
+        assertThat(result.problemFor(ReadingField.SYSTOLIC))
+            .isEqualTo(ReadingProblem.OUT_OF_RANGE)
+        // The relation check must not fire when one of the values is already unusable; the
+        // range message is the one the user can act on.
+        assertThat(result.problemFor(ReadingField.DIASTOLIC)).isNull()
+    }
+
+    @Test
+    fun aNoteAtTheLimitIsAccepted() {
+        val result = ReadingInput(
+            metric = MetricType.BODY_FAT,
+            recordedAt = now,
+            bodyFat = "20",
+            note = "a".repeat(ReadingInput.MAX_NOTE_LENGTH),
+        ).validate(units, now)
+
+        assertThat(result.isValid).isTrue()
+    }
+
+    @Test
+    fun aNoteOverTheLimitIsRefused() {
+        val result = ReadingInput(
+            metric = MetricType.BODY_FAT,
+            recordedAt = now,
+            bodyFat = "20",
+            note = "a".repeat(ReadingInput.MAX_NOTE_LENGTH + 1),
+        ).validate(units, now)
+
+        assertThat(result.isValid).isFalse()
+        assertThat(result.problemFor(ReadingField.NOTE))
+            .isEqualTo(ReadingProblem.NOTE_TOO_LONG)
+    }
+
+    @Test
+    fun decimalInputRejectsJavaAndScientificNotation() {
+        for (malformed in listOf("1e2", "0x1p3", "1.5f", "Infinity", "NaN")) {
+            val result = ReadingInput(
+                metric = MetricType.BLOOD_GLUCOSE,
+                recordedAt = now,
+                glucose = malformed,
+            ).validate(units, now)
+
+            assertThat(result.problemFor(ReadingField.GLUCOSE))
+                .isEqualTo(ReadingProblem.INVALID_NUMBER)
+        }
+    }
+
+    @Test
+    fun anEmptyBloodPressureFormDoesNotThrow() {
+        // The editor validates on every keystroke. A reading object with a missing half must not
+        // be constructed, because its invariant forbids it.
+        val result = ReadingInput(
+            metric = MetricType.BLOOD_PRESSURE,
+            recordedAt = now,
+            systolic = "118",
+        ).validate(units, now)
+
+        assertThat(result.isValid).isFalse()
+        assertThat(result.problemFor(ReadingField.DIASTOLIC))
+            .isEqualTo(ReadingProblem.MISSING)
+    }
 }

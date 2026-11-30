@@ -63,17 +63,17 @@ fun HealthReading.displayValue(units: HealthUnits): ReadingValue = when (metric)
     )
 
     MetricType.BLOOD_GLUCOSE -> ReadingValue(
-        value = HealthFormat.glucose(glucoseMgDl ?: 0.0, units.glucose),
+        value = glucoseMgDl?.let { HealthFormat.glucose(it, units.glucose) } ?: "—",
         unit = units.glucose.label,
     )
 
     MetricType.WEIGHT -> ReadingValue(
-        value = HealthFormat.weight(weightKg ?: 0.0, units.weight),
+        value = weightKg?.let { HealthFormat.weight(it, units.weight) } ?: "—",
         unit = units.weight.label,
     )
 
     MetricType.BODY_FAT -> ReadingValue(
-        value = HealthFormat.bodyFat(bodyFatPercent ?: 0.0),
+        value = bodyFatPercent?.let { HealthFormat.bodyFat(it) } ?: "—",
         unit = "%",
     )
 }

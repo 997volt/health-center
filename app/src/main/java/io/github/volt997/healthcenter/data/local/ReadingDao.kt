@@ -15,7 +15,10 @@ interface ReadingDao {
     suspend fun insert(reading: ReadingEntity): Long
 
     @Update
-    suspend fun update(reading: ReadingEntity)
+    suspend fun update(reading: ReadingEntity): Int
+
+    @Insert
+    suspend fun insertAll(readings: List<ReadingEntity>)
 
     @Query("DELETE FROM readings WHERE id = :id")
     suspend fun deleteById(id: Long)
