@@ -6,8 +6,8 @@ which are outside this repository. This folder is the hand-off checklist.
 
 - **App:** Health Center (`io.github.volt997.healthcenter`)
 - **Version:** 0.2.0, `versionCode` 2
-- **Artifact:** [`dist/health-center-0.2.0.aab`](../dist/health-center-0.2.0.aab), also on the
-  [v0.2.0 GitHub release](https://github.com/997volt/health-center/releases/tag/v0.2.0)
+- **Artifact:** [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab)
+  (the same file as the local, gitignored `dist/health-center-0.2.0.aab`)
 - **Listing language:** English (the app also ships Polish)
 - **Category:** Health & Fitness, free, no ads, no in-app purchases
 - **Privacy policy:** <https://997volt.github.io/health-center/privacy.html>
