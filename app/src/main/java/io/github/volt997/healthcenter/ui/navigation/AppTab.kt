@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.ui.components.TestTags
@@ -53,9 +54,15 @@ fun HealthTabBar(
                 onClick = { onSelect(tab) },
                 icon = { Icon(imageVector = tab.icon, contentDescription = null) },
                 label = {
+                    // The bar is a fixed height and five items leave ~72 dp each. Keep the label
+                    // on one line and let it ellipsize rather than wrap into the content below at
+                    // large font scales (Polish "Ustawienia" is the longest shipped label).
                     Text(
                         text = stringResource(tab.labelRes),
                         style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(

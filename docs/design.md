@@ -185,6 +185,8 @@ Validation for readings is a form guard, not medical classification:
 - Chart summaries are available as text; the history list is the full data alternative.
 - 48 dp minimum touch targets, including filter chips whose visual height is 32 dp; metric
   values wrap to two lines and the save bar grows instead of clipping at large font scales.
+- Tab labels stay on one line and ellipsize, so five tabs at a large font scale cannot reflow
+  the fixed-height bar.
 - Colour is reinforced by icons, labels, and values.
 - `FLAG_SECURE` keeps readings and medication records out of the recents thumbnail and screen
   recordings.
