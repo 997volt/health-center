@@ -6,6 +6,7 @@ import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
 import io.github.volt997.healthcenter.data.local.MedicationIntakeEntity
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationCsv
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -115,6 +116,85 @@ class MedicationRepositoryTest {
 
         assertThat(repository.medications.first()).isEmpty()
         assertThat(repository.takenDays.first()).isEmpty()
+    }
+
+    @Test
+    fun exportSnapshotCarriesTheTimeEachDayWasMarked() = runTest {
+        val id = database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", frequency = "Twice daily", createdAt = 1_000L),
+        )
+        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 1_700_000_000_000L)
+
+        val export = repository.exportSnapshot()
+
+        assertThat(export.medications.single().name).isEqualTo("Metformin")
+        assertThat(export.marks).containsExactly(
+            MedicationCsv.Mark(
+                medicationName = "Metformin",
+                epochDay = 20_000L,
+                takenAt = Instant.ofEpochMilli(1_700_000_000_000L),
+            ),
+        )
+    }
+
+    @Test
+    fun importMergesByNameAndKeepsExistingMarks() = runTest {
+        val id = database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", frequency = "Twice daily", createdAt = 1_000L),
+        )
+        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 2_000L)
+        val decoded = MedicationCsv.Decoded(
+            medications = listOf(
+                Medication(
+                    name = "Metformin",
+                    dosage = "500 mg",
+                    frequency = "Twice daily",
+                    createdAt = Instant.ofEpochMilli(1_000L),
+                ),
+            ),
+            marks = listOf(
+                MedicationCsv.Mark("Metformin", 20_000L, Instant.ofEpochMilli(3_000L)),
+                MedicationCsv.Mark("Metformin", 20_001L, Instant.ofEpochMilli(4_000L)),
+                MedicationCsv.Mark("Missing", 20_002L, Instant.ofEpochMilli(5_000L)),
+            ),
+            skipped = 1,
+        )
+
+        val counts = repository.import(decoded)
+
+        assertThat(counts.medications).isEqualTo(0)
+        assertThat(counts.marks).isEqualTo(1)
+        assertThat(counts.skipped).isEqualTo(1)
+        assertThat(repository.medications.first()).hasSize(1)
+        assertThat(repository.takenDays.first()[id]).containsExactly(20_000L, 20_001L)
+    }
+
+    @Test
+    fun importingAnExportIntoAnEmptyDatabaseRestoresIt() = runTest {
+        val id = database.medicationDao().insertMedication(
+            MedicationEntity(
+                name = "Vitamin D",
+                dosage = "1000 IU",
+                frequency = "Once daily",
+                createdAt = 1_000L,
+            ),
+        )
+        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 2_000L)
+        val export = repository.exportSnapshot()
+        repository.clear()
+
+        val counts = repository.import(
+            MedicationCsv.Decoded(
+                medications = export.medications,
+                marks = export.marks,
+                skipped = 0,
+            ),
+        )
+
+        assertThat(counts.medications).isEqualTo(1)
+        assertThat(counts.marks).isEqualTo(1)
+        assertThat(repository.medications.first().single().name).isEqualTo("Vitamin D")
+        assertThat(repository.takenDays.first().values.single()).containsExactly(20_000L)
     }
 
     @Test

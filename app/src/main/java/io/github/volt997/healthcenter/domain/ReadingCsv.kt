@@ -29,7 +29,7 @@ object ReadingCsv {
     )
 
     /** A UTF-8 byte-order mark makes Excel open Polish notes as UTF-8 rather than mojibake. */
-    const val BOM = "\uFEFF"
+    const val BOM = Csv.BOM
 
     private const val MAX_ROWS = 20_000
 
@@ -57,7 +57,7 @@ object ReadingCsv {
                 reading.bodyFatPercent?.canonicalNumber().orEmpty(),
                 reading.note.orEmpty(),
             )
-            append(cells.joinToString(",") { it.csvField() })
+            append(Csv.encodeRow(cells))
             append('\n')
         }
     }
@@ -69,7 +69,7 @@ object ReadingCsv {
     ): CsvImportResult {
         val body = text.removePrefix(BOM)
         require(body.isNotBlank()) { "The file is empty" }
-        val rows = parseRows(body)
+        val rows = Csv.parseRows(body)
         require(rows.isNotEmpty()) { "The file is empty" }
         val header = rows.first().map { it.trim() }
         require(header == HEADER) {
@@ -116,62 +116,6 @@ object ReadingCsv {
         return input.validate(units, now).reading
     }
 
-    /** RFC 4180 parsing is not a library job this app should take a dependency for. */
-    private fun parseRows(text: String): List<List<String>> {
-        val rows = mutableListOf<List<String>>()
-        var row = mutableListOf<String>()
-        val field = StringBuilder()
-        var inQuotes = false
-        var index = 0
-        fun endField() {
-            row.add(field.toString())
-            field.setLength(0)
-        }
-
-        fun endRow() {
-            endField()
-            rows.add(row)
-            row = mutableListOf()
-        }
-
-        while (index < text.length) {
-            val char = text[index]
-            if (inQuotes) {
-                when {
-                    char == '"' && index + 1 < text.length && text[index + 1] == '"' -> {
-                        field.append('"')
-                        index++
-                    }
-
-                    char == '"' -> inQuotes = false
-                    else -> field.append(char)
-                }
-            } else {
-                when (char) {
-                    '"' -> if (field.isEmpty()) inQuotes = true else field.append(char)
-                    ',' -> endField()
-                    '\n' -> endRow()
-                    '\r' -> {
-                        // Treat CRLF as one terminator; a lone CR is also a terminator.
-                        if (index + 1 < text.length && text[index + 1] == '\n') index++
-                        endRow()
-                    }
-
-                    else -> field.append(char)
-                }
-            }
-            index++
-        }
-        if (field.isNotEmpty() || row.isNotEmpty()) endRow()
-        return rows
-    }
-
     private fun Double.canonicalNumber(): String =
         BigDecimal.valueOf(this).stripTrailingZeros().toPlainString()
-
-    private fun String.csvField(): String = if (any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
-        "\"${replace("\"", "\"\"")}\""
-    } else {
-        this
-    }
 }

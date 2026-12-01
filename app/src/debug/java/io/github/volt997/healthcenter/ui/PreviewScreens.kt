@@ -89,6 +89,8 @@ private fun SettingsPreview() {
             onImport = {},
             onDeleteAll = {},
             medicationCount = 2,
+            onExportMedications = {},
+            onImportMedications = {},
             onDeleteAllMedications = {},
         )
     }

@@ -185,6 +185,9 @@
     <string name="message_medication_save_failed">Could not save the medication</string>
     <string name="message_medication_delete_failed">Could not delete the medication</string>
     <string name="message_medication_toggle_failed">Could not update today’s status</string>
+    <string name="message_medications_exported">Medications exported</string>
+    <string name="message_medications_export_failed">Could not export the medications</string>
+    <string name="message_medications_imported">Medications: %1$d, daily marks: %2$d, skipped rows: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Language</string>
@@ -211,6 +214,14 @@
     <string name="settings_import_confirm_title">Import readings?</string>
     <string name="settings_import_confirm_body">The file’s readings will be added to this device. Importing the same file twice creates duplicates.</string>
     <string name="settings_import_confirm">Choose file</string>
+    <string name="settings_medications">Medications</string>
+    <string name="settings_export_medications">Export medications</string>
+    <string name="settings_export_medications_hint">Save a CSV copy of the list and its daily marks.</string>
+    <string name="settings_export_medications_empty">No medications to export yet.</string>
+    <string name="settings_import_medications">Import medications</string>
+    <string name="settings_import_medications_hint">Add medications and marks from a Health Center medication CSV.</string>
+    <string name="settings_import_medications_confirm_title">Import medications?</string>
+    <string name="settings_import_medications_confirm_body">Medications in the file are added to this device. Existing medications are matched by name, and a day that is already marked stays marked.</string>
     <string name="settings_delete_all">Delete all readings</string>
     <string name="settings_delete_all_hint">Permanently remove every reading from this device.</string>
     <string name="settings_delete_all_empty">Nothing to delete yet.</string>

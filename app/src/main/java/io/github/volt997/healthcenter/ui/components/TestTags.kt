@@ -47,6 +47,8 @@ object TestTags {
     const val SETTINGS_CLEAR = "settings-clear"
     const val SETTINGS_CLEAR_MEDICATIONS = "settings-clear-medications"
     const val SETTINGS_EXPORT = "settings-export"
+    const val SETTINGS_EXPORT_MEDICATIONS = "settings-export-medications"
     const val SETTINGS_IMPORT = "settings-import"
+    const val SETTINGS_IMPORT_MEDICATIONS = "settings-import-medications"
     const val SETTINGS_LANGUAGE_PREFIX = "settings-language-"
 }

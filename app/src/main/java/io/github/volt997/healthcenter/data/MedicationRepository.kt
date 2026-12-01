@@ -1,9 +1,12 @@
 package io.github.volt997.healthcenter.data
 
 import io.github.volt997.healthcenter.data.local.MedicationDao
+import io.github.volt997.healthcenter.data.local.MedicationIntakeEntity
 import io.github.volt997.healthcenter.data.local.toDomain
 import io.github.volt997.healthcenter.data.local.toEntity
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationCsv
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -43,4 +46,60 @@ class MedicationRepository(private val dao: MedicationDao) {
         epochDay: Long,
         takenAt: Long = System.currentTimeMillis(),
     ): Boolean = dao.toggleIntake(medicationId, epochDay, takenAt)
+
+    /**
+     * Everything the medication CSV needs, read in one snapshot.
+     *
+     * The UI only keeps marked days; the export also carries the wall-clock time, so it queries
+     * the rows rather than the displayed map.
+     */
+    suspend fun exportSnapshot(): MedicationCsv.Export {
+        val rows = dao.allMedications()
+        val names = rows.associate { it.id to it.name }
+        val marks = dao.allIntakes().mapNotNull { intake ->
+            val name = names[intake.medicationId] ?: return@mapNotNull null
+            MedicationCsv.Mark(
+                medicationName = name,
+                epochDay = intake.epochDay,
+                takenAt = Instant.ofEpochMilli(intake.takenAt),
+            )
+        }
+        return MedicationCsv.Export(
+            medications = rows.map { it.toDomain() },
+            marks = marks,
+        )
+    }
+
+    /**
+     * Merges a decoded file into this device.
+     *
+     * A medication is matched by exact name and created only when it is missing; a mark already
+     * present for that medication and day is left alone. Re-importing a file is therefore safe.
+     */
+    suspend fun import(decoded: MedicationCsv.Decoded): MedicationCsv.ImportCounts {
+        var medications = 0
+        var marks = 0
+        decoded.medications.forEach { medication ->
+            if (dao.findByName(medication.name) == null) {
+                dao.insertMedication(medication.toEntity())
+                medications++
+            }
+        }
+        decoded.marks.forEach { mark ->
+            val medication = dao.findByName(mark.medicationName) ?: return@forEach
+            val inserted = dao.insertIntake(
+                MedicationIntakeEntity(
+                    medicationId = medication.id,
+                    epochDay = mark.epochDay,
+                    takenAt = mark.takenAt.toEpochMilli(),
+                ),
+            )
+            if (inserted != -1L) marks++
+        }
+        return MedicationCsv.ImportCounts(
+            medications = medications,
+            marks = marks,
+            skipped = decoded.skipped,
+        )
+    }
 }

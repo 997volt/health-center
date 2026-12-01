@@ -189,6 +189,9 @@
     <string name="message_medication_save_failed">Nie udało się zapisać leku</string>
     <string name="message_medication_delete_failed">Nie udało się usunąć leku</string>
     <string name="message_medication_toggle_failed">Nie udało się zmienić statusu na dziś</string>
+    <string name="message_medications_exported">Wyeksportowano leki</string>
+    <string name="message_medications_export_failed">Nie udało się wyeksportować leków</string>
+    <string name="message_medications_imported">Leki: %1$d, dni przyjęć: %2$d, pominięte wiersze: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Język</string>
@@ -215,6 +218,14 @@
     <string name="settings_import_confirm_title">Importować pomiary?</string>
     <string name="settings_import_confirm_body">Pomiary z pliku zostaną dodane do tego urządzenia. Dwukrotny import tego samego pliku utworzy duplikaty.</string>
     <string name="settings_import_confirm">Wybierz plik</string>
+    <string name="settings_medications">Leki</string>
+    <string name="settings_export_medications">Eksportuj leki</string>
+    <string name="settings_export_medications_hint">Zapisz kopię CSV listy leków i dni przyjęć.</string>
+    <string name="settings_export_medications_empty">Nie ma jeszcze leków do wyeksportowania.</string>
+    <string name="settings_import_medications">Importuj leki</string>
+    <string name="settings_import_medications_hint">Dodaj leki i dni przyjęć z pliku CSV Health Center.</string>
+    <string name="settings_import_medications_confirm_title">Importować leki?</string>
+    <string name="settings_import_medications_confirm_body">Leki z pliku zostaną dodane do tego urządzenia. Istniejące leki są dopasowywane po nazwie, a oznaczony dzień pozostaje oznaczony.</string>
     <string name="settings_delete_all">Usuń wszystkie pomiary</string>
     <string name="settings_delete_all_hint">Trwale usuń wszystkie pomiary z tego urządzenia.</string>
     <string name="settings_delete_all_empty">Nie ma jeszcze czego usuwać.</string>

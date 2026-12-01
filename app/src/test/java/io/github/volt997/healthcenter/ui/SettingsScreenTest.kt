@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.ui
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -35,6 +36,8 @@ class SettingsScreenTest {
         onLanguage: (AppLanguage) -> Unit = {},
         onDeleteAll: () -> Unit = {},
         medicationCount: Int = 0,
+        onExportMedications: (Uri) -> Unit = {},
+        onImportMedications: (Uri) -> Unit = {},
         onDeleteAllMedications: () -> Unit = {},
     ) {
         compose.setContent {
@@ -48,6 +51,8 @@ class SettingsScreenTest {
                     onImport = {},
                     onDeleteAll = onDeleteAll,
                     medicationCount = medicationCount,
+                    onExportMedications = onExportMedications,
+                    onImportMedications = onImportMedications,
                     onDeleteAllMedications = onDeleteAllMedications,
                 )
             }
@@ -107,6 +112,30 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_delete_confirm)).performClick()
 
         assertThat(deleted).isTrue()
+    }
+
+    @Test
+    fun importingMedicationsAsksForConfirmationFirst() {
+        screening(medicationCount = 1)
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_IMPORT_MEDICATIONS))
+        compose.onNodeWithTag(TestTags.SETTINGS_IMPORT_MEDICATIONS).performClick()
+
+        compose.onNodeWithText(
+            context.getString(R.string.settings_import_medications_confirm_title),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun exportingMedicationsSaysWhenThereAreNone() {
+        screening(medicationCount = 0)
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_EXPORT_MEDICATIONS))
+        compose.onNodeWithText(
+            context.getString(R.string.settings_export_medications_empty),
+        ).assertIsDisplayed()
     }
 
     @Test

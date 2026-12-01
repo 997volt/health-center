@@ -77,18 +77,20 @@
   <code>android.permission.INTERNET</code>, appears in an APK.</p>
 
   <h2>Export and import</h2>
-  <p>Settings → <strong>Export readings</strong> opens Android's Storage Access Framework. The app
-  writes a CSV to the location you choose. From that moment the file is yours and outside the
-  app's control; the app does not upload it. The CSV contains readings only; medication records
-  and daily marks are not included. <strong>Import readings</strong> reads a file you explicitly
-  choose and adds its valid rows to this device; the app does not copy the file anywhere else.</p>
+  <p>Settings → <strong>Export readings</strong> or <strong>Export medications</strong> opens
+  Android's Storage Access Framework. The app writes a CSV to the location you choose. From that
+  moment the file is yours and outside the app's control; the app does not upload it. The
+  medication export contains the medication list and every daily mark, including the time it was
+  marked. <strong>Import readings</strong> and <strong>Import medications</strong> read a file you
+  explicitly choose and add its valid rows to this device; a medication import matches existing
+  medications by name and removes nothing, and the app does not copy the file anywhere else.</p>
 
   <h2>Security</h2>
   <p>Readings and medication records live in app-private storage and are protected by Android's app
   sandbox. The database is not additionally encrypted; the app keeps it out of backup and
   exposes no network path. Screenshots and screen recordings are blocked with
   <code>FLAG_SECURE</code>, so health data does not appear in the recent-apps thumbnail. If you
-  need a portable copy, export a readings CSV and store it securely.</p>
+  need a portable copy, export the readings and medications CSVs and store them securely.</p>
 
   <h2>Retention and deletion</h2>
   <p>Data remains on the device until you delete it. You can delete one reading from its editor,

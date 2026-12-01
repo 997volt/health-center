@@ -66,9 +66,11 @@ before discarding it, and an existing reading can be deleted from the top bar.
 - **Language** follows the system by default, with a persisted choice between System, English,
   and Polski in Settings. Changing it reloads the app in the new language; both languages are
   declared in `res/xml/locales_config.xml` for Android's per-app language settings.
-- **Export and import** readings as CSV through Android's file picker. The export uses canonical
-  units and quoted notes, so it can move between devices; an import adds the file's valid rows
-  and reports how many malformed rows were skipped.
+- **Export and import** readings and medications as CSV through Android's file picker. The
+  readings export uses canonical units and quoted notes; the medication export carries the list
+  and every daily mark with the time it was made. Imports add the file's valid rows and report
+  how many malformed rows were skipped; a medication file merges by name instead of replacing,
+  so importing it twice is safe.
 - **Delete all** readings, or all medications and their daily marks, each with its own
   confirmation dialog and a count of what will be removed.
 - **Medications** (new, unreleased): keep a list with an optional dose, a free-text “how often”
@@ -94,8 +96,8 @@ classifications and no target bands. It is a record, not a diagnosis.
   preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
 - Export/import is user-initiated: a file leaves the app only where the user points the system
   picker, and the app never uploads it.
-- The CSV export covers readings only; medication records and daily marks stay in the app and
-  are not included in the current backup format.
+- Export is user-initiated for both stores: **Export readings** and **Export medications**
+  write a file only where the user points the picker.
 - Deleting one reading or all of them is irreversible and confirmed by a dialog.
 
 `ManifestPrivacyTest` checks the source manifest and, when the build output exists, the merged
@@ -141,8 +143,8 @@ machine can supply a normal JDK/SDK instead.
 | Layer | Coverage |
 |---|---|
 | Domain | Unit conversions, editable-precision round trips, every validation rule, note limits, decimal parsing, per-metric invariants, future timestamps |
-| Persistence | Room insert/update/delete/clear, newest-first ordering, update-missing failure, unreadable-row handling, medication save/toggle/unique-day/cascade delete, v1 → v2 migration with a real v1 database file (Robolectric) |
-| CSV | Round-trip with commas/quotes/newlines, BOM, bad rows, bad headers, future rows, unknown meal contexts |
+| Persistence | Room insert/update/delete/clear, newest-first ordering, update-missing failure, unreadable-row handling, medication save/toggle/unique-day/cascade delete/import/export snapshot, v1 → v2 migration with a real v1 database file (Robolectric) |
+| CSV | Round-trip with commas/quotes/newlines, BOM, bad rows, bad headers, future rows, unknown meal contexts; medication round trip, merge-by-name and skipped rows |
 | Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, medication list/taken toggle/editor/delete, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
 | Localisation | Every translatable resource has Polish copy, placeholders match, Polish genitive dates |
 | Locale | `MainActivity` applies the persisted language before content; `FLAG_SECURE` is set |
@@ -171,7 +173,8 @@ MainActivity
 HealthViewModel
   ├─ ReadingRepository    Flow<List<HealthReading>>
   ├─ MedicationRepository Flow<List<Medication>> + taken-day map
-  ├─ ReadingCsv           canonical-units CSV encode/decode (readings only)
+  ├─ ReadingCsv           canonical-units CSV encode/decode
+  ├─ MedicationCsv        medication list + daily marks encode/decode
   ├─ HealthDatabase       Room, version 2, v1 → v2 migration, schemas committed
   └─ HealthPreferences    unit and language choices
 ```

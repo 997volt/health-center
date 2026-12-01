@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +71,7 @@ fun HealthCenterApp(
     val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     val readingSaved = stringResource(R.string.message_reading_saved)
     val saveFailed = stringResource(R.string.message_save_failed)
     val readingDeleted = stringResource(R.string.message_reading_deleted)
@@ -85,6 +87,8 @@ fun HealthCenterApp(
     val medicationDeleteFailed = stringResource(R.string.message_medication_delete_failed)
     val medicationToggleFailedMessage = stringResource(R.string.message_medication_toggle_failed)
     val medicationsDeleted = stringResource(R.string.message_all_medications_deleted)
+    val medicationsExported = stringResource(R.string.message_medications_exported)
+    val medicationsExportFailed = stringResource(R.string.message_medications_export_failed)
     val medicationsClearFailed = stringResource(R.string.message_clear_medications_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -383,6 +387,29 @@ fun HealthCenterApp(
                         )
                     },
                     medicationCount = medicationsState.medications.size,
+                    onExportMedications = { uri ->
+                        viewModel.exportMedicationsCsv(
+                            uri = uri,
+                            onExported = { showMessage(medicationsExported) },
+                            onFailed = { showMessage(medicationsExportFailed) },
+                        )
+                    },
+                    onImportMedications = { uri ->
+                        viewModel.importMedicationsCsv(
+                            uri = uri,
+                            onImported = { counts ->
+                                showMessage(
+                                    resources.getString(
+                                        R.string.message_medications_imported,
+                                        counts.medications,
+                                        counts.marks,
+                                        counts.skipped,
+                                    ),
+                                )
+                            },
+                            onFailed = { showMessage(importFailed) },
+                        )
+                    },
                     onDeleteAllMedications = {
                         viewModel.clearAllMedications(
                             onCleared = {

@@ -159,8 +159,13 @@ change the record.
 Readings can be exported as a header-based CSV with canonical units, quoted notes and a UTF-8
 BOM for spreadsheets. Import adds each valid row through the same validation as the form and
 counts malformed rows instead of aborting the whole file. The file never leaves the device
-except through the system picker the user chooses; no network permission exists. The CSV covers
-readings only; medication records and daily marks are not included in the current export format.
+except through the system picker the user chooses; no network permission exists.
+
+Medications have their own CSV: a `kind` column distinguishes one `medication` row from its
+`intake` rows, each intake carries the local epoch day and the wall-clock time it was marked,
+and the encoding reuses the same quoting and BOM. Import merges instead of replacing: a
+medication is matched by exact name, a missing one is created with its original creation time,
+and a day that is already marked is left alone, so the same file can be imported twice.
 
 Medication validation is a form guard: a non-blank name and how-often label, with sensible
 length caps; dose and notes are optional. The daily mark is a record, not a medical judgement.

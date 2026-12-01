@@ -71,6 +71,8 @@ fun SettingsScreen(
     onImport: (Uri) -> Unit,
     onDeleteAll: () -> Unit,
     medicationCount: Int,
+    onExportMedications: (Uri) -> Unit,
+    onImportMedications: (Uri) -> Unit,
     onDeleteAllMedications: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +87,7 @@ fun SettingsScreen(
 
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var confirmingDeleteMedications by rememberSaveable { mutableStateOf(false) }
+    var confirmingImportMedications by rememberSaveable { mutableStateOf(false) }
     var confirmingImport by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(CSV_MIME_TYPE),
@@ -92,6 +95,12 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) onImport(uri) }
+    val medicationExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(CSV_MIME_TYPE),
+    ) { uri -> if (uri != null) onExportMedications(uri) }
+    val medicationImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onImportMedications(uri) }
 
     if (confirmingImport) {
         AlertDialog(
@@ -129,6 +138,29 @@ fun SettingsScreen(
             onConfirm = {
                 confirmingDelete = false
                 onDeleteAll()
+            },
+        )
+    }
+
+    if (confirmingImportMedications) {
+        AlertDialog(
+            onDismissRequest = { confirmingImportMedications = false },
+            title = { Text(stringResource(R.string.settings_import_medications_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_import_medications_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingImportMedications = false
+                        medicationImportLauncher.launch(CSV_MIME_TYPES)
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_import_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingImportMedications = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -340,6 +372,73 @@ fun SettingsScreen(
                 onClickLabel = stringResource(R.string.settings_delete_all),
                 headlineColor = if (hasReadings) Crimson else MaterialTheme.colorScheme.onSurface,
                 testTag = TestTags.SETTINGS_CLEAR,
+            )
+        }
+        item(key = "medications_header") {
+            SectionHeader(
+                text = stringResource(R.string.settings_medications),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        item(key = "export_medications") {
+            val hasMedications = medicationCount > 0
+            AppRow(
+                headline = stringResource(R.string.settings_export_medications),
+                supporting = if (hasMedications) {
+                    stringResource(R.string.settings_export_medications_hint)
+                } else {
+                    stringResource(R.string.settings_export_medications_empty)
+                },
+                leading = {
+                    IconTile(
+                        icon = Icons.Filled.FileDownload,
+                        accent = TileAccent.Teal,
+                    )
+                },
+                trailing = if (hasMedications) {
+                    {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClick = if (hasMedications) {
+                    {
+                        medicationExportLauncher.launch(
+                            "health-center-medications-${LocalDate.now()}.csv",
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClickLabel = stringResource(R.string.settings_export_medications),
+                testTag = TestTags.SETTINGS_EXPORT_MEDICATIONS,
+            )
+        }
+        item(key = "import_medications") {
+            AppRow(
+                headline = stringResource(R.string.settings_import_medications),
+                supporting = stringResource(R.string.settings_import_medications_hint),
+                leading = {
+                    IconTile(
+                        icon = Icons.Filled.FileUpload,
+                        accent = TileAccent.Teal,
+                    )
+                },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                onClick = { confirmingImportMedications = true },
+                onClickLabel = stringResource(R.string.settings_import_medications),
+                testTag = TestTags.SETTINGS_IMPORT_MEDICATIONS,
             )
         }
         item(key = "delete_all_medications") {

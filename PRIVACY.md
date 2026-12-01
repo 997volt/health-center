@@ -14,13 +14,14 @@ network permission.
 
 ## What leaves the device
 
-Nothing, unless you choose **Settings → Export readings**. Export opens Android's file picker;
-the CSV is written to the location you pick, and from then on it is your file, outside the app.
-The export contains readings only; medication records and daily marks are not part of it. There
-is no automatic upload, sync, or crash report.
+Nothing, unless you choose **Settings → Export readings** or **Export medications**. Each opens
+Android's file picker; the CSV is written to the location you pick, and from then on it is your
+file, outside the app. The medication export contains the medication list and every daily mark,
+including the time it was marked. There is no automatic upload, sync, or crash report.
 
-**Import readings** reads a file you explicitly pick and adds its rows to this device. The app
-does not copy the file anywhere.
+**Import readings** and **Import medications** read a file you explicitly pick and add its rows
+to this device. A medication import matches existing medications by name and never removes or
+overwrites anything. The app does not copy the file anywhere.
 
 ## Permissions
 

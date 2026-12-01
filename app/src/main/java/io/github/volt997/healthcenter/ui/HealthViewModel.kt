@@ -10,6 +10,7 @@ import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationCsv
 import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.domain.WeightUnit
 import java.io.ByteArrayOutputStream
@@ -321,6 +322,45 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 val csv = ReadingCsv.encode(readings)
                 withContext(Dispatchers.IO) { writeText(uri, csv) }
                 onExported()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailed(error)
+            }
+        }
+    }
+
+    /** Writes the medication list and its daily marks as a CSV through the system picker. */
+    fun exportMedicationsCsv(
+        uri: Uri,
+        onExported: () -> Unit,
+        onFailed: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val snapshot = app.medications.exportSnapshot()
+                val csv = withContext(Dispatchers.Default) { MedicationCsv.encode(snapshot) }
+                withContext(Dispatchers.IO) { writeText(uri, csv) }
+                onExported()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailed(error)
+            }
+        }
+    }
+
+    /** Reads a medication CSV and merges it into this device, counting what was skipped. */
+    fun importMedicationsCsv(
+        uri: Uri,
+        onImported: (MedicationCsv.ImportCounts) -> Unit,
+        onFailed: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) { readText(uri) }
+                val decoded = withContext(Dispatchers.Default) { MedicationCsv.decode(text) }
+                onImported(app.medications.import(decoded))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
