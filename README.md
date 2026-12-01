@@ -152,7 +152,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 89 tests plus one instrumentation smoke test; the migration test
+The unit suite currently has 113 tests plus one instrumentation smoke test; the migration test
 runs in the unit suite with a real v1 database file. `./gradlew testDebugUnitTest` reports the
 exact count.
 

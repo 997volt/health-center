@@ -3,6 +3,7 @@ package io.github.volt997.healthcenter.ui
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -175,6 +176,21 @@ class MedicationsScreenTest {
         )
 
         compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
+    }
+
+    @Test
+    fun aPendingWriteDisablesTheDailyChip() {
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                medications = listOf(
+                    MedicationUiItem(medication = medication, takenDays = emptySet()),
+                ),
+            ),
+            pending = setOf(medication.id),
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_TAKEN_PREFIX + medication.id).assertIsNotEnabled()
     }
 
     @Test

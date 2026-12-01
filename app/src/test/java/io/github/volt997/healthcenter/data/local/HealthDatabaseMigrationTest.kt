@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.data.local
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import java.io.File
 import androidx.room.Room
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
@@ -33,6 +34,26 @@ class HealthDatabaseMigrationTest {
     @After
     fun cleanUp() {
         context.deleteDatabase(databaseName)
+    }
+
+    /**
+     * The hand-built v1 fixture only proves what it claims while its identity hash matches the
+     * committed v1 schema. Without this, editing 1.json or the fixture would leave the migration
+     * test passing against a database shape no released build ever wrote.
+     */
+    @Test
+    fun theFixtureMatchesTheCommittedVersion1Schema() {
+        val schema = sequenceOf(
+            File("schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json"),
+            File("app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json"),
+        ).first { it.exists() }
+
+        val hash = Regex("\"identityHash\":\\s*\"([0-9a-f]+)\"")
+            .find(schema.readText())
+            ?.groupValues
+            ?.get(1)
+
+        assertThat(hash).isEqualTo(FIXTURE_IDENTITY_HASH)
     }
 
     @Test
@@ -100,7 +121,7 @@ class HealthDatabaseMigrationTest {
             )
             database.execSQL(
                 "INSERT OR REPLACE INTO room_master_table (id, identity_hash) " +
-                    "VALUES (42, '1a5a9ab85601ee2a2dc5de33374da032')",
+                    "VALUES (42, '$FIXTURE_IDENTITY_HASH')",
             )
             database.execSQL(
                 "CREATE TABLE IF NOT EXISTS android_metadata (locale TEXT)",
@@ -117,5 +138,10 @@ class HealthDatabaseMigrationTest {
         } finally {
             database.close()
         }
+    }
+
+    private companion object {
+        /** Copied from the committed v1 schema; [theFixtureMatchesTheCommittedVersion1Schema]. */
+        const val FIXTURE_IDENTITY_HASH = "1a5a9ab85601ee2a2dc5de33374da032"
     }
 }

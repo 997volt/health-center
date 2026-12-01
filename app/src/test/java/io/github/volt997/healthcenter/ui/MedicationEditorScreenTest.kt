@@ -2,7 +2,9 @@ package io.github.volt997.healthcenter.ui
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,6 +53,8 @@ class MedicationEditorScreenTest {
 
     private fun editor(
         initial: Medication? = null,
+        isSaving: Boolean = false,
+        saveError: String? = null,
         onBack: () -> Unit = {},
         onSave: (Medication) -> Unit = {},
         onDelete: (Medication) -> Unit = {},
@@ -59,8 +63,8 @@ class MedicationEditorScreenTest {
             HealthCenterTheme {
                 MedicationEditorScreen(
                     initial = initial,
-                    isSaving = false,
-                    saveError = null,
+                    isSaving = isSaving,
+                    saveError = saveError,
                     onBack = onBack,
                     onSave = onSave,
                     onDelete = onDelete,
@@ -96,6 +100,39 @@ class MedicationEditorScreenTest {
         compose.onNodeWithText(context.getString(R.string.medication_error_frequency_required))
             .assertIsDisplayed()
         assertThat(saved).isNull()
+    }
+
+    @Test
+    fun closingADirtyFormAsksBeforeDiscarding() {
+        var backed = false
+        editor(onBack = { backed = true })
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput("Metformin")
+        compose.onNodeWithContentDescription(context.getString(R.string.nav_back)).performClick()
+
+        compose.onNodeWithText(context.getString(R.string.editor_discard_title))
+            .assertIsDisplayed()
+        assertThat(backed).isFalse()
+
+        compose.onNodeWithText(context.getString(R.string.editor_discard_confirm)).performClick()
+
+        assertThat(backed).isTrue()
+    }
+
+    @Test
+    fun aSaveInFlightDisablesTheForm() {
+        editor(initial = initialMedication, isSaving = true)
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).assertIsNotEnabled()
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsNotEnabled()
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_DELETE).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aSaveFailureIsReportedInTheSaveBar() {
+        editor(saveError = "Could not save the medication")
+
+        compose.onNodeWithText("Could not save the medication").assertIsDisplayed()
     }
 
     @Test
