@@ -49,8 +49,8 @@ Five tabs:
 2. **History** — all readings, filterable by metric, grouped by day.
 3. **Trends** — one metric at a time, with a date range and line chart.
 4. **Meds** — medication list, today's taken chips, and a 30-day mark strip per medication.
-5. **Settings** — language, units, export/import, data ownership, delete-all readings and
-   medications.
+5. **Settings** — language, units, export/import for readings and medications, data ownership,
+   delete-all readings and medications.
 
 The log/edit form opens as a full screen with its own top bar and a pinned primary Save
 button, borrowing the flow shape of the workout measurement editor.

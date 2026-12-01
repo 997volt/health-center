@@ -1,6 +1,7 @@
 # Health Center — code review and remediation log
 
-**Review date:** 2026-11-30
+**Review date:** 2026-11-30 (first pass, 0.1.0/0.2.0), 2026-12-01 (second pass, unreleased
+0.3.0 Medications work — see the second-pass section at the end of this file).
 **Scope:** every Kotlin source and test file, all resources, the manifest, Gradle configuration,
 the design/release documentation, and the shipped `dist/` artifacts.
 
@@ -416,3 +417,107 @@ is the working order for the fix pass.
 - [x] R52 domain shape
 - [x] R53 card affordance
 - [x] R54 device test
+
+
+---
+
+# Second pass — 2026-12-01 (0.3.0 medications)
+
+**Scope:** every commit after the `v0.2.0` tag: the Medications tab, Room v2 and its migration,
+the medication CSV, the 0.3.0 version bump, the Play submission package, the hosted privacy
+site, documentation and CI.
+
+**How this pass was performed**
+
+- Read the full `v0.2.0..HEAD` diff plus the surrounding files it touches.
+- Ran the gate fresh: `./gradlew testDebugUnitTest --rerun-tasks lintDebug` → **89 tests at the
+  start of the pass, 0 failures; lint clean** (`warningsAsErrors`). After the fixes: **113 tests,
+  0 failures; lint clean**.
+- Inspected the generated Room code (`toggleIntake` really is wrapped in
+  `performInTransactionSuspending`) and compared `MIGRATION_1_2` with the committed `2.json`
+  column by column, index by index, foreign key included.
+- Built `assembleRelease`: `versionCode=3`, `versionName=0.3.0`, ~1.42 MB, and the only
+  permission in the APK is the AndroidX self permission.
+- This pass **did** have an emulator (API 36, KVM): installed the debug build, browsed Meds and
+  Settings, confirmed the five-tab bar, the note line and the filled/hollow strip dots, and
+  recaptured `docs/screenshots/meds.png`.
+
+## Second-pass fix status
+
+| Id | Sev | Finding | Status |
+|---|---|---|---|
+| R55 | High | Medication records had no export/backup path while Android backup is disabled | fixed |
+| R56 | Medium | Medication notes were stored and edited but never shown outside the editor | fixed |
+| R57 | Medium | Delete-all covered readings only, leaving every medication record behind | fixed |
+| R58 | Medium | The 30-day strip encoded state by colour alone and exposed no data to a screen reader | fixed |
+| R59 | Low | The taken day was captured at composition, so a tap after midnight marked yesterday | fixed |
+| R60 | Low | A fifth tab left Polish labels untested at large font scales | fixed |
+| R61 | Low | `ORDER BY name COLLATE NOCASE` sorts Polish diacritics after Z | fixed |
+| R62 | Low | The new "Unreleased" changelog section was appended below 0.1.0 | fixed |
+| R63 | Low | Duplicate editor-operation type, duplicate discard strings, duplicated save/delete code | fixed |
+| R64 | Low | Play package and landing page still described only the 0.2.0 app | fixed |
+| R65 | Low | Test gaps: pending chip, discard prompt, saving lockout, save error, double-tap guard | fixed |
+| R66 | Low | Smaller items: unverified v1 fixture hash, ignored insert result, unused `takenAt`, clipped docs screenshot | fixed |
+
+## Second-pass details
+
+**R55 — medication data could not leave the device.** Readings had CSV export because platform
+backup is disabled; medications did not. A phone change or uninstall lost the list and every
+daily mark with no workaround, and the app gave no hint. Fixed with `MedicationCsv` (a `kind`
+column distinguishes `medication` from `intake` rows; each mark keeps its wall-clock time), an
+export/import section in Settings, merge-by-name import and a skipped-row count. `takenAt` now
+has a consumer (R66). Tests cover the round trip, quoting, skipped rows, merge-by-name and the
+empty-database restore.
+
+**R56 — notes were write-only.** `MedicationsScreen` rendered name and `dose · frequency` only.
+Show up to two italic lines under the subtitle; a card-level test pins it.
+
+**R57 — no bulk delete for the new store.** Add `DELETE FROM medications` (cascading the marks),
+a second Settings confirmation with its own count, and a "Delete all medications" row. The two
+stores stay independent.
+
+**R58 — the strip used colour alone.** Taken was a filled dot and untaken a different shade, with
+one static content description. Marked days are now filled and other days outlined, and the
+description reports "Marked on N of the last 30 days" through a plural.
+
+**R59 — wrong day around midnight.** The screen passed the day it composed with. `toggleMedicationTaken`
+now takes only the id and reads `LocalDate.now(clock)` at write time; the clock is injectable and
+pinned in a test.
+
+**R60 — fifth tab at large fonts.** Labels are constrained to one line with ellipsis, so the
+fixed-height bar cannot reflow at 200% font scale; a test renders all five labels at fontScale 2.
+
+**R61 — Polish collation.** Ordering moved out of SQL into `orderMedications` using a `Collator`
+for the effective app locale, with the row id as tie-break. The old behaviour put "Łosoś" after
+"Mleko" and "Żelazo" after "Zyrtec".
+
+**R62 — changelog order.** Move "Unreleased" back to the top, matching how the 0.2.0 release
+renamed it in place.
+
+**R63 — duplication.** One `EditorOperationState` type with one instance per editor; one
+`runEditorOperation` helper for the four save/delete paths; `editor_discard_title`/`_confirm`
+reused instead of copied.
+
+**R64 — Play/landing copy.** Listing text and release notes now cover medications; data-safety,
+health declaration and content rating mention medication records and their deletion; every
+upload step points at the 0.3.0 AAB; the screenshots are called out as still being 0.2.0. The
+landing page headline no longer says "four everyday measurements" while listing five things.
+
+**R65 — coverage.** Added tests for the pending-chip disable, the dirty-form discard, the
+saving lockout, the save-error line, the double-tap guard and the day-at-write-time behaviour.
+
+**R66 — smaller items.**
+
+- The migration fixture's identity hash is now checked against the committed `1.json`.
+- `MedicationRepository.save` fails when an insert is rejected instead of reporting success.
+- `docs/screenshots/meds.png` is recaptured at 1080×2400 (the size the other docs images use);
+  the old 1080×1920 capture clipped the privacy footer and predated the note line, the hollow-dot
+  strip and the fifth tab.
+
+## Second-pass follow-ups
+
+- The Play screenshots in `play/listing/en-US/graphics/screenshots/` are still 0.2.0 (four tabs,
+  no Meds). They must be recaptured from a 0.3.0 build before submission; the package README says
+  so.
+- The 0.3.0 AAB has not been built into `dist/`; only the source is ready. The release procedure
+  in [RELEASING.md](RELEASING.md) still applies.
