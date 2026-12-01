@@ -107,8 +107,8 @@ button, borrowing the flow shape of the workout measurement editor.
 - A date eyebrow and a short summary: “N of M taken today”. All active medications are listed
   alphabetically; the app does not decide which ones are “due” because the how-often field is free
   text, not a schedule.
-- Each card: a medication icon tile, name, optional dose and how-often label, edit action, and a
-  single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
+- Each card: a medication icon tile, name, optional dose and how-often label, an optional note
+  line, edit action, and a single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
   calendar day per medication; tapping a taken chip removes the mark for that day.
 - Under the chip, **Last 30 days** is a compact strip of filled dots for marked days. Days before
   the medication was created are faint rather than empty, so a new medication does not look like

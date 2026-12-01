@@ -137,6 +137,23 @@ class MedicationsScreenTest {
     }
 
     @Test
+    fun notesAreShownOnTheCard() {
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                medications = listOf(
+                    MedicationUiItem(
+                        medication = medication.copy(notes = "Take with breakfast"),
+                        takenDays = emptySet(),
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
+    }
+
+    @Test
     fun editActionPassesTheMedication() {
         var edited: Medication? = null
         content(
