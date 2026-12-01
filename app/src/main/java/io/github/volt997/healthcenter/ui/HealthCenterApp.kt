@@ -84,6 +84,8 @@ fun HealthCenterApp(
     val medicationSaveFailed = stringResource(R.string.message_medication_save_failed)
     val medicationDeleteFailed = stringResource(R.string.message_medication_delete_failed)
     val medicationToggleFailedMessage = stringResource(R.string.message_medication_toggle_failed)
+    val medicationsDeleted = stringResource(R.string.message_all_medications_deleted)
+    val medicationsClearFailed = stringResource(R.string.message_clear_medications_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
@@ -377,6 +379,17 @@ fun HealthCenterApp(
                             },
                             onFailed = {
                                 showMessage(clearFailed)
+                            },
+                        )
+                    },
+                    medicationCount = medicationsState.medications.size,
+                    onDeleteAllMedications = {
+                        viewModel.clearAllMedications(
+                            onCleared = {
+                                showMessage(medicationsDeleted)
+                            },
+                            onFailed = {
+                                showMessage(medicationsClearFailed)
                             },
                         )
                     },

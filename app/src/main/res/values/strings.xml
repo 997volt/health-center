@@ -221,6 +221,17 @@
         <item quantity="other">This permanently removes all %1$d readings from this device. It cannot be undone.</item>
     </plurals>
     <string name="settings_delete_confirm">Delete all</string>
+    <string name="settings_delete_medications">Delete all medications</string>
+    <string name="settings_delete_medications_hint">Permanently remove every medication and its daily marks.</string>
+    <string name="settings_delete_medications_empty">No medications to delete.</string>
+    <string name="settings_delete_medications_dialog_title">Delete all medications?</string>
+    <plurals name="settings_delete_medications_dialog_body">
+        <item quantity="one">This permanently removes %1$d medication and its daily marks. It cannot be undone.</item>
+        <item quantity="other">This permanently removes all %1$d medications and their daily marks. It cannot be undone.</item>
+    </plurals>
+    <string name="settings_delete_medications_confirm">Delete all</string>
+    <string name="message_all_medications_deleted">All medications deleted</string>
+    <string name="message_clear_medications_failed">Could not delete the medications</string>
     <string name="message_all_readings_deleted">All readings deleted</string>
     <string name="message_clear_failed">Could not delete the readings</string>
     <string name="message_exported">Readings exported</string>

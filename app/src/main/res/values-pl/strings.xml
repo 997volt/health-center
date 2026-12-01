@@ -225,6 +225,19 @@
         <item quantity="other">Trwale usunie to %1$d pomiaru z tego urządzenia. Tej operacji nie można cofnąć.</item>
     </plurals>
     <string name="settings_delete_confirm">Usuń wszystko</string>
+    <string name="settings_delete_medications">Usuń wszystkie leki</string>
+    <string name="settings_delete_medications_hint">Trwale usuń wszystkie leki i ich dzienną historię przyjęć.</string>
+    <string name="settings_delete_medications_empty">Nie ma leków do usunięcia.</string>
+    <string name="settings_delete_medications_dialog_title">Usunąć wszystkie leki?</string>
+    <plurals name="settings_delete_medications_dialog_body">
+        <item quantity="one">Trwale usunie to %1$d lek i jego dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
+        <item quantity="few">Trwale usunie to %1$d leki i ich dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
+        <item quantity="many">Trwale usunie to wszystkie %1$d leków i ich dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
+        <item quantity="other">Trwale usunie to %1$d leku i jego dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
+    </plurals>
+    <string name="settings_delete_medications_confirm">Usuń wszystko</string>
+    <string name="message_all_medications_deleted">Usunięto wszystkie leki</string>
+    <string name="message_clear_medications_failed">Nie udało się usunąć leków</string>
     <string name="message_all_readings_deleted">Usunięto wszystkie pomiary</string>
     <string name="message_clear_failed">Nie udało się usunąć pomiarów</string>
     <string name="message_exported">Wyeksportowano pomiary</string>

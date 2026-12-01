@@ -45,6 +45,7 @@ object TestTags {
     const val TRENDS_LIST = "trends-list"
     const val SETTINGS_LIST = "settings-list"
     const val SETTINGS_CLEAR = "settings-clear"
+    const val SETTINGS_CLEAR_MEDICATIONS = "settings-clear-medications"
     const val SETTINGS_EXPORT = "settings-export"
     const val SETTINGS_IMPORT = "settings-import"
     const val SETTINGS_LANGUAGE_PREFIX = "settings-language-"

@@ -100,6 +100,24 @@ class MedicationRepositoryTest {
     }
 
     @Test
+    fun clearingRemovesEveryMedicationAndItsMarks() = runTest {
+        val dao = database.medicationDao()
+        val first = dao.insertMedication(
+            MedicationEntity(name = "Metformin", frequency = "Twice daily", createdAt = 1_000L),
+        )
+        val second = dao.insertMedication(
+            MedicationEntity(name = "Vitamin D", frequency = "Once daily", createdAt = 2_000L),
+        )
+        repository.toggleTaken(first, epochDay = 20_000L)
+        repository.toggleTaken(second, epochDay = 20_001L)
+
+        repository.clear()
+
+        assertThat(repository.medications.first()).isEmpty()
+        assertThat(repository.takenDays.first()).isEmpty()
+    }
+
+    @Test
     fun deletingAMedicationCascadesItsIntakeMarks() = runTest {
         val id = database.medicationDao().insertMedication(
             MedicationEntity(

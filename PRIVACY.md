@@ -30,6 +30,12 @@ AndroidX defines for its own dynamically registered receiver. It is not a system
 grants no access to data. `tools/verify-release-permissions.sh` fails CI if any other permission,
 especially `android.permission.INTERNET`, appears in a built APK.
 
+## Deleting your data
+
+Readings can be deleted one at a time or all at once from Settings. Medications can be deleted
+one at a time from the medication editor, or all at once (with their daily marks) from Settings.
+Each action asks for confirmation. Uninstalling the app removes the database.
+
 ## Backup and transfer
 
 `android:allowBackup="false"` and the rules in `res/xml/data_extraction_rules.xml` and

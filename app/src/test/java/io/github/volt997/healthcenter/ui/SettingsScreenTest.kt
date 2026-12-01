@@ -34,6 +34,8 @@ class SettingsScreenTest {
         state: HealthUiState = HealthUiState(isLoading = false),
         onLanguage: (AppLanguage) -> Unit = {},
         onDeleteAll: () -> Unit = {},
+        medicationCount: Int = 0,
+        onDeleteAllMedications: () -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -45,6 +47,8 @@ class SettingsScreenTest {
                     onExport = {},
                     onImport = {},
                     onDeleteAll = onDeleteAll,
+                    medicationCount = medicationCount,
+                    onDeleteAllMedications = onDeleteAllMedications,
                 )
             }
         }
@@ -103,6 +107,38 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_delete_confirm)).performClick()
 
         assertThat(deleted).isTrue()
+    }
+
+    @Test
+    fun deletingAllMedicationsRequiresConfirmation() {
+        var deleted = false
+        screening(
+            medicationCount = 2,
+            onDeleteAllMedications = { deleted = true },
+        )
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_CLEAR_MEDICATIONS))
+        compose.onNodeWithTag(TestTags.SETTINGS_CLEAR_MEDICATIONS).performClick()
+        compose.onNodeWithText(
+            context.getString(R.string.settings_delete_medications_dialog_title),
+        ).assertIsDisplayed()
+        compose.onNodeWithText(
+            context.getString(R.string.settings_delete_medications_confirm),
+        ).performClick()
+
+        assertThat(deleted).isTrue()
+    }
+
+    @Test
+    fun deletingAllMedicationsIsDisabledWhenTheListIsEmpty() {
+        screening(medicationCount = 0)
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_CLEAR_MEDICATIONS))
+        compose.onNodeWithText(
+            context.getString(R.string.settings_delete_medications_empty),
+        ).assertIsDisplayed()
     }
 
     @Test

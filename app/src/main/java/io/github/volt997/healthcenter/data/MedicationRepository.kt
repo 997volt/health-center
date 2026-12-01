@@ -24,7 +24,8 @@ class MedicationRepository(private val dao: MedicationDao) {
 
     suspend fun save(medication: Medication) {
         if (medication.id == 0L) {
-            dao.insertMedication(medication.toEntity())
+            val inserted = dao.insertMedication(medication.toEntity())
+            check(inserted != -1L) { "Could not insert ${medication.name}" }
         } else {
             val updated = dao.updateMedication(medication.toEntity())
             check(updated == 1) { "Medication ${medication.id} no longer exists" }
@@ -32,6 +33,9 @@ class MedicationRepository(private val dao: MedicationDao) {
     }
 
     suspend fun delete(id: Long) = dao.deleteMedication(id)
+
+    /** Removes every medication and, by cascade, every daily mark. */
+    suspend fun clear() = dao.deleteAllMedications()
 
     /** Marks today taken, or removes the mark; returns the new state. */
     suspend fun toggleTaken(

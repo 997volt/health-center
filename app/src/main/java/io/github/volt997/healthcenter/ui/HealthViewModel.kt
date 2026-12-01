@@ -232,6 +232,23 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Removes every medication and its daily marks; readings are untouched. */
+    fun clearAllMedications(
+        onCleared: () -> Unit,
+        onFailed: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                app.medications.clear()
+                onCleared()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailed(error)
+            }
+        }
+    }
+
     fun setGlucoseUnit(unit: GlucoseUnit) {
         app.preferences.setGlucoseUnit(unit)
     }

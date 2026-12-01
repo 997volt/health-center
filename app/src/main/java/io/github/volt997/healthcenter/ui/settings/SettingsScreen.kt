@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -69,6 +70,8 @@ fun SettingsScreen(
     onExport: (Uri) -> Unit,
     onImport: (Uri) -> Unit,
     onDeleteAll: () -> Unit,
+    medicationCount: Int,
+    onDeleteAllMedications: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -81,6 +84,7 @@ fun SettingsScreen(
     }
 
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmingDeleteMedications by rememberSaveable { mutableStateOf(false) }
     var confirmingImport by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(CSV_MIME_TYPE),
@@ -114,11 +118,34 @@ fun SettingsScreen(
 
     if (confirmingDelete) {
         DeleteAllDialog(
-            count = state.readings.size,
+            title = stringResource(R.string.settings_delete_dialog_title),
+            body = pluralStringResource(
+                R.plurals.settings_delete_dialog_body,
+                state.readings.size,
+                state.readings.size,
+            ),
+            confirmLabel = stringResource(R.string.settings_delete_confirm),
             onDismiss = { confirmingDelete = false },
             onConfirm = {
                 confirmingDelete = false
                 onDeleteAll()
+            },
+        )
+    }
+
+    if (confirmingDeleteMedications) {
+        DeleteAllDialog(
+            title = stringResource(R.string.settings_delete_medications_dialog_title),
+            body = pluralStringResource(
+                R.plurals.settings_delete_medications_dialog_body,
+                medicationCount,
+                medicationCount,
+            ),
+            confirmLabel = stringResource(R.string.settings_delete_medications_confirm),
+            onDismiss = { confirmingDeleteMedications = false },
+            onConfirm = {
+                confirmingDeleteMedications = false
+                onDeleteAllMedications()
             },
         )
     }
@@ -315,6 +342,42 @@ fun SettingsScreen(
                 testTag = TestTags.SETTINGS_CLEAR,
             )
         }
+        item(key = "delete_all_medications") {
+            val hasMedications = medicationCount > 0
+            AppRow(
+                headline = stringResource(R.string.settings_delete_medications),
+                supporting = if (hasMedications) {
+                    stringResource(R.string.settings_delete_medications_hint)
+                } else {
+                    stringResource(R.string.settings_delete_medications_empty)
+                },
+                leading = {
+                    IconTile(
+                        icon = Icons.Filled.Medication,
+                        accent = TileAccent.Coral,
+                    )
+                },
+                trailing = if (hasMedications) {
+                    {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Crimson,
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClick = if (hasMedications) {
+                    { confirmingDeleteMedications = true }
+                } else {
+                    null
+                },
+                onClickLabel = stringResource(R.string.settings_delete_medications),
+                headlineColor = if (hasMedications) Crimson else MaterialTheme.colorScheme.onSurface,
+                testTag = TestTags.SETTINGS_CLEAR_MEDICATIONS,
+            )
+        }
 
         item(key = "about_header") {
             SectionHeader(text = stringResource(R.string.settings_about))
@@ -389,26 +452,20 @@ private fun AppLanguage.testTag(): String = TestTags.SETTINGS_LANGUAGE_PREFIX + 
 
 @Composable
 private fun DeleteAllDialog(
-    count: Int,
+    title: String,
+    body: String,
+    confirmLabel: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_delete_dialog_title)) },
-        text = {
-            Text(
-                pluralStringResource(
-                    R.plurals.settings_delete_dialog_body,
-                    count,
-                    count,
-                ),
-            )
-        },
+        title = { Text(title) },
+        text = { Text(body) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
-                    text = stringResource(R.string.settings_delete_confirm),
+                    text = confirmLabel,
                     color = MaterialTheme.colorScheme.error,
                 )
             }

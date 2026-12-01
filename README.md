@@ -69,7 +69,8 @@ before discarding it, and an existing reading can be deleted from the top bar.
 - **Export and import** readings as CSV through Android's file picker. The export uses canonical
   units and quoted notes, so it can move between devices; an import adds the file's valid rows
   and reports how many malformed rows were skipped.
-- **Delete all** with a confirmation dialog and a count of what will be removed.
+- **Delete all** readings, or all medications and their daily marks, each with its own
+  confirmation dialog and a count of what will be removed.
 - **Medications** (new, unreleased): keep a list with an optional dose, a free-text “how often”
   label, and notes. Mark a medication taken once per local day; every card shows the last 30 days
   of marks, and the top of the tab summarises how many were taken today. Editing and deleting
@@ -162,7 +163,7 @@ MainActivity
        ├─ HistoryScreen     filter + day-grouped record
        ├─ TrendsScreen      metric/range + Canvas chart
        ├─ MedicationsScreen medication list, daily taken mark, 30-day strip
-       ├─ SettingsScreen    units, language, export/import, delete-all
+       ├─ SettingsScreen    units, language, export/import, delete-all readings and medications
        ├─ ReadingEditorScreen
        │    ├─ EditorFields  metric selector + numeric fields
        │    └─ EditorChrome  date/time card + save bar

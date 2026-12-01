@@ -25,6 +25,10 @@ interface MedicationDao {
     @Query("DELETE FROM medications WHERE id = :id")
     suspend fun deleteMedication(id: Long)
 
+    /** Removes every medication; the intake rows go with them through the foreign key. */
+    @Query("DELETE FROM medications")
+    suspend fun deleteAllMedications()
+
     @Query(
         "SELECT * FROM medication_intakes " +
             "WHERE medicationId = :medicationId AND epochDay = :epochDay LIMIT 1",

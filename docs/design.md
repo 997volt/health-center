@@ -49,7 +49,8 @@ Five tabs:
 2. **History** — all readings, filterable by metric, grouped by day.
 3. **Trends** — one metric at a time, with a date range and line chart.
 4. **Meds** — medication list, today's taken chips, and a 30-day mark strip per medication.
-5. **Settings** — language, units, export/import, data ownership, delete all.
+5. **Settings** — language, units, export/import, data ownership, delete-all readings and
+   medications.
 
 The log/edit form opens as a full screen with its own top bar and a pinned primary Save
 button, borrowing the flow shape of the workout measurement editor.
@@ -128,7 +129,8 @@ button, borrowing the flow shape of the workout measurement editor.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
 - Data section: number of readings, **Export readings** (CSV via the system file picker),
   **Import readings** (CSV, with a confirmation that duplicates are not detected), and
-  **Delete all readings** with confirmation.
+  **Delete all readings** and **Delete all medications** each with their own confirmation and
+  count; neither dialog touches the other store.
 - About: version, local-only privacy statement and the medical disclaimer.
 
 ## Data and units
