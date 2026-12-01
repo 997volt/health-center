@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/997volt/health-center/actions/workflows/ci.yml/badge.svg)](https://github.com/997volt/health-center/actions/workflows/ci.yml)
 
-A private, local-only Android journal for **blood pressure, blood sugar, weight, and body fat**.
+A private, local-only Android journal for **blood pressure, blood sugar, weight, body fat, and the medications you take**.
 
 Health Center is designed as a sibling of [997volt/workout](https://github.com/997volt/workout):
 the same near-black Compose surfaces, soft raised cards, colour-coded icon tiles, tracked-out
@@ -10,7 +10,9 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements and the direction they form over time.
 
 > **Status:** 0.2.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
-> for Android 8.0+. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes.
+> for Android 8.0+. The **0.3.0 development build** adds the Medications tab; it is not yet
+> released or built for Play. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes and the
+> unreleased medication work.
 >
 > **Google Play:** the 0.2.0 AAB, listing copy, graphics and submission checklist are in
 > [play/README.md](play/README.md); the four-step minimum path is
@@ -32,13 +34,18 @@ about four everyday measurements and the direction they form over time.
   </tr>
 </table>
 
-*Screenshots use a seeded demo timeline. The app itself ships with no sample data.*
+*The four 0.2.0 screenshots use a seeded demo timeline; the Medications tab is shown below
+from the unreleased build. The app itself ships with no sample data.*
 
 The log form starts with the metric choice, keeps the active unit visible, and pins the save
 action above the keyboard. Fixing a reading uses the same screen; closing a changed form asks
 before discarding it, and an existing reading can be deleted from the top bar.
 
 <p align="center"><img src="docs/screenshots/log.png" alt="Log reading form" width="300"></p>
+
+<p align="center"><img src="docs/screenshots/meds.png" alt="Medications tab with daily taken chip and 30-day strip" width="300"></p>
+
+*Medications (unreleased): a daily taken chip, the last 30 days of marks, and the medication list.*
 
 ## What works
 
@@ -63,6 +70,10 @@ before discarding it, and an existing reading can be deleted from the top bar.
   units and quoted notes, so it can move between devices; an import adds the file's valid rows
   and reports how many malformed rows were skipped.
 - **Delete all** with a confirmation dialog and a count of what will be removed.
+- **Medications** (new, unreleased): keep a list with an optional dose, a free-text “how often”
+  label, and notes. Mark a medication taken once per local day; every card shows the last 30 days
+  of marks, and the top of the tab summarises how many were taken today. Editing and deleting
+  are confirmed, and deleting a medication also removes its daily history.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
 classifications and no target bands. It is a record, not a diagnosis.
@@ -77,10 +88,13 @@ classifications and no target bands. It is a record, not a diagnosis.
   especially `INTERNET`, appears in an APK.
 - Android backup and device-to-device transfer are excluded in
   `data_extraction_rules.xml` and `backup_rules.xml`.
-- Readings live in app-private, unencrypted Room storage; unit and language choices live in
-  app-private preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
+- Readings, medication names/doses/frequencies/notes, and daily taken marks live in
+  app-private, unencrypted Room storage; unit and language choices live in app-private
+  preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
 - Export/import is user-initiated: a file leaves the app only where the user points the system
   picker, and the app never uploads it.
+- The CSV export covers readings only; medication records and daily marks stay in the app and
+  are not included in the current backup format.
 - Deleting one reading or all of them is irreversible and confirmed by a dialog.
 
 `ManifestPrivacyTest` checks the source manifest and, when the build output exists, the merged
@@ -126,35 +140,39 @@ machine can supply a normal JDK/SDK instead.
 | Layer | Coverage |
 |---|---|
 | Domain | Unit conversions, editable-precision round trips, every validation rule, note limits, decimal parsing, per-metric invariants, future timestamps |
-| Persistence | Room insert/update/delete/clear, newest-first ordering, update-missing failure, unreadable-row handling (Robolectric) |
+| Persistence | Room insert/update/delete/clear, newest-first ordering, update-missing failure, unreadable-row handling, medication save/toggle/unique-day/cascade delete, v1 → v2 migration with a real v1 database file (Robolectric) |
 | CSV | Round-trip with commas/quotes/newlines, BOM, bad rows, bad headers, future rows, unknown meal contexts |
-| Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
+| Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, medication list/taken toggle/editor/delete, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
 | Localisation | Every translatable resource has Polish copy, placeholders match, Polish genitive dates |
 | Locale | `MainActivity` applies the persisted language before content; `FLAG_SECURE` is set |
 | Manifest | Source and merged no-permission facts, backup/transfer wiring |
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 73 tests plus one instrumentation smoke test; `./gradlew
-testDebugUnitTest` reports the exact count.
+The unit suite currently has 89 tests plus one instrumentation smoke test; the migration test
+runs in the unit suite with a real v1 database file. `./gradlew testDebugUnitTest` reports the
+exact count.
 
 ## Architecture
 
 ```
 MainActivity
-  └─ HealthCenterApp        one activity, four tab roots, modal editor route
+  └─ HealthCenterApp        one activity, five tab roots, modal editor routes
        ├─ TodayScreen       snapshot + recent
        ├─ HistoryScreen     filter + day-grouped record
        ├─ TrendsScreen      metric/range + Canvas chart
+       ├─ MedicationsScreen medication list, daily taken mark, 30-day strip
        ├─ SettingsScreen    units, language, export/import, delete-all
-       └─ ReadingEditorScreen
-            ├─ EditorFields  metric selector + numeric fields
-            └─ EditorChrome  date/time card + save bar
+       ├─ ReadingEditorScreen
+       │    ├─ EditorFields  metric selector + numeric fields
+       │    └─ EditorChrome  date/time card + save bar
+       └─ MedicationEditorScreen  name, dose, how-often, notes; delete confirmation
 HealthViewModel
-  ├─ ReadingRepository  Flow<List<HealthReading>>
-  ├─ ReadingCsv         canonical-units CSV encode/decode
-  ├─ HealthDatabase     Room, version 1, schema committed under app/schemas
-  └─ HealthPreferences  unit and language choices
+  ├─ ReadingRepository    Flow<List<HealthReading>>
+  ├─ MedicationRepository Flow<List<Medication>> + taken-day map
+  ├─ ReadingCsv           canonical-units CSV encode/decode (readings only)
+  ├─ HealthDatabase       Room, version 2, v1 → v2 migration, schemas committed
+  └─ HealthPreferences    unit and language choices
 ```
 
 - **Kotlin + Jetpack Compose + Material 3**, fixed dark theme, no dynamic colour.
@@ -180,6 +198,7 @@ SDK 37 · minSdk 26.
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Google Play submission package](play/README.md)
 - [Room v1 schema](app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json)
+  and [v2 schema](app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/2.json)
 - [Release process](docs/RELEASING.md)
 - [Changelog](CHANGELOG.md)
 - [License](LICENSE) (MIT)

@@ -2,6 +2,10 @@
 
 **In a hurry?** The four-step version is in [QUICKSTART.md](QUICKSTART.md).
 
+> **Version note:** this package covers the published **0.2.0** build. The Medications tab is on
+> `main` for **0.3.0**; build a fresh 0.3.0 AAB and update the listing/screenshots before using
+> this guide to submit.
+
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet
 published on Google Play** — that requires the owner's Play developer account and Play Console,
 which are outside this repository. This folder is the hand-off checklist.

@@ -1,16 +1,21 @@
 # Health Center — product and UI direction
 
-Health Center is a calm, local-only health journal for four metrics. It is designed to feel
-like a sibling of `997volt/workout`, not a generic Material fitness template.
+Health Center is a calm, local-only health journal for four body metrics and the medications
+you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
+fitness template.
 
-> **Status:** implemented. See the [README](../README.md) for build, test and privacy details.
+> **Status:** 0.2.0 released. The Medications tab is in the unreleased 0.3.0 development build;
+> see the [README](../README.md) for build, test and privacy details.
 
 ## Product intent
 
-- **One job:** record blood pressure, blood glucose, weight, and body fat quickly.
-- **One question answered:** what are my latest readings, and how have they changed?
+- **One job:** record blood pressure, blood glucose, weight, body fat, and the medications you
+  take quickly.
+- **One question answered:** what are my latest readings, how have they changed, and did I take
+  my medications today?
 - **No interpretation:** readings are recorded and displayed without a diagnosis or a
-  good/bad judgement. The app never invents a target range.
+  good/bad judgement. The app never invents a target range, and an unmarked medication day is
+  not labelled as a failure because the free-text frequency is not a schedule.
 - **Private by construction:** no account, no network permission, no automatic backup.
 
 ## Visual language
@@ -38,12 +43,13 @@ Indigo remains the app colour for primary actions and selection.
 
 ## Navigation
 
-Four tabs:
+Five tabs:
 
 1. **Today** — latest snapshot, log action, recent readings.
 2. **History** — all readings, filterable by metric, grouped by day.
 3. **Trends** — one metric at a time, with a date range and line chart.
-4. **Settings** — language, units, export/import, data ownership, delete all.
+4. **Meds** — medication list, today's taken chips, and a 30-day mark strip per medication.
+5. **Settings** — language, units, export/import, data ownership, delete all.
 
 The log/edit form opens as a full screen with its own top bar and a pinned primary Save
 button, borrowing the flow shape of the workout measurement editor.
@@ -95,6 +101,25 @@ button, borrowing the flow shape of the workout measurement editor.
 - Blood pressure plots systolic and diastolic as two series.
 - A day with no reading is simply absent from the x-axis; no zero is invented.
 
+### Meds
+
+- Top bar: `MEDS`, with a plus action that opens the medication editor.
+- A date eyebrow and a short summary: “N of M taken today”. All active medications are listed
+  alphabetically; the app does not decide which ones are “due” because the how-often field is free
+  text, not a schedule.
+- Each card: a medication icon tile, name, optional dose and how-often label, edit action, and a
+  single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
+  calendar day per medication; tapping a taken chip removes the mark for that day.
+- Under the chip, **Last 30 days** is a compact strip of filled dots for marked days. Days before
+  the medication was created are faint rather than empty, so a new medication does not look like
+  thirty failures. Today has a subtle ring.
+- Empty state: “No medications yet” with **Add medication**.
+- The full-screen editor asks for name (required), dose (optional), how often (required,
+  free text with examples), and notes (optional). Saving validates and trims; closing a dirty
+  form asks before discarding. Deleting is confirmed and also deletes the medication's daily
+  marks.
+- There are no reminders, notifications, or per-dose scheduling in this release.
+
 ### Settings
 
 - Language: follows the system by default, with System / English / Polski choices that
@@ -115,6 +140,9 @@ Canonical storage:
 - Weight: kg.
 - Body fat: percent.
 - Timestamp: epoch milliseconds, displayed in the device timezone.
+- Medication: name, optional dose, free-text frequency, optional notes, creation time.
+- Medication intake: one row per medication and local calendar day (`LocalDate.toEpochDay()`),
+  with the wall-clock time it was marked.
 
 Display conversions happen at the edge. Changing units never rewrites stored values. The
 editor seeds its fields from the stored value (up to four decimals in a converted unit), not
@@ -126,9 +154,13 @@ change the record.
 Readings can be exported as a header-based CSV with canonical units, quoted notes and a UTF-8
 BOM for spreadsheets. Import adds each valid row through the same validation as the form and
 counts malformed rows instead of aborting the whole file. The file never leaves the device
-except through the system picker the user chooses; no network permission exists.
+except through the system picker the user chooses; no network permission exists. The CSV covers
+readings only; medication records and daily marks are not included in the current export format.
 
-Validation is a form guard, not medical classification:
+Medication validation is a form guard: a non-blank name and how-often label, with sensible
+length caps; dose and notes are optional. The daily mark is a record, not a medical judgement.
+
+Validation for readings is a form guard, not medical classification:
 
 - Blood pressure: systolic 60–250, diastolic 40–150, systolic greater than diastolic,
   pulse 30–220.
@@ -144,11 +176,14 @@ Validation is a form guard, not medical classification:
 - 48 dp minimum touch targets, including filter chips whose visual height is 32 dp; metric
   values wrap to two lines and the save bar grows instead of clipping at large font scales.
 - Colour is reinforced by icons, labels, and values.
-- `FLAG_SECURE` keeps readings out of the recents thumbnail and screen recordings.
+- `FLAG_SECURE` keeps readings and medication records out of the recents thumbnail and screen
+  recordings.
+- The medication chip carries a selected state and a check glyph; the 30-day strip has a text
+  description, and the card's edit action names the medication.
 
 ## Non-goals for the first release
 
 - Accounts, sync, or cloud storage.
 - Medical interpretation, risk scores, or reference ranges.
-- Reminders and notifications.
+- Reminders, notifications, per-dose timing, and automatic due-day scheduling.
 - Health Connect or wearable import.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Health Center — Privacy policy</title>
-  <meta name="description" content="Privacy policy for Health Center, a local-only journal for blood pressure, blood sugar, weight and body fat.">
+  <meta name="description" content="Privacy policy for Health Center, a local-only journal for blood pressure, blood sugar, weight, body fat and medications.">
   <style>
     :root { color-scheme: dark; --ink: #0A0A0F; --raised: #14141B; --line: #2A2A36; --text: #F4F4F7; --muted: #9A9AA8; --indigo: #6C5CE7; }
     * { box-sizing: border-box; }
@@ -38,28 +38,30 @@
     </div>
     <div>
       <div class="brand">Health Center</div>
-      <div style="color:var(--muted);font-size:13px">Privacy policy · effective 30 November 2026</div>
+      <div style="color:var(--muted);font-size:13px">Privacy policy · last updated 1 December 2026</div>
     </div>
   </header>
 
   <h1>Privacy policy</h1>
-  <p class="lede">Health Center is a local-only journal for blood pressure, blood sugar, weight and body fat. It has no account, no server, no analytics, and no network permission.</p>
+  <p class="lede">Health Center is a local-only journal for blood pressure, blood sugar, weight, body fat and the medications you take. It has no account, no server, no analytics, and no network permission.</p>
 
   <div class="card">
-    <strong>Short version.</strong> Your readings stay in the app's private storage on your phone.
+    <strong>Short version.</strong> Your readings and medication records stay in the app's private storage on your phone.
     The app cannot transmit them because it has no network permission. Nothing is sold, shared
-    with advertisers, or uploaded. You can export a CSV whenever you choose, and you can delete
-    the journal in the app.
+    with advertisers, or uploaded. You can export a readings CSV whenever you choose, and you
+    can delete the journal in the app.
   </div>
 
   <h2>What the app stores</h2>
   <ul>
     <li>Readings you enter: metric, value, date and time, optional meal context, and an optional note.</li>
+    <li>Your medication list: name, optional dose, how-often label, optional notes and creation time.</li>
+    <li>One daily taken mark per medication, stored as a local calendar day plus the time you marked it.</li>
     <li>Your glucose and weight unit choices, and your language choice.</li>
   </ul>
-  <p>Readings are stored in a Room (SQLite) database inside the app's private sandbox. Unit and
-  language choices are stored in app-private preferences. There is no account, no cloud copy,
-  and no server.</p>
+  <p>Readings and medication records are stored in a Room (SQLite) database inside the app's
+  private sandbox. Unit and language choices are stored in app-private preferences. There is no
+  account, no cloud copy, and no server.</p>
 
   <h2>Collection, sharing and network access</h2>
   <ul>
@@ -77,16 +79,16 @@
   <h2>Export and import</h2>
   <p>Settings → <strong>Export readings</strong> opens Android's Storage Access Framework. The app
   writes a CSV to the location you choose. From that moment the file is yours and outside the
-  app's control; the app does not upload it. <strong>Import readings</strong> reads a file you
-  explicitly choose and adds its valid rows to this device; the app does not copy the file
-  anywhere else.</p>
+  app's control; the app does not upload it. The CSV contains readings only; medication records
+  and daily marks are not included. <strong>Import readings</strong> reads a file you explicitly
+  choose and adds its valid rows to this device; the app does not copy the file anywhere else.</p>
 
   <h2>Security</h2>
-  <p>Readings live in app-private storage and are protected by Android's app sandbox. The database
-  is not additionally encrypted; the app keeps it out of backup and exposes no network path.
-  Screenshots and screen recordings are blocked with <code>FLAG_SECURE</code>, so readings do not
-  appear in the recent-apps thumbnail. If you need a portable copy, export a CSV and store it
-  securely.</p>
+  <p>Readings and medication records live in app-private storage and are protected by Android's app
+  sandbox. The database is not additionally encrypted; the app keeps it out of backup and
+  exposes no network path. Screenshots and screen recordings are blocked with
+  <code>FLAG_SECURE</code>, so health data does not appear in the recent-apps thumbnail. If you
+  need a portable copy, export a readings CSV and store it securely.</p>
 
   <h2>Retention and deletion</h2>
   <p>Data remains on the device until you delete it. You can delete one reading from its editor,
@@ -100,8 +102,9 @@
 
   <h2>Medical note</h2>
   <p>Health Center is not a medical device. It does not diagnose, treat, cure, prevent or monitor
-  a disease, gives no emergency guidance, and has no target ranges or "normal/high" labels. Talk
-  to a qualified clinician about what readings mean for you.</p>
+  a disease, gives no emergency guidance, and has no target ranges or "normal/high" labels.
+  Medication tracking is a log, not a prescription, reminder or interaction checker. Talk to a
+  qualified clinician about what readings or medications mean for you.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, the new version will be published at this URL with an updated

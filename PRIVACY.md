@@ -1,18 +1,23 @@
 # Privacy policy
 
-Health Center is a local-only journal for blood pressure, blood sugar, weight and body fat.
-It has no account, no server, no analytics, and it does not ask for the network permission.
+Health Center is a local-only journal for blood pressure, blood sugar, weight, body fat and the
+medications you take. It has no account, no server, no analytics, and it does not ask for the
+network permission.
 
 ## What the app stores
 
 - Readings, in a Room (SQLite) database inside the app's private storage.
+- Your medication list: name, optional dose, how-often label, optional notes and creation time.
+- Daily medication marks: one row per medication and local calendar day, with the wall-clock
+  time you marked it.
 - The glucose/weight unit choices and the language choice, in app-private preferences.
 
 ## What leaves the device
 
 Nothing, unless you choose **Settings → Export readings**. Export opens Android's file picker;
 the CSV is written to the location you pick, and from then on it is your file, outside the app.
-There is no automatic upload, sync, or crash report.
+The export contains readings only; medication records and daily marks are not part of it. There
+is no automatic upload, sync, or crash report.
 
 **Import readings** reads a file you explicitly pick and adds its rows to this device. The app
 does not copy the file anywhere.
@@ -34,9 +39,10 @@ otherwise lose the journal.
 
 ## Security
 
-Readings live in app-private storage. The database is not additionally encrypted; the app relies
-on Android's app sandbox and keeps the data out of backup. Screenshots and screen recordings are
-blocked with `FLAG_SECURE`, so readings do not appear in the recents thumbnail.
+Readings and medication records live in app-private storage. The database is not additionally
+encrypted; the app relies on Android's app sandbox and keeps the data out of backup. Screenshots
+and screen recordings are blocked with `FLAG_SECURE`, so health data does not appear in the
+recents thumbnail.
 
 ## Children
 
@@ -44,8 +50,9 @@ The app is a personal record, not a medical device, and is not directed at child
 
 ## Medical note
 
-Health Center does not diagnose, treat, or give emergency guidance. Talk to a qualified clinician
-about what readings mean for you.
+Health Center does not diagnose, treat, or give emergency guidance. Medication tracking is a
+log, not a prescription, reminder or interaction checker. Talk to a qualified clinician about
+what readings or medications mean for you.
 
 ## Contact
 

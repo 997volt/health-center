@@ -2,7 +2,8 @@
 
 The app is ready. This is the minimum path; ignore the long guide until you need it.
 
-**Status:** not live yet. The signed AAB, listing, graphics and privacy policy are done.
+**Status:** not live yet. The signed 0.2.0 AAB, listing, graphics and privacy policy are done.
+The Medications tab is on `main` for 0.3.0; build a fresh 0.3.0 AAB before submitting.
 
 ## 1. Account and app (one-time setup)
 
