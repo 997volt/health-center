@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A **Meds** tab: keep a list of medications with an optional dose, a free-text "how often"
+  label and notes; mark each medication taken once per local day; see the last 30 days of marks
+  in a compact strip beside every medication.
+- Room database v2 with a non-destructive v1 → v2 migration. Existing readings survive; the
+  migration test covers the upgrade.
+
 ## 0.2.0 — 2026-11-30
 
 - Full Polish translation, selected automatically when the device language is Polish.
@@ -35,11 +43,3 @@ The first public build of Health Center.
 - Device-level units for glucose (`mg/dL` / `mmol/L`) and weight (`kg` / `lb`).
 - Delete-all with a count and confirmation.
 - Local-only Room storage, no permissions, no network, and no Android backup or transfer.
-
-## Unreleased
-
-- A **Meds** tab: keep a list of medications with an optional dose, a free-text "how often"
-  label and notes; mark each medication taken once per local day; see the last 30 days of marks
-  in a compact strip beside every medication.
-- Room database v2 with a non-destructive v1 → v2 migration. Existing readings survive; the
-  migration test covers the upgrade.
