@@ -1,7 +1,7 @@
-First Play release.
+Medications arrive in 0.3.0.
 
-- Log blood pressure, blood sugar, weight and body fat.
-- 7/30/90-day trends, pulse range and meal context.
-- Metric-filtered timeline, notes and full English/Polish UI.
-- CSV export/import and unit choices.
+- Keep a medication list with an optional dose, a "how often" label and notes.
+- Mark each medication taken once a day and see the last 30 days at a glance.
+- Export and import medications as CSV, and delete all medications in Settings.
+- Readings can still be exported and imported exactly as before.
 - Local-only: no account, no network permission, no backup.

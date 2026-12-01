@@ -18,10 +18,10 @@ Complete the questionnaire in Play Console. These are the intended answers.
 | Digital purchases or in-app purchases | No |
 | Contains advertising | No |
 | Unrestricted web access | No — the app has no web view and no network permission |
-| Miscellaneous: medical content | The app displays the user's own numeric readings and neutral trends. It gives no diagnosis, treatment or medical advice, and has no target ranges or "normal/high" labels. |
+| Miscellaneous: medical content | The app displays the user's own numeric readings, neutral trends and a medication list with a daily taken log. It gives no diagnosis, treatment or medical advice, has no target ranges or "normal/high" labels, and does not recommend doses. |
 
 Expected result: **Everyone / PEGI 3 / ESRB E**. The app's content is a private health journal,
 not graphic medical content, not a game and not a social product.
 
-The export feature writes a file where the user points Android's file picker; it is not in-app
-user-to-user sharing and does not change the content-rating answers.
+The export feature writes readings and medication CSVs where the user points Android's file
+picker; it is not in-app user-to-user sharing and does not change the content-rating answers.

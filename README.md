@@ -14,10 +14,11 @@ about four everyday measurements and the direction they form over time.
 > released or built for Play. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes and the
 > unreleased medication work.
 >
-> **Google Play:** the 0.2.0 AAB, listing copy, graphics and submission checklist are in
-> [play/README.md](play/README.md); the four-step minimum path is
-> [play/QUICKSTART.md](play/QUICKSTART.md). The app is not published on Play yet; that step needs
-> the developer's Play Console account.
+> **Google Play:** the listing copy, health/data-safety answers and submission checklist in
+> [play/README.md](play/README.md) now cover 0.3.0; the four-step minimum path is
+> [play/QUICKSTART.md](play/QUICKSTART.md). The checked-in `dist/` artifacts and Play screenshots
+> are still 0.2.0 and must be rebuilt/recaptured before a 0.3.0 submission. The app is not
+> published on Play yet; that step needs the developer's Play Console account.
 
 <table>
   <tr>
@@ -35,7 +36,7 @@ about four everyday measurements and the direction they form over time.
 </table>
 
 *The four 0.2.0 screenshots use a seeded demo timeline; the Medications tab is shown below
-from the unreleased build. The app itself ships with no sample data.*
+from the unreleased build, also seeded. The app itself ships with no sample data.*
 
 The log form starts with the metric choice, keeps the active unit visible, and pins the save
 action above the keyboard. Fixing a reading uses the same screen; closing a changed form asks

@@ -2,8 +2,8 @@
 
 The app is ready. This is the minimum path; ignore the long guide until you need it.
 
-**Status:** not live yet. The signed 0.2.0 AAB, listing, graphics and privacy policy are done.
-The Medications tab is on `main` for 0.3.0; build a fresh 0.3.0 AAB before submitting.
+**Status:** not live yet. The 0.3.0 source, listing copy, declarations and privacy policy are
+done. Build the 0.3.0 AAB and recapture the screenshots (Meds is now a tab) before submitting.
 
 ## 1. Account and app (one-time setup)
 
@@ -13,9 +13,9 @@ The Medications tab is on `main` for 0.3.0; build a fresh 0.3.0 AAB before submi
   free.
 - Enrol in **Play App Signing** and keep the existing release keystore as your upload key.
   Back it up; you need it for every future update.
-- Upload the signed **0.2.0 AAB** to internal testing, then create the closed-testing track.
-  - Local: `dist/health-center-0.2.0.aab`
-  - Download: [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab)
+- Upload the signed **0.3.0 AAB** to internal testing, then create the closed-testing track.
+  - Build: `./gradlew bundleRelease`, then `dist/health-center-0.3.0.aab`
+  - The last released AAB is [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab); it has no Medications tab.
 
 If you want me to do the upload: create the app, then a service account with **Release to testing
 tracks** permission and put its JSON somewhere local (for example

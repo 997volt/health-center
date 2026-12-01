@@ -1,6 +1,6 @@
-Health Center is a private, local-only journal for four everyday measurements: blood pressure, blood sugar, weight and body fat.
+Health Center is a private, local-only journal for blood pressure, blood sugar, weight, body fat and the medications you take.
 
-No account. No cloud. No analytics. The app has no network permission at all - your readings stay in app-private storage on your phone.
+No account. No cloud. No analytics. The app has no network permission at all - your readings and medications stay in app-private storage on your phone.
 
 WHAT YOU CAN DO
 - Log blood pressure (systolic, diastolic, optional pulse), blood sugar (with meal context), weight or body fat.
@@ -8,10 +8,12 @@ WHAT YOU CAN DO
 - See your latest values and recent readings on Today.
 - Browse a day-grouped history and filter it by metric.
 - Follow 7-, 30- or 90-day trends on a clean line chart. Blood pressure shows systolic and diastolic plus a pulse range; blood sugar shows its range and a separate average across meal contexts.
+- Keep a medication list with an optional dose, a free-text "how often" label and notes.
+- Mark a medication taken once per local day and see the last 30 days of marks at a glance.
 - Switch between mg/dL and mmol/L, and kg and lb, without changing the stored values.
 - Use the app in English or Polish; the Polish copy and dates are fully translated.
-- Export or import a CSV through Android's file picker, so you can keep a copy or move devices.
-- Delete a single reading or the whole journal; both ask for confirmation.
+- Export or import readings, and export or import your medications and their daily marks, through Android's file picker. A medication file merges by name, so importing it twice is safe.
+- Delete a single reading or all readings; delete one medication, or all medications and their daily marks. Every deletion asks for confirmation.
 
 PRIVACY BY DESIGN
 - No account, no cloud sync, no analytics and no advertising.
@@ -19,9 +21,9 @@ PRIVACY BY DESIGN
 - Android backup and device-to-device transfer are excluded.
 - Screenshots and the recents thumbnail are blocked with FLAG_SECURE.
 - Export is user-initiated: a file leaves the app only where you point the system picker.
-- The journal is stored in app-private storage; export a CSV if you need a portable copy.
+- The journal is stored in app-private storage; export the CSVs if you need a portable copy.
 
 A RECORD, NOT A DIAGNOSIS
-Health Center does not diagnose, treat, or give emergency guidance. It has no target ranges or "normal/high" labels. Talk to a qualified clinician about what your readings mean.
+Health Center does not diagnose, treat, or give emergency guidance. It has no target ranges or "normal/high" labels, and medication tracking is a log, not a prescription, reminder or interaction checker. Talk to a qualified clinician about what your readings or medications mean for you.
 
 Health Center is open source under the MIT License.

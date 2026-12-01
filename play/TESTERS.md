@@ -12,7 +12,7 @@ Closed-test setup:
 
 The testers must be **real Google accounts** who install Health Center from Google Play, keep it
 installed and stay opted in for the full 14 days. The app is free, local-only and has no account,
-so testers can use sample readings; they never need to enter real health data.
+so testers can use sample readings and medications; they never need to enter real health data.
 
 **Recruit 15–20 people, not exactly 12.** Some will drop out, change accounts or uninstall. Start
 everyone at the same time if possible.
@@ -24,7 +24,7 @@ everyone at the same time if possible.
    addresses the testers use on the Play Store.
 3. Add the testers' countries to the track's country availability. If in doubt, make the closed
    test available in all countries where the app is allowed.
-4. Upload the signed **0.2.0 AAB**, add release notes and roll out the closed release.
+4. Upload the signed **0.3.0 AAB**, add release notes and roll out the closed release.
 5. Copy the **opt-in link** from the closed track's Testers tab. It looks like:
    `https://play.google.com/apps/testing/io.github.volt997.healthcenter`
    Use the exact link Play Console gives you; the pattern alone may not be enough.

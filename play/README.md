@@ -2,18 +2,19 @@
 
 **In a hurry?** The four-step version is in [QUICKSTART.md](QUICKSTART.md).
 
-> **Version note:** this package covers the published **0.2.0** build. The Medications tab is on
-> `main` for **0.3.0**; build a fresh 0.3.0 AAB and update the listing/screenshots before using
-> this guide to submit.
+> **Version note:** this package now describes **0.3.0**, which adds the Medications tab and
+> medication CSV export/import. The checked-in `dist/` artifacts are still 0.2.0: run the
+> release build to produce `health-center-0.3.0.aab` and recapture the screenshots (now seven,
+> including Meds) before submitting.
 
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet
 published on Google Play** — that requires the owner's Play developer account and Play Console,
 which are outside this repository. This folder is the hand-off checklist.
 
 - **App:** Health Center (`io.github.volt997.healthcenter`)
-- **Version:** 0.2.0, `versionCode` 2
-- **Artifact:** [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab)
-  (the same file as the local, gitignored `dist/health-center-0.2.0.aab`)
+- **Version:** 0.3.0, `versionCode` 3 (build it from this source; the last released artifact
+  is [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab))
+- **Artifact:** `dist/health-center-0.3.0.aab` after `./gradlew bundleRelease`
 - **Listing language:** English (the app also ships Polish)
 - **Category:** Health & Fitness, free, no ads, no in-app purchases
 - **Privacy policy:** <https://997volt.github.io/health-center/privacy.html>
@@ -28,18 +29,18 @@ which are outside this repository. This folder is the hand-off checklist.
 | `listing/en-US/title.txt` | Play title (29 characters) |
 | `listing/en-US/short-description.txt` | Short description (80 characters) |
 | `listing/en-US/full-description.txt` | Full description |
-| `listing/en-US/release-notes.txt` | Release notes for the first upload |
+| `listing/en-US/release-notes.txt` | Release notes for the 0.3.0 upload |
 | `listing/en-US/graphics/icon-512.png` | 512×512 app icon, 32-bit PNG |
 | `listing/en-US/graphics/feature-graphic-1024x500.png` | Feature graphic, 1024×500 |
-| `listing/en-US/graphics/screenshots/` | Six 1080×1920 phone screenshots (9:16) |
+| `listing/en-US/graphics/screenshots/` | Six 1080×1920 phone screenshots (9:16) of 0.2.0; recapture them with the Meds tab before the 0.3.0 upload |
 | `data-safety.md` | Copy-paste answers for the Data safety form |
 | `content-rating.md` | Answers for the IARC content-rating questionnaire |
 | `health-declaration.md` | Health apps declaration notes |
 | `TESTERS.md` | Tester recruitment messages, opt-in instructions and a 14-day checklist |
 | `privacy-policy-url.txt` | Hosted policy URL |
 
-The screenshots use a seeded demo timeline (no real personal data) and the app itself ships
-with no sample data. They were captured at 1080×1920 from the debug build, whose only difference
+The current screenshots use a seeded demo timeline (no real personal data) and the app itself
+ships with no sample data; they predate the Medications tab and must be regenerated for 0.3.0. They were captured at 1080×1920 from the debug build, whose only difference
 from release is that `FLAG_SECURE` can be opted out for documentation; the release build always
 blocks screenshots.
 
@@ -81,14 +82,14 @@ Use the files in this folder:
   outcome is Everyone / PEGI 3 / ESRB E.
 - **Target audience:** 18+; the app is not directed at children and has no social features.
 - **Data safety:** use `data-safety.md`. The app has no account, no network permission and no
-  transmission; readings are stored on-device. Export is user-initiated through Android's file
-  picker, not a server share.
+  transmission; readings and medication records are stored on-device. Export is user-initiated
+  through Android's file picker, not a server share.
 - **Health apps:** use `health-declaration.md`. The app is a personal record, not a medical
   device, and gives no diagnosis or treatment advice.
 - **Government apps:** No. **Financial features:** No. **News app:** No. **COVID-19 apps:** No.
-- **Data deletion:** there is no account to delete. The app has **Delete all readings** in
-  Settings and uninstalling removes the local database. If Play asks for a deletion URL, note
-  that no account or server-side data exists.
+- **Data deletion:** there is no account to delete. The app has **Delete all readings** and
+  **Delete all medications** in Settings and uninstalling removes the local database. If Play
+  asks for a deletion URL, note that no account or server-side data exists.
 - **EU DSA:** choose trader/non-trader according to how you distribute; the app is a free
   personal project.
 - **US export compliance:** the app uses no custom encryption and makes no network connections;
@@ -97,8 +98,8 @@ Use the files in this folder:
 ## 4. Store listing
 
 1. Copy the three text files from `listing/en-US/` into the matching Play Console fields.
-2. Upload `icon-512.png`, `feature-graphic-1024x500.png` and the six screenshots. Keep the
-   screenshot order: Today, Trends, History, Log, Settings units, Settings data.
+2. Upload `icon-512.png`, `feature-graphic-1024x500.png` and the screenshots. Keep the order:
+   Today, Trends, History, Log, Meds, Settings units, Settings data.
 3. Choose **Health & Fitness** as the category. Add tags/keywords only where Play offers them;
    do not repeat prohibited claims ("best", "#1", "free", "download now").
 4. Use the release notes from `listing/en-US/release-notes.txt`.
@@ -109,13 +110,14 @@ avoid medical claims, calls to action, time-sensitive text and personal data.
 ## 5. Upload and test
 
 1. **Testing → Internal testing → Create new release.**
-2. Upload `health-center-0.2.0.aab`.
+2. Upload `health-center-0.3.0.aab`.
 3. Add your own account as an internal tester, install from the opt-in link and verify:
    - launch on a clean install;
    - add, edit and delete a reading;
    - switch units and language;
-   - export a CSV and import it back;
-   - delete all and confirm the count.
+   - add a medication, mark it taken, edit it and delete it;
+   - export and import readings, then export and import medications;
+   - delete all readings and delete all medications, confirming each count.
 4. When internal testing is clean, promote the build to **Closed testing**. For a new personal
    account, keep 12 testers opted in for 14 continuous days. Tester recruitment messages, opt-in
    instructions and a 14-day tracker are in [TESTERS.md](TESTERS.md).
@@ -152,8 +154,8 @@ AAB to the `internal` track. Do not commit any of those secrets.
   target ranges or "normal/high" labels.
 - **Privacy policy.** The URL must load publicly and match the app's behaviour; the hosted policy
   covers local storage, export and the absence of network access.
-- **Screenshots.** They must be recent and match the app; these are 1080×1920 (9:16) captures of
-  0.2.0. Recapture them after a major UI change.
+- **Screenshots.** They must be recent and match the app; the checked-in 1080×1920 (9:16)
+  captures are 0.2.0. Recapture them with the Meds tab before submitting 0.3.0.
 - **Data safety mismatch.** Do not declare data collection for local-only storage; do describe
   export as user-initiated.
 - **Target API.** The app targets API 37 with minSdk 26. Play's current target-API requirement is
