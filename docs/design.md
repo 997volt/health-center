@@ -106,8 +106,9 @@ button, borrowing the flow shape of the workout measurement editor.
 
 - Top bar: `MEDS`, with a plus action that opens the medication editor.
 - A date eyebrow and a short summary: “N of M taken today”. All active medications are listed
-  alphabetically; the app does not decide which ones are “due” because the how-often field is free
-  text, not a schedule.
+  alphabetically in the display language (a Polish “Łosoś” sorts before “Mleko”, which SQLite's
+  ASCII-only `NOCASE` cannot do); the app does not decide which ones are “due” because the
+  how-often field is free text, not a schedule.
 - Each card: a medication icon tile, name, optional dose and how-often label, an optional note
   line, edit action, and a single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
   calendar day per medication; tapping a taken chip removes the mark for that day. The day is

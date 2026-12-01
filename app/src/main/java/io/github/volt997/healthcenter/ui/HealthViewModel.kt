@@ -13,8 +13,10 @@ import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.domain.WeightUnit
 import java.io.ByteArrayOutputStream
+import java.text.Collator
 import java.time.Clock
 import java.time.LocalDate
+import java.util.Locale
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +47,25 @@ data class MedicationsUiState(
     val isLoading: Boolean = true,
     val medications: List<MedicationUiItem> = emptyList(),
 )
+
+/**
+ * Medication order for the list: the display language's collation, then the row id.
+ *
+ * "Żelazo" belongs with Z and "Łosoś" before M in Polish, but SQLite's `NOCASE` folds ASCII
+ * only and would sort both after "Zzz". Keeping this pure also keeps it testable without a
+ * database or a Main dispatcher.
+ */
+internal fun orderMedications(
+    medications: List<Medication>,
+    language: AppLanguage,
+    systemLocale: Locale,
+): List<Medication> {
+    val collator = Collator.getInstance(language.effectiveLocale(systemLocale))
+    val byName = Comparator<Medication> { first, second ->
+        collator.compare(first.name, second.name)
+    }
+    return medications.sortedWith(byName.thenBy { it.id })
+}
 
 /** The operation the editor is waiting on, if any. */
 enum class EditorOperation {
@@ -105,15 +126,20 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val editorOperation: StateFlow<EditorOperationState> = _editorOperation.asStateFlow()
 
     val medicationsUiState: StateFlow<MedicationsUiState> =
-        combine(app.medications.medications, app.medications.takenDays) { medications, takenDays ->
+        combine(
+            app.medications.medications,
+            app.medications.takenDays,
+            app.preferences.language,
+        ) { medications, takenDays, language ->
             MedicationsUiState(
                 isLoading = false,
-                medications = medications.map { medication ->
-                    MedicationUiItem(
-                        medication = medication,
-                        takenDays = takenDays[medication.id].orEmpty(),
-                    )
-                },
+                medications = orderMedications(medications, language, Locale.getDefault())
+                    .map { medication ->
+                        MedicationUiItem(
+                            medication = medication,
+                            takenDays = takenDays[medication.id].orEmpty(),
+                        )
+                    },
             )
         }.stateIn(
             viewModelScope,

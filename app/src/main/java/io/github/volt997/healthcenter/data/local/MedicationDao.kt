@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MedicationDao {
-    @Query("SELECT * FROM medications ORDER BY name COLLATE NOCASE ASC, id ASC")
+    /** Unordered on purpose: SQLite's NOCASE folds ASCII only, so the UI sorts by locale. */
+    @Query("SELECT * FROM medications")
     fun observeAll(): Flow<List<MedicationEntity>>
 
     @Query("SELECT * FROM medication_intakes")
