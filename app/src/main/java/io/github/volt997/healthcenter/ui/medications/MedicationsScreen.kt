@@ -70,7 +70,7 @@ fun MedicationsScreen(
     pendingMedicationIds: Set<Long>,
     onAdd: () -> Unit,
     onEdit: (Medication) -> Unit,
-    onToggleTaken: (Long, Long) -> Unit,
+    onToggleTaken: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -158,9 +158,7 @@ fun MedicationsScreen(
                     zone = zone,
                     isPending = item.medication.id in pendingMedicationIds,
                     onEdit = { onEdit(item.medication) },
-                    onToggleTaken = {
-                        onToggleTaken(item.medication.id, today.toEpochDay())
-                    },
+                    onToggleTaken = { onToggleTaken(item.medication.id) },
                 )
             }
         }

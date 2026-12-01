@@ -13,6 +13,8 @@ import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.domain.WeightUnit
 import java.io.ByteArrayOutputStream
+import java.time.Clock
+import java.time.LocalDate
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -130,6 +132,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val _medicationToggleFailed = MutableStateFlow(false)
     val medicationToggleFailed: StateFlow<Boolean> = _medicationToggleFailed.asStateFlow()
 
+    /** The device clock; tests replace it to pin the day a tap belongs to. */
+    internal var clock: Clock = Clock.systemDefaultZone()
+
     fun save(reading: HealthReading) = runEditorOperation(
         state = _editorOperation,
         operation = EditorOperation.SAVING,
@@ -195,10 +200,13 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /**
      * Marks today taken, or removes the mark. A second tap while the first write is in flight is
      * ignored, so a fast double tap cannot toggle twice.
+     *
+     * The day is read here, at write time, not captured when the list composed: a screen left
+     * open across midnight must not mark yesterday. Tests substitute [clock].
      */
-    fun toggleMedicationTaken(medicationId: Long, epochDay: Long) {
-        if (medicationId in _pendingMedicationIds.value) return
-        _pendingMedicationIds.update { it + medicationId }
+    fun toggleMedicationTaken(medicationId: Long) {
+        if (!claimMedicationToggle(medicationId)) return
+        val epochDay = LocalDate.now(clock).toEpochDay()
         viewModelScope.launch {
             try {
                 app.medications.toggleTaken(medicationId, epochDay)
@@ -207,9 +215,23 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             } catch (_: Exception) {
                 _medicationToggleFailed.value = true
             } finally {
-                _pendingMedicationIds.update { it - medicationId }
+                releaseMedicationToggle(medicationId)
             }
         }
+    }
+
+    /**
+     * Claims the write slot for one medication. Split out so the double-tap guard can be tested
+     * without waiting on a database transaction.
+     */
+    internal fun claimMedicationToggle(medicationId: Long): Boolean {
+        if (medicationId in _pendingMedicationIds.value) return false
+        _pendingMedicationIds.update { it + medicationId }
+        return true
+    }
+
+    internal fun releaseMedicationToggle(medicationId: Long) {
+        _pendingMedicationIds.update { it - medicationId }
     }
 
     fun clearMedicationToggleError() {

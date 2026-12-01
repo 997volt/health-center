@@ -110,7 +110,8 @@ button, borrowing the flow shape of the workout measurement editor.
   text, not a schedule.
 - Each card: a medication icon tile, name, optional dose and how-often label, an optional note
   line, edit action, and a single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
-  calendar day per medication; tapping a taken chip removes the mark for that day.
+  calendar day per medication; tapping a taken chip removes the mark for that day. The day is
+  read at write time, so a list left open across midnight cannot mark yesterday.
 - Under the chip, **Last 30 days** is a compact strip: a marked day is a filled dot, every other
   day is an outline, so the state survives colour blindness. Days before the medication was
   created are fainter still, so a new medication does not look like thirty failures. Today has a

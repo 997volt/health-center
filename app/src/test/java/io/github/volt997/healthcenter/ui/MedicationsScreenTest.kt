@@ -59,7 +59,7 @@ class MedicationsScreenTest {
         pending: Set<Long> = emptySet(),
         onAdd: () -> Unit = {},
         onEdit: (Medication) -> Unit = {},
-        onToggle: (Long, Long) -> Unit = { _, _ -> },
+        onToggle: (Long) -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -93,7 +93,7 @@ class MedicationsScreenTest {
 
     @Test
     fun takenMedicationShowsTheDailyStateAndTogglesOff() {
-        var toggled: Pair<Long, Long>? = null
+        var toggled: Long? = null
         content(
             state = MedicationsUiState(
                 isLoading = false,
@@ -104,7 +104,7 @@ class MedicationsScreenTest {
                     ),
                 ),
             ),
-            onToggle = { id, day -> toggled = id to day },
+            onToggle = { toggled = it },
         )
 
         compose.onNodeWithText(context.getString(R.string.medication_taken_today))
@@ -114,12 +114,12 @@ class MedicationsScreenTest {
         ).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.MEDS_TAKEN_PREFIX + medication.id).performClick()
 
-        assertThat(toggled).isEqualTo(medication.id to todayEpochDay)
+        assertThat(toggled).isEqualTo(medication.id)
     }
 
     @Test
     fun untakenMedicationOffersMarkingItTaken() {
-        var toggled: Pair<Long, Long>? = null
+        var toggled: Long? = null
         content(
             state = MedicationsUiState(
                 isLoading = false,
@@ -127,14 +127,14 @@ class MedicationsScreenTest {
                     MedicationUiItem(medication = medication, takenDays = emptySet()),
                 ),
             ),
-            onToggle = { id, day -> toggled = id to day },
+            onToggle = { toggled = it },
         )
 
         compose.onNodeWithText(context.getString(R.string.medication_mark_taken))
             .assertIsDisplayed()
         compose.onNodeWithTag(TestTags.MEDS_TAKEN_PREFIX + medication.id).performClick()
 
-        assertThat(toggled).isEqualTo(medication.id to todayEpochDay)
+        assertThat(toggled).isEqualTo(medication.id)
     }
 
     @Test
