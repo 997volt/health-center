@@ -157,7 +157,12 @@
         <item quantity="other">Przyjęto dziś: %1$d z %2$d</item>
     </plurals>
     <string name="medications_last_30_days">Ostatnie 30 dni</string>
-    <string name="medications_strip_description">Historia przyjęć z ostatnich 30 dni.</string>
+    <plurals name="medications_strip_description">
+        <item quantity="one">Oznaczono: %1$d z 30 ostatnich dni.</item>
+        <item quantity="few">Oznaczono: %1$d z 30 ostatnich dni.</item>
+        <item quantity="many">Oznaczono: %1$d z 30 ostatnich dni.</item>
+        <item quantity="other">Oznaczono: %1$d z 30 ostatnich dni.</item>
+    </plurals>
     <string name="medication_taken_today">Przyjęty dzisiaj</string>
     <string name="medication_mark_taken">Oznacz jako przyjęty</string>
     <string name="medication_edit">Edytuj: %1$s</string>

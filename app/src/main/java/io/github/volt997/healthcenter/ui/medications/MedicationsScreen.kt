@@ -304,13 +304,21 @@ private fun MedicationStrip(
     today: LocalDate,
     zone: ZoneId,
 ) {
-    val description = stringResource(R.string.medications_strip_description)
     val start = today.minusDays(DAYS_SHOWN - 1L)
+    val days = List(DAYS_SHOWN) { index -> start.plusDays(index.toLong()) }
+    val takenInWindow = days.count { takenDays.contains(it.toEpochDay()) }
+    // The dots encode taken with a fill and everything else with an outline, so the meaning
+    // survives colour blindness; the count keeps the history available to a screen reader.
+    val description = pluralStringResource(
+        R.plurals.medications_strip_description,
+        takenInWindow,
+        takenInWindow,
+    )
     val startedOn = createdAt.atZone(zone).toLocalDate()
     val takenColor = MaterialTheme.colorScheme.primary
     val untakenColor = MaterialTheme.colorScheme.outlineVariant
-    val beforeStartColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
-    val todayRingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    val beforeStartColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+    val todayRingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
 
     Canvas(
         modifier = Modifier
@@ -321,22 +329,25 @@ private fun MedicationStrip(
         val slotWidth = size.width / DAYS_SHOWN
         val radius = min(4.dp.toPx(), slotWidth * 0.28f)
         val centerY = size.height / 2f
-        repeat(DAYS_SHOWN) { index ->
-            val day = start.plusDays(index.toLong())
+        days.forEachIndexed { index, day ->
             val taken = takenDays.contains(day.toEpochDay())
             val beforeStart = day < startedOn
-            val color = when {
-                taken -> takenColor
-                beforeStart -> beforeStartColor
-                else -> untakenColor
+            val center = Offset(slotWidth * (index + 0.5f), centerY)
+            if (taken) {
+                drawCircle(color = takenColor, radius = radius, center = center)
+            } else {
+                drawCircle(
+                    color = if (beforeStart) beforeStartColor else untakenColor,
+                    radius = radius * 0.85f,
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
             }
-            val centerX = slotWidth * (index + 0.5f)
-            drawCircle(color = color, radius = radius, center = Offset(centerX, centerY))
-            if (index == DAYS_SHOWN - 1) {
+            if (index == days.lastIndex) {
                 drawCircle(
                     color = todayRingColor,
-                    radius = radius * 1.8f,
-                    center = Offset(centerX, centerY),
+                    radius = radius * 1.9f,
+                    center = center,
                     style = Stroke(width = 1.dp.toPx()),
                 )
             }

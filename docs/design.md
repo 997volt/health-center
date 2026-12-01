@@ -111,9 +111,10 @@ button, borrowing the flow shape of the workout measurement editor.
 - Each card: a medication icon tile, name, optional dose and how-often label, an optional note
   line, edit action, and a single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
   calendar day per medication; tapping a taken chip removes the mark for that day.
-- Under the chip, **Last 30 days** is a compact strip of filled dots for marked days. Days before
-  the medication was created are faint rather than empty, so a new medication does not look like
-  thirty failures. Today has a subtle ring.
+- Under the chip, **Last 30 days** is a compact strip: a marked day is a filled dot, every other
+  day is an outline, so the state survives colour blindness. Days before the medication was
+  created are fainter still, so a new medication does not look like thirty failures. Today has a
+  subtle ring, and the strip's description reports how many of the 30 days are marked.
 - Empty state: “No medications yet” with **Add medication**.
 - The full-screen editor asks for name (required), dose (optional), how often (required,
   free text with examples), and notes (optional). Saving validates and trims; closing a dirty
@@ -180,8 +181,9 @@ Validation for readings is a form guard, not medical classification:
 - Colour is reinforced by icons, labels, and values.
 - `FLAG_SECURE` keeps readings and medication records out of the recents thumbnail and screen
   recordings.
-- The medication chip carries a selected state and a check glyph; the 30-day strip has a text
-  description, and the card's edit action names the medication.
+- The medication chip carries a selected state and a check glyph; the 30-day strip encodes
+  taken days with a filled dot and reports the marked count in its description, so it never
+  relies on colour alone; the card's edit action names the medication.
 
 ## Non-goals for the first release
 

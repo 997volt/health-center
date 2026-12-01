@@ -155,7 +155,10 @@
         <item quantity="other">%1$d of %2$d taken today</item>
     </plurals>
     <string name="medications_last_30_days">Last 30 days</string>
-    <string name="medications_strip_description">Daily taken history for the last 30 days.</string>
+    <plurals name="medications_strip_description">
+        <item quantity="one">Marked on %1$d of the last 30 days.</item>
+        <item quantity="other">Marked on %1$d of the last 30 days.</item>
+    </plurals>
     <string name="medication_taken_today">Taken today</string>
     <string name="medication_mark_taken">Mark as taken</string>
     <string name="medication_edit">Edit %1$s</string>
