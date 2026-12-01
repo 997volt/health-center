@@ -5,6 +5,7 @@
     <string name="tab_today">Dzisiaj</string>
     <string name="tab_history">Historia</string>
     <string name="tab_trends">Trendy</string>
+    <string name="tab_medications">Leki</string>
     <string name="tab_settings">Ustawienia</string>
 
     <!-- Metrics -->
@@ -143,9 +144,7 @@
     <string name="error_time_in_future">Wybierz czas, który nie jest w przyszłości.</string>
     <string name="error_note_too_long">Notatka może mieć najwyżej 200 znaków.</string>
 
-
     <!-- Medications -->
-    <string name="tab_medications">Leki</string>
     <string name="action_add_medication">Dodaj lek</string>
     <string name="loading_medications">Wczytywanie leków…</string>
     <string name="medications_empty_title">Brak leków</string>
@@ -174,9 +173,7 @@
     <string name="medication_delete_description">Usuń lek</string>
     <string name="medication_delete_title">Usunąć ten lek?</string>
     <string name="medication_delete_body">Spowoduje to usunięcie leku i historii jego przyjmowania.</string>
-    <string name="medication_discard_title">Odrzucić zmiany?</string>
     <string name="medication_discard_body">Zmiany w tym leku zostaną utracone.</string>
-    <string name="medication_discard_confirm">Odrzuć</string>
     <string name="medication_error_name_required">Wpisz nazwę leku.</string>
     <string name="medication_error_name_too_long">Nazwa może mieć najwyżej 80 znaków.</string>
     <string name="medication_error_dosage_too_long">Dawka może mieć najwyżej 60 znaków.</string>

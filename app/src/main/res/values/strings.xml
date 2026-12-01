@@ -10,6 +10,7 @@
     <string name="tab_today">Today</string>
     <string name="tab_history">History</string>
     <string name="tab_trends">Trends</string>
+    <string name="tab_medications">Meds</string>
     <string name="tab_settings">Settings</string>
 
     <!-- Metrics -->
@@ -143,10 +144,7 @@
     <string name="error_time_in_future">Choose a time that is not in the future.</string>
     <string name="error_note_too_long">Keep the note to 200 characters or fewer.</string>
 
-
-
     <!-- Medications -->
-    <string name="tab_medications">Meds</string>
     <string name="action_add_medication">Add medication</string>
     <string name="loading_medications">Loading medications…</string>
     <string name="medications_empty_title">No medications yet</string>
@@ -173,9 +171,7 @@
     <string name="medication_delete_description">Delete medication</string>
     <string name="medication_delete_title">Delete this medication?</string>
     <string name="medication_delete_body">This removes the medication and its daily taken history.</string>
-    <string name="medication_discard_title">Discard changes?</string>
     <string name="medication_discard_body">Your changes to this medication will be lost.</string>
-    <string name="medication_discard_confirm">Discard</string>
     <string name="medication_error_name_required">Enter the medication name.</string>
     <string name="medication_error_name_too_long">Keep the name to 80 characters or fewer.</string>
     <string name="medication_error_dosage_too_long">Keep the dose to 60 characters or fewer.</string>

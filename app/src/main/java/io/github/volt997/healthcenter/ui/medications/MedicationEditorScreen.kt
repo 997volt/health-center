@@ -118,7 +118,7 @@ fun MedicationEditorScreen(
     if (confirmingDiscard) {
         AlertDialog(
             onDismissRequest = { confirmingDiscard = false },
-            title = { Text(stringResource(R.string.medication_discard_title)) },
+            title = { Text(stringResource(R.string.editor_discard_title)) },
             text = { Text(stringResource(R.string.medication_discard_body)) },
             confirmButton = {
                 TextButton(
@@ -128,7 +128,7 @@ fun MedicationEditorScreen(
                     },
                 ) {
                     Text(
-                        text = stringResource(R.string.medication_discard_confirm),
+                        text = stringResource(R.string.editor_discard_confirm),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }

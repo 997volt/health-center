@@ -44,18 +44,6 @@ data class MedicationsUiState(
     val medications: List<MedicationUiItem> = emptyList(),
 )
 
-/**
- * Save/delete progress for the medication editor, kept separately from the reading editor so a
- * completion can never close the wrong form.
- */
-data class MedicationEditorOperationState(
-    val operation: EditorOperation = EditorOperation.NONE,
-    val error: EditorError? = null,
-    val completion: EditorCompletion? = null,
-) {
-    val inProgress: Boolean get() = operation != EditorOperation.NONE
-}
-
 /** The operation the editor is waiting on, if any. */
 enum class EditorOperation {
     NONE,
@@ -78,6 +66,7 @@ enum class EditorCompletion {
  *
  * A configuration change recreates the composition but keeps this state, so a save that finishes
  * after a rotation still closes the restored editor instead of leaving it open with Save enabled.
+ * Each editor owns its own instance, so a completion can never close the wrong form.
  */
 data class EditorOperationState(
     val operation: EditorOperation = EditorOperation.NONE,
@@ -130,8 +119,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             MedicationsUiState(),
         )
 
-    private val _medicationEditorOperation = MutableStateFlow(MedicationEditorOperationState())
-    val medicationEditorOperation: StateFlow<MedicationEditorOperationState> =
+    private val _medicationEditorOperation = MutableStateFlow(EditorOperationState())
+    val medicationEditorOperation: StateFlow<EditorOperationState> =
         _medicationEditorOperation.asStateFlow()
 
     /** Medication ids with a database write in flight; their daily chip is disabled. */
@@ -141,79 +130,66 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val _medicationToggleFailed = MutableStateFlow(false)
     val medicationToggleFailed: StateFlow<Boolean> = _medicationToggleFailed.asStateFlow()
 
-    fun save(reading: HealthReading) {
-        if (_editorOperation.value.inProgress) return
-        _editorOperation.value = EditorOperationState(operation = EditorOperation.SAVING)
-        viewModelScope.launch {
-            try {
-                app.readings.save(reading)
-                _editorOperation.value = EditorOperationState(completion = EditorCompletion.SAVED)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                _editorOperation.value = EditorOperationState(error = EditorError.SAVE)
-            }
-        }
-    }
+    fun save(reading: HealthReading) = runEditorOperation(
+        state = _editorOperation,
+        operation = EditorOperation.SAVING,
+        error = EditorError.SAVE,
+        completion = EditorCompletion.SAVED,
+    ) { app.readings.save(reading) }
 
-    fun delete(reading: HealthReading) {
-        if (_editorOperation.value.inProgress) return
-        _editorOperation.value = EditorOperationState(operation = EditorOperation.DELETING)
-        viewModelScope.launch {
-            try {
-                app.readings.delete(reading.id)
-                _editorOperation.value = EditorOperationState(completion = EditorCompletion.DELETED)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                _editorOperation.value = EditorOperationState(error = EditorError.DELETE)
-            }
-        }
-    }
+    fun delete(reading: HealthReading) = runEditorOperation(
+        state = _editorOperation,
+        operation = EditorOperation.DELETING,
+        error = EditorError.DELETE,
+        completion = EditorCompletion.DELETED,
+    ) { app.readings.delete(reading.id) }
 
     /** Called when the editor closes, so a stale error or completion cannot leak into the next one. */
     fun clearEditorOperation() {
         _editorOperation.value = EditorOperationState()
     }
 
-    fun saveMedication(medication: Medication) {
-        if (_medicationEditorOperation.value.inProgress) return
-        _medicationEditorOperation.value =
-            MedicationEditorOperationState(operation = EditorOperation.SAVING)
-        viewModelScope.launch {
-            try {
-                app.medications.save(medication)
-                _medicationEditorOperation.value =
-                    MedicationEditorOperationState(completion = EditorCompletion.SAVED)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                _medicationEditorOperation.value =
-                    MedicationEditorOperationState(error = EditorError.SAVE)
-            }
-        }
-    }
+    fun saveMedication(medication: Medication) = runEditorOperation(
+        state = _medicationEditorOperation,
+        operation = EditorOperation.SAVING,
+        error = EditorError.SAVE,
+        completion = EditorCompletion.SAVED,
+    ) { app.medications.save(medication) }
 
-    fun deleteMedication(medication: Medication) {
-        if (_medicationEditorOperation.value.inProgress) return
-        _medicationEditorOperation.value =
-            MedicationEditorOperationState(operation = EditorOperation.DELETING)
-        viewModelScope.launch {
-            try {
-                app.medications.delete(medication.id)
-                _medicationEditorOperation.value =
-                    MedicationEditorOperationState(completion = EditorCompletion.DELETED)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                _medicationEditorOperation.value =
-                    MedicationEditorOperationState(error = EditorError.DELETE)
-            }
-        }
-    }
+    fun deleteMedication(medication: Medication) = runEditorOperation(
+        state = _medicationEditorOperation,
+        operation = EditorOperation.DELETING,
+        error = EditorError.DELETE,
+        completion = EditorCompletion.DELETED,
+    ) { app.medications.delete(medication.id) }
 
     fun clearMedicationOperation() {
-        _medicationEditorOperation.value = MedicationEditorOperationState()
+        _medicationEditorOperation.value = EditorOperationState()
+    }
+
+    /**
+     * Runs one editor write and publishes its progress, refusing a second write while one is in
+     * flight. Each editor passes its own state flow, so two forms can never observe each other.
+     */
+    private fun runEditorOperation(
+        state: MutableStateFlow<EditorOperationState>,
+        operation: EditorOperation,
+        error: EditorError,
+        completion: EditorCompletion,
+        block: suspend () -> Unit,
+    ) {
+        if (state.value.inProgress) return
+        state.value = EditorOperationState(operation = operation)
+        viewModelScope.launch {
+            try {
+                block()
+                state.value = EditorOperationState(completion = completion)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.value = EditorOperationState(error = error)
+            }
+        }
     }
 
     /**
