@@ -17,11 +17,15 @@ fun AppFilterChip(
     label: String,
     modifier: Modifier = Modifier,
     testTag: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(text = label, style = MaterialTheme.typography.labelLarge) },
+        leadingIcon = leadingIcon,
+        enabled = enabled,
         // The Material3 chip is 32 dp tall. Keep that visual height but give it the 48 dp touch
         // target the rest of the app's controls and docs/design.md promise.
         modifier = modifier

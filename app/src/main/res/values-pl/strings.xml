@@ -143,6 +143,51 @@
     <string name="error_time_in_future">Wybierz czas, który nie jest w przyszłości.</string>
     <string name="error_note_too_long">Notatka może mieć najwyżej 200 znaków.</string>
 
+
+    <!-- Medications -->
+    <string name="tab_medications">Leki</string>
+    <string name="action_add_medication">Dodaj lek</string>
+    <string name="loading_medications">Wczytywanie leków…</string>
+    <string name="medications_empty_title">Brak leków</string>
+    <string name="medications_empty_hint">Dodaj leki, które przyjmujesz, i oznaczaj każdy dzień, w którym je przyjmujesz.</string>
+    <string name="medications_today_date">Dzisiaj · %1$s</string>
+    <plurals name="medications_summary">
+        <item quantity="one">Przyjęto dziś: %1$d z %2$d</item>
+        <item quantity="few">Przyjęto dziś: %1$d z %2$d</item>
+        <item quantity="many">Przyjęto dziś: %1$d z %2$d</item>
+        <item quantity="other">Przyjęto dziś: %1$d z %2$d</item>
+    </plurals>
+    <string name="medications_last_30_days">Ostatnie 30 dni</string>
+    <string name="medications_strip_description">Historia przyjęć z ostatnich 30 dni.</string>
+    <string name="medication_taken_today">Przyjęty dzisiaj</string>
+    <string name="medication_mark_taken">Oznacz jako przyjęty</string>
+    <string name="medication_edit">Edytuj: %1$s</string>
+    <string name="medication_new_title">Nowy lek</string>
+    <string name="medication_edit_title">Edytuj lek</string>
+    <string name="medication_name">Nazwa</string>
+    <string name="medication_dosage">Dawka (opcjonalnie)</string>
+    <string name="medication_frequency">Jak często</string>
+    <string name="medication_frequency_hint">np. raz dziennie, dwa razy dziennie, co drugi dzień</string>
+    <string name="medication_notes">Notatki (opcjonalnie)</string>
+    <string name="medication_save_new">Zapisz lek</string>
+    <string name="medication_save_edit">Zapisz zmiany</string>
+    <string name="medication_delete_description">Usuń lek</string>
+    <string name="medication_delete_title">Usunąć ten lek?</string>
+    <string name="medication_delete_body">Spowoduje to usunięcie leku i historii jego przyjmowania.</string>
+    <string name="medication_discard_title">Odrzucić zmiany?</string>
+    <string name="medication_discard_body">Zmiany w tym leku zostaną utracone.</string>
+    <string name="medication_discard_confirm">Odrzuć</string>
+    <string name="medication_error_name_required">Wpisz nazwę leku.</string>
+    <string name="medication_error_name_too_long">Nazwa może mieć najwyżej 80 znaków.</string>
+    <string name="medication_error_dosage_too_long">Dawka może mieć najwyżej 60 znaków.</string>
+    <string name="medication_error_frequency_required">Wpisz, jak często przyjmujesz lek.</string>
+    <string name="medication_error_frequency_too_long">Opis częstości może mieć najwyżej 80 znaków.</string>
+    <string name="message_medication_saved">Zapisano lek</string>
+    <string name="message_medication_deleted">Usunięto lek</string>
+    <string name="message_medication_save_failed">Nie udało się zapisać leku</string>
+    <string name="message_medication_delete_failed">Nie udało się usunąć leku</string>
+    <string name="message_medication_toggle_failed">Nie udało się zmienić statusu na dziś</string>
+
     <!-- Settings -->
     <string name="settings_language">Język</string>
     <string name="settings_language_choice">Język aplikacji</string>

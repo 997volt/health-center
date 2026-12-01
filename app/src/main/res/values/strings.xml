@@ -144,6 +144,49 @@
     <string name="error_note_too_long">Keep the note to 200 characters or fewer.</string>
 
 
+
+    <!-- Medications -->
+    <string name="tab_medications">Meds</string>
+    <string name="action_add_medication">Add medication</string>
+    <string name="loading_medications">Loading medications…</string>
+    <string name="medications_empty_title">No medications yet</string>
+    <string name="medications_empty_hint">Add the medications you take and mark each day you take them.</string>
+    <string name="medications_today_date">Today · %1$s</string>
+    <plurals name="medications_summary">
+        <item quantity="one">%1$d of %2$d taken today</item>
+        <item quantity="other">%1$d of %2$d taken today</item>
+    </plurals>
+    <string name="medications_last_30_days">Last 30 days</string>
+    <string name="medications_strip_description">Daily taken history for the last 30 days.</string>
+    <string name="medication_taken_today">Taken today</string>
+    <string name="medication_mark_taken">Mark as taken</string>
+    <string name="medication_edit">Edit %1$s</string>
+    <string name="medication_new_title">New medication</string>
+    <string name="medication_edit_title">Edit medication</string>
+    <string name="medication_name">Name</string>
+    <string name="medication_dosage">Dose (optional)</string>
+    <string name="medication_frequency">How often</string>
+    <string name="medication_frequency_hint">e.g. once daily, twice daily, every other day</string>
+    <string name="medication_notes">Notes (optional)</string>
+    <string name="medication_save_new">Save medication</string>
+    <string name="medication_save_edit">Save changes</string>
+    <string name="medication_delete_description">Delete medication</string>
+    <string name="medication_delete_title">Delete this medication?</string>
+    <string name="medication_delete_body">This removes the medication and its daily taken history.</string>
+    <string name="medication_discard_title">Discard changes?</string>
+    <string name="medication_discard_body">Your changes to this medication will be lost.</string>
+    <string name="medication_discard_confirm">Discard</string>
+    <string name="medication_error_name_required">Enter the medication name.</string>
+    <string name="medication_error_name_too_long">Keep the name to 80 characters or fewer.</string>
+    <string name="medication_error_dosage_too_long">Keep the dose to 60 characters or fewer.</string>
+    <string name="medication_error_frequency_required">Enter how often you take it.</string>
+    <string name="medication_error_frequency_too_long">Keep the frequency to 80 characters or fewer.</string>
+    <string name="message_medication_saved">Medication saved</string>
+    <string name="message_medication_deleted">Medication deleted</string>
+    <string name="message_medication_save_failed">Could not save the medication</string>
+    <string name="message_medication_delete_failed">Could not delete the medication</string>
+    <string name="message_medication_toggle_failed">Could not update today’s status</string>
+
     <!-- Settings -->
     <string name="settings_language">Language</string>
     <string name="settings_language_choice">App language</string>

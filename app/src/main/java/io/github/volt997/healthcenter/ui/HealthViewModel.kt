@@ -9,6 +9,7 @@ import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
+import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.domain.WeightUnit
 import java.io.ByteArrayOutputStream
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,6 +32,29 @@ data class HealthUiState(
     val units: HealthUnits = HealthUnits(),
     val language: AppLanguage = AppLanguage.SYSTEM,
 )
+
+/** One medication plus every local day on which the user marked it taken. */
+data class MedicationUiItem(
+    val medication: Medication,
+    val takenDays: Set<Long>,
+)
+
+data class MedicationsUiState(
+    val isLoading: Boolean = true,
+    val medications: List<MedicationUiItem> = emptyList(),
+)
+
+/**
+ * Save/delete progress for the medication editor, kept separately from the reading editor so a
+ * completion can never close the wrong form.
+ */
+data class MedicationEditorOperationState(
+    val operation: EditorOperation = EditorOperation.NONE,
+    val error: EditorError? = null,
+    val completion: EditorCompletion? = null,
+) {
+    val inProgress: Boolean get() = operation != EditorOperation.NONE
+}
 
 /** The operation the editor is waiting on, if any. */
 enum class EditorOperation {
@@ -88,6 +113,34 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val _editorOperation = MutableStateFlow(EditorOperationState())
     val editorOperation: StateFlow<EditorOperationState> = _editorOperation.asStateFlow()
 
+    val medicationsUiState: StateFlow<MedicationsUiState> =
+        combine(app.medications.medications, app.medications.takenDays) { medications, takenDays ->
+            MedicationsUiState(
+                isLoading = false,
+                medications = medications.map { medication ->
+                    MedicationUiItem(
+                        medication = medication,
+                        takenDays = takenDays[medication.id].orEmpty(),
+                    )
+                },
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            MedicationsUiState(),
+        )
+
+    private val _medicationEditorOperation = MutableStateFlow(MedicationEditorOperationState())
+    val medicationEditorOperation: StateFlow<MedicationEditorOperationState> =
+        _medicationEditorOperation.asStateFlow()
+
+    /** Medication ids with a database write in flight; their daily chip is disabled. */
+    private val _pendingMedicationIds = MutableStateFlow<Set<Long>>(emptySet())
+    val pendingMedicationIds: StateFlow<Set<Long>> = _pendingMedicationIds.asStateFlow()
+
+    private val _medicationToggleFailed = MutableStateFlow(false)
+    val medicationToggleFailed: StateFlow<Boolean> = _medicationToggleFailed.asStateFlow()
+
     fun save(reading: HealthReading) {
         if (_editorOperation.value.inProgress) return
         _editorOperation.value = EditorOperationState(operation = EditorOperation.SAVING)
@@ -121,6 +174,70 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** Called when the editor closes, so a stale error or completion cannot leak into the next one. */
     fun clearEditorOperation() {
         _editorOperation.value = EditorOperationState()
+    }
+
+    fun saveMedication(medication: Medication) {
+        if (_medicationEditorOperation.value.inProgress) return
+        _medicationEditorOperation.value =
+            MedicationEditorOperationState(operation = EditorOperation.SAVING)
+        viewModelScope.launch {
+            try {
+                app.medications.save(medication)
+                _medicationEditorOperation.value =
+                    MedicationEditorOperationState(completion = EditorCompletion.SAVED)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationEditorOperation.value =
+                    MedicationEditorOperationState(error = EditorError.SAVE)
+            }
+        }
+    }
+
+    fun deleteMedication(medication: Medication) {
+        if (_medicationEditorOperation.value.inProgress) return
+        _medicationEditorOperation.value =
+            MedicationEditorOperationState(operation = EditorOperation.DELETING)
+        viewModelScope.launch {
+            try {
+                app.medications.delete(medication.id)
+                _medicationEditorOperation.value =
+                    MedicationEditorOperationState(completion = EditorCompletion.DELETED)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationEditorOperation.value =
+                    MedicationEditorOperationState(error = EditorError.DELETE)
+            }
+        }
+    }
+
+    fun clearMedicationOperation() {
+        _medicationEditorOperation.value = MedicationEditorOperationState()
+    }
+
+    /**
+     * Marks today taken, or removes the mark. A second tap while the first write is in flight is
+     * ignored, so a fast double tap cannot toggle twice.
+     */
+    fun toggleMedicationTaken(medicationId: Long, epochDay: Long) {
+        if (medicationId in _pendingMedicationIds.value) return
+        _pendingMedicationIds.update { it + medicationId }
+        viewModelScope.launch {
+            try {
+                app.medications.toggleTaken(medicationId, epochDay)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationToggleFailed.value = true
+            } finally {
+                _pendingMedicationIds.update { it - medicationId }
+            }
+        }
+    }
+
+    fun clearMedicationToggleError() {
+        _medicationToggleFailed.value = false
     }
 
     fun clearAll(

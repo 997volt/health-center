@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.ui.components.TestTags
 
-/** The app's four surfaces. Each is a place in the map, not a wizard step. */
+/** The app's five surfaces. Each is a place in the map, not a wizard step. */
 enum class AppTab(
     @StringRes val labelRes: Int,
     val icon: ImageVector,
@@ -30,10 +31,11 @@ enum class AppTab(
     TODAY(R.string.tab_today, Icons.Filled.Home, TestTags.TAB_TODAY),
     HISTORY(R.string.tab_history, Icons.Filled.History, TestTags.TAB_HISTORY),
     TRENDS(R.string.tab_trends, Icons.Filled.Insights, TestTags.TAB_TRENDS),
+    MEDICATIONS(R.string.tab_medications, Icons.Filled.Medication, TestTags.TAB_MEDICATIONS),
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings, TestTags.TAB_SETTINGS),
 }
 
-/** The bar: labels and a state per item, because four bare glyphs are not a map. */
+/** The bar: labels and a state per item, because five bare glyphs are not a map. */
 @Composable
 fun HealthTabBar(
     selected: AppTab,

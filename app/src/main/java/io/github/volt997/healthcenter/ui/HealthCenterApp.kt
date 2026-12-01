@@ -23,19 +23,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
+import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.editor.ReadingEditorScreen
 import io.github.volt997.healthcenter.ui.format.LocalNow
 import io.github.volt997.healthcenter.ui.format.rememberNow
 import io.github.volt997.healthcenter.ui.history.HistoryScreen
+import io.github.volt997.healthcenter.ui.medications.MedicationEditorScreen
+import io.github.volt997.healthcenter.ui.medications.MedicationsScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
 import io.github.volt997.healthcenter.ui.settings.SettingsScreen
@@ -44,7 +49,7 @@ import io.github.volt997.healthcenter.ui.trends.TrendsScreen
 import kotlinx.coroutines.launch
 
 /**
- * The single activity's content: one scaffold, four tab roots, and the services that every
+ * The single activity's content: one scaffold, five tab roots, and the services that every
  * tab shares. There is no navigation graph yet because there is exactly one level of
  * navigation; pushing a detail route should be a deliberate decision, not a default.
  */
@@ -56,6 +61,10 @@ fun HealthCenterApp(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editorOperation by viewModel.editorOperation.collectAsStateWithLifecycle()
+    val medicationsState by viewModel.medicationsUiState.collectAsStateWithLifecycle()
+    val medicationOperation by viewModel.medicationEditorOperation.collectAsStateWithLifecycle()
+    val pendingMedicationIds by viewModel.pendingMedicationIds.collectAsStateWithLifecycle()
+    val medicationToggleFailed by viewModel.medicationToggleFailed.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val tabStateHolder = rememberSaveableStateHolder()
@@ -70,15 +79,26 @@ fun HealthCenterApp(
     val readingsExported = stringResource(R.string.message_exported)
     val exportFailed = stringResource(R.string.message_export_failed)
     val importFailed = stringResource(R.string.message_import_failed)
+    val medicationSaved = stringResource(R.string.message_medication_saved)
+    val medicationDeleted = stringResource(R.string.message_medication_deleted)
+    val medicationSaveFailed = stringResource(R.string.message_medication_save_failed)
+    val medicationDeleteFailed = stringResource(R.string.message_medication_delete_failed)
+    val medicationToggleFailedMessage = stringResource(R.string.message_medication_toggle_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
     var newMetricName by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addingMedication by rememberSaveable { mutableStateOf(false) }
+    var editingMedicationId by rememberSaveable { mutableStateOf<Long?>(null) }
     var importResult by remember { mutableStateOf<ReadingCsv.CsvImportResult?>(null) }
     val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
     val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
     val editorOpen = newMetricName != null || editingReading != null
+    val editingMedication = editingMedicationId?.let { id ->
+        medicationsState.medications.firstOrNull { it.medication.id == id }?.medication
+    }
+    val medicationEditorOpen = addingMedication || editingMedication != null
 
     fun closeEditor() {
         newMetricName = null
@@ -98,6 +118,24 @@ fun HealthCenterApp(
     fun openReading(reading: io.github.volt997.healthcenter.domain.HealthReading) {
         editingId = reading.id
         newMetricName = null
+    }
+
+    fun openNewMedication() {
+        addingMedication = true
+        editingMedicationId = null
+        viewModel.clearMedicationOperation()
+    }
+
+    fun openMedication(medication: Medication) {
+        editingMedicationId = medication.id
+        addingMedication = false
+        viewModel.clearMedicationOperation()
+    }
+
+    fun closeMedicationEditor() {
+        addingMedication = false
+        editingMedicationId = null
+        viewModel.clearMedicationOperation()
     }
 
     val importMessage = importResult?.let { result ->
@@ -141,6 +179,39 @@ fun HealthCenterApp(
         }
     }
 
+    LaunchedEffect(medicationOperation.completion) {
+        when (medicationOperation.completion) {
+            EditorCompletion.SAVED -> {
+                closeMedicationEditor()
+                showMessage(medicationSaved)
+            }
+
+            EditorCompletion.DELETED -> {
+                closeMedicationEditor()
+                showMessage(medicationDeleted)
+            }
+
+            null -> Unit
+        }
+    }
+
+    LaunchedEffect(medicationToggleFailed) {
+        if (medicationToggleFailed) {
+            showMessage(medicationToggleFailedMessage)
+            viewModel.clearMedicationToggleError()
+        }
+    }
+
+    LaunchedEffect(editingMedicationId, medicationsState.isLoading, editingMedication) {
+        if (
+            !medicationsState.isLoading &&
+            editingMedicationId != null &&
+            editingMedication == null
+        ) {
+            closeMedicationEditor()
+        }
+    }
+
     if (editorOpen) {
         ReadingEditorScreen(
             initial = editingReading,
@@ -159,6 +230,22 @@ fun HealthCenterApp(
         return
     }
 
+    if (medicationEditorOpen) {
+        MedicationEditorScreen(
+            initial = editingMedication,
+            isSaving = medicationOperation.inProgress,
+            saveError = when (medicationOperation.error) {
+                EditorError.SAVE -> medicationSaveFailed
+                EditorError.DELETE -> medicationDeleteFailed
+                null -> null
+            },
+            onBack = { if (!medicationOperation.inProgress) closeMedicationEditor() },
+            onSave = viewModel::saveMedication,
+            onDelete = viewModel::deleteMedication,
+        )
+        return
+    }
+
     BackHandler(enabled = selectedTab != AppTab.TODAY) {
         selectedTabName = AppTab.TODAY.name
     }
@@ -172,23 +259,43 @@ fun HealthCenterApp(
                     TopBarTitle(text = stringResource(selectedTab.labelRes))
                 },
                 actions = {
-                    if (selectedTab == AppTab.HISTORY || selectedTab == AppTab.TRENDS) {
-                        IconButton(
-                            onClick = {
-                                openNewReading(
-                                    if (selectedTab == AppTab.TRENDS) {
-                                        MetricType.valueOf(trendMetricName)
-                                    } else {
-                                        defaultMetric
-                                    },
+                    when (selectedTab) {
+                        AppTab.HISTORY, AppTab.TRENDS -> {
+                            IconButton(
+                                onClick = {
+                                    openNewReading(
+                                        if (selectedTab == AppTab.TRENDS) {
+                                            MetricType.valueOf(trendMetricName)
+                                        } else {
+                                            defaultMetric
+                                        },
+                                    )
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = stringResource(
+                                        R.string.action_log_reading,
+                                    ),
                                 )
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = stringResource(R.string.action_log_reading),
-                            )
+                            }
                         }
+
+                        AppTab.MEDICATIONS -> {
+                            IconButton(
+                                onClick = ::openNewMedication,
+                                modifier = Modifier.testTag(TestTags.MEDS_ADD),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = stringResource(
+                                        R.string.action_add_medication,
+                                    ),
+                                )
+                            }
+                        }
+
+                        else -> Unit
                     }
                 },
             )
@@ -230,6 +337,13 @@ fun HealthCenterApp(
                     onSelectMetric = { trendMetricName = it.name },
                     onOpenReading = { openReading(it) },
                     onLog = { openNewReading(it) },
+                )
+                AppTab.MEDICATIONS -> MedicationsScreen(
+                    state = medicationsState,
+                    pendingMedicationIds = pendingMedicationIds,
+                    onAdd = ::openNewMedication,
+                    onEdit = { openMedication(it) },
+                    onToggleTaken = viewModel::toggleMedicationTaken,
                 )
                 AppTab.SETTINGS -> SettingsScreen(
                     state = state,
