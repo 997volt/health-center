@@ -187,7 +187,7 @@
     <string name="message_medication_toggle_failed">Could not update today’s status</string>
     <string name="message_medications_exported">Medications exported</string>
     <string name="message_medications_export_failed">Could not export the medications</string>
-    <string name="message_medications_imported">Medications: %1$d, daily marks: %2$d, skipped rows: %3$d.</string>
+    <string name="message_medications_imported">New medications: %1$d, daily marks: %2$d, skipped rows: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Language</string>

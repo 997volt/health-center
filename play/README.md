@@ -14,7 +14,8 @@ which are outside this repository. This folder is the hand-off checklist.
 - **App:** Health Center (`io.github.volt997.healthcenter`)
 - **Version:** 0.3.0, `versionCode` 3 (build it from this source; the last released artifact
   is [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab))
-- **Artifact:** `dist/health-center-0.3.0.aab` after `./gradlew bundleRelease`
+- **Artifact:** `./gradlew bundleRelease`, then copy `app/build/outputs/bundle/release/app-release.aab`
+  to `dist/health-center-0.3.0.aab` as in [../docs/RELEASING.md](../docs/RELEASING.md)
 - **Listing language:** English (the app also ships Polish)
 - **Category:** Health & Fitness, free, no ads, no in-app purchases
 - **Privacy policy:** <https://997volt.github.io/health-center/privacy.html>

@@ -17,9 +17,6 @@ interface MedicationDao {
     @Query("SELECT * FROM medications")
     suspend fun allMedications(): List<MedicationEntity>
 
-    @Query("SELECT * FROM medications WHERE name = :name ORDER BY id LIMIT 1")
-    suspend fun findByName(name: String): MedicationEntity?
-
     @Query("SELECT * FROM medication_intakes")
     fun observeIntakes(): Flow<List<MedicationIntakeEntity>>
 

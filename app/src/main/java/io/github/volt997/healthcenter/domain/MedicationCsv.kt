@@ -11,7 +11,9 @@ import java.time.Instant
  * stores is lost, even though only the day is shown.
  *
  * Import merges instead of replacing: a medication is matched by its exact name, and a day that
- * is already marked stays marked. That makes importing the same file twice harmless.
+ * is already marked stays marked. That makes importing the same file twice harmless. Because the
+ * name is the only key, two medications that share an exact name are indistinguishable in this
+ * format: the first by id receives the marks on import.
  */
 object MedicationCsv {
     private const val KIND_MEDICATION = "medication"

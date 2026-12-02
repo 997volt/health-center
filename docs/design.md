@@ -165,7 +165,9 @@ Medications have their own CSV: a `kind` column distinguishes one `medication` r
 `intake` rows, each intake carries the local epoch day and the wall-clock time it was marked,
 and the encoding reuses the same quoting and BOM. Import merges instead of replacing: a
 medication is matched by exact name, a missing one is created with its original creation time,
-and a day that is already marked is left alone, so the same file can be imported twice.
+and a day that is already marked is left alone, so the same file can be imported twice. The
+name is the only key, so two medications with an identical exact name are indistinguishable in
+the file; the first by id receives the marks on import.
 
 Medication validation is a form guard: a non-blank name and how-often label, with sensible
 length caps; dose and notes are optional. The daily mark is a record, not a medical judgement.

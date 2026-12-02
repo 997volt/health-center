@@ -14,6 +14,7 @@ import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /**
  * Five tabs leave roughly 72 dp each on a 360 dp phone. A label that wraps would grow past the
@@ -25,6 +26,25 @@ class HealthTabBarTest {
     val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Config(qualifiers = "pl-rPL")
+    @Test
+    fun theLongestPolishLabelRendersAtALargeFontScale() {
+        compose.setContent {
+            HealthCenterTheme {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale = 2f),
+                ) {
+                    HealthTabBar(selected = AppTab.SETTINGS, onSelect = {})
+                }
+            }
+        }
+
+        AppTab.entries.forEach { tab ->
+            compose.onNodeWithText(context.getString(tab.labelRes)).assertIsDisplayed()
+        }
+    }
 
     @Test
     fun everyTabLabelRendersAtALargeFontScale() {

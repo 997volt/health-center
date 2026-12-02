@@ -360,7 +360,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val text = withContext(Dispatchers.IO) { readText(uri) }
                 val decoded = withContext(Dispatchers.Default) { MedicationCsv.decode(text) }
-                onImported(app.medications.import(decoded))
+                val counts = withContext(Dispatchers.IO) { app.medications.import(decoded) }
+                onImported(counts)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

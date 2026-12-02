@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.MAX_MEDICATION_NAME_LENGTH
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.medications.MedicationEditorScreen
@@ -117,6 +118,22 @@ class MedicationEditorScreenTest {
         compose.onNodeWithText(context.getString(R.string.editor_discard_confirm)).performClick()
 
         assertThat(backed).isTrue()
+    }
+
+    @Test
+    fun aRestoredOverlongNameIsRejectedWithTheLengthError() {
+        var saved: Medication? = null
+        editor(
+            initial = initialMedication.copy(name = "n".repeat(MAX_MEDICATION_NAME_LENGTH + 1)),
+            onSave = { saved = it },
+        )
+
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        compose.onNodeWithText(
+            context.getString(R.string.medication_error_name_too_long),
+        ).assertIsDisplayed()
+        assertThat(saved).isNull()
     }
 
     @Test

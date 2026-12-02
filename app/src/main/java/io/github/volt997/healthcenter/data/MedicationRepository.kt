@@ -74,22 +74,30 @@ class MedicationRepository(private val dao: MedicationDao) {
      * Merges a decoded file into this device.
      *
      * A medication is matched by exact name and created only when it is missing; a mark already
-     * present for that medication and day is left alone. Re-importing a file is therefore safe.
+     * present for that medication and day is left alone. Re-importing a file is therefore safe,
+     * and a partially failed import can simply be run again.
      */
     suspend fun import(decoded: MedicationCsv.Decoded): MedicationCsv.ImportCounts {
+        // One name -> id map instead of a lookup per row: a file can carry thousands of marks.
+        // Names are matched exactly; keep the first row by id when a name is duplicated.
+        val byName = linkedMapOf<String, Long>()
+        dao.allMedications().sortedBy { it.id }.forEach { byName.putIfAbsent(it.name, it.id) }
+
         var medications = 0
-        var marks = 0
         decoded.medications.forEach { medication ->
-            if (dao.findByName(medication.name) == null) {
-                dao.insertMedication(medication.toEntity())
-                medications++
-            }
+            if (byName.containsKey(medication.name)) return@forEach
+            val id = dao.insertMedication(medication.toEntity())
+            check(id != -1L) { "Could not insert ${medication.name}" }
+            byName[medication.name] = id
+            medications++
         }
+
+        var marks = 0
         decoded.marks.forEach { mark ->
-            val medication = dao.findByName(mark.medicationName) ?: return@forEach
+            val medicationId = byName[mark.medicationName] ?: return@forEach
             val inserted = dao.insertIntake(
                 MedicationIntakeEntity(
-                    medicationId = medication.id,
+                    medicationId = medicationId,
                     epochDay = mark.epochDay,
                     takenAt = mark.takenAt.toEpochMilli(),
                 ),

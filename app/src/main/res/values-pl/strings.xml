@@ -191,7 +191,7 @@
     <string name="message_medication_toggle_failed">Nie udało się zmienić statusu na dziś</string>
     <string name="message_medications_exported">Wyeksportowano leki</string>
     <string name="message_medications_export_failed">Nie udało się wyeksportować leków</string>
-    <string name="message_medications_imported">Leki: %1$d, dni przyjęć: %2$d, pominięte wiersze: %3$d.</string>
+    <string name="message_medications_imported">Nowe leki: %1$d, dni przyjęć: %2$d, pominięte wiersze: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Język</string>
