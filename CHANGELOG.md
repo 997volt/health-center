@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-02
 
 - Bottom tabs are now History, Trends, Today, Meds, Settings; Today is still the tab the app
   opens on and the one system back returns to.

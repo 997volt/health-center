@@ -10,10 +10,10 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements, the medications you take, and the direction they form over
 time.
 
-> **Status:** 0.3.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
-> for Android 8.0+. The **0.4.0** development build on `main` adds reordered tabs, the new Today
-> layout, a pulse chart, structured medication schedules, one mark per dose, and the medication
-> archive. See the CHANGELOG's Unreleased section.
+> **Status:** 0.4.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> for Android 8.0+. This release adds reordered tabs, the new Today layout, a pulse chart,
+> structured medication schedules, one mark per dose, and the medication archive. See the
+> CHANGELOG for details.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and

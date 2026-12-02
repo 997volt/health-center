@@ -4,10 +4,10 @@
 
 > **Version note:** this package describes **0.3.0**, which adds the Medications tab and
 > medication CSV export/import. The 0.3.0 AAB is attached to the GitHub v0.3.0 release. The
-> in-development **0.4.0** replaces medication deletion with an archive (history is never
-> deleted from the UI) and removes the Settings bulk delete; the data-deletion answers below
-> already reflect that, and the listing copy, release notes and screenshots must be revisited
-> before a 0.4.0 submission.
+> **0.4.0** is released on GitHub (not submitted to Play) and replaces medication deletion with
+> an archive (history is never deleted from the UI) and removes the Settings bulk delete; the
+> data-deletion answers below already reflect that, and the listing copy, release notes and
+> screenshots must be revisited before a Play submission.
 
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet
 published on Google Play** — that requires the owner's Play developer account and Play Console,
