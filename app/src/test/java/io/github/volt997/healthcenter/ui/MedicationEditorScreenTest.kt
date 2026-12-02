@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -188,6 +189,47 @@ class MedicationEditorScreenTest {
         compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
 
         assertThat(deleted).isEqualTo(initialMedication)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun thePeriodChipsStayVisibleOnANarrowPhone() {
+        editor()
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST).performScrollToNode(
+            hasTestTag(TestTags.MEDS_EDITOR_PERIOD_PREFIX + FrequencyPeriod.MONTHLY.name),
+        )
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_PERIOD_PREFIX + FrequencyPeriod.MONTHLY.name)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun theDayCountErrorNamesTheRequestedNumberOfDays() {
+        editor(
+            initial = initialMedication.copy(
+                times = 2,
+                period = FrequencyPeriod.WEEKLY,
+                days = listOf(1),
+            ),
+        )
+
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        val message = context.resources.getQuantityString(R.plurals.medication_error_days, 2, 2)
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST)
+            .performScrollToNode(hasText(message))
+        compose.onNodeWithText(message).assertIsDisplayed()
+    }
+
+    @Test
+    fun archivingADirtyFormWarnsThatEditsAreLost() {
+        editor(initial = initialMedication, doseCount = 4)
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput(" SR")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_DELETE).performClick()
+
+        compose.onNodeWithText(context.getString(R.string.medication_unsaved_note))
+            .assertIsDisplayed()
     }
 
     @Test

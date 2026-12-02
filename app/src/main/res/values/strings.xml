@@ -243,6 +243,7 @@
         <item quantity="one">Its %1$d recorded dose will be kept and the medication moves to Archived.</item>
         <item quantity="other">Its %1$d recorded doses will be kept and the medication moves to Archived.</item>
     </plurals>
+    <string name="medication_unsaved_note">Your unsaved changes will be lost.</string>
     <string name="medication_discard_body">Your changes to this medication will be lost.</string>
     <string name="medication_error_name_required">Enter the medication name.</string>
     <string name="medication_error_name_too_long">Keep the name to 80 characters or fewer.</string>

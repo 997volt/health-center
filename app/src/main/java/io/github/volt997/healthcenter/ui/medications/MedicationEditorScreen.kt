@@ -207,17 +207,27 @@ fun MedicationEditorScreen(
                 )
             },
             text = {
-                Text(
-                    if (archiving) {
-                        pluralStringResource(
-                            R.plurals.medication_archive_body,
-                            doseCount,
-                            doseCount,
+                Column {
+                    Text(
+                        if (archiving) {
+                            pluralStringResource(
+                                R.plurals.medication_archive_body,
+                                doseCount,
+                                doseCount,
+                            )
+                        } else {
+                            stringResource(R.string.medication_delete_body)
+                        },
+                    )
+                    if (dirty) {
+                        Text(
+                            text = stringResource(R.string.medication_unsaved_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
-                    } else {
-                        stringResource(R.string.medication_delete_body)
-                    },
-                )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
@@ -344,6 +354,7 @@ fun MedicationEditorScreen(
                             shownValidation,
                             MedicationField.NAME,
                             period,
+                            times,
                         )?.let { message -> { Text(message) } },
                         enabled = !isSaving,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -369,6 +380,7 @@ fun MedicationEditorScreen(
                             shownValidation,
                             MedicationField.DOSAGE,
                             period,
+                            times,
                         )?.let { message -> { Text(message) } },
                         enabled = !isSaving,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -380,10 +392,10 @@ fun MedicationEditorScreen(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedTextField(
                             value = times,
@@ -428,7 +440,7 @@ fun MedicationEditorScreen(
                             )
                         }
                     }
-                    problemText(shownValidation, MedicationField.TIMES, period)?.let { message ->
+                    problemText(shownValidation, MedicationField.TIMES, period, times)?.let { message ->
                         Text(
                             text = message,
                             style = MaterialTheme.typography.bodySmall,
@@ -469,7 +481,7 @@ fun MedicationEditorScreen(
                                 )
                             }
                         }
-                        problemText(shownValidation, MedicationField.DAYS, period)?.let { message ->
+                        problemText(shownValidation, MedicationField.DAYS, period, times)?.let { message ->
                             Text(
                                 text = message,
                                 style = MaterialTheme.typography.bodySmall,
@@ -496,7 +508,7 @@ fun MedicationEditorScreen(
                         isError = shownValidation?.problems?.get(MedicationField.NOTES) != null,
                         supportingText = {
                             Text(
-                                problemText(shownValidation, MedicationField.NOTES, period)
+                                problemText(shownValidation, MedicationField.NOTES, period, times)
                                     ?: pluralStringResource(
                                         R.plurals.editor_note_hint,
                                         MAX_MEDICATION_NOTES_LENGTH,
@@ -530,6 +542,7 @@ private fun problemText(
     validation: MedicationValidation?,
     field: MedicationField,
     period: FrequencyPeriod,
+    requestedTimes: String,
 ): String? {
     val problem = validation?.problems?.get(field) ?: return null
     return when (field) {
@@ -563,7 +576,7 @@ private fun problemText(
 
         MedicationField.DAYS -> when (problem) {
             MedicationProblem.DAY_COUNT -> {
-                val count = validation?.medication?.times ?: 1
+                val count = requestedTimes.trim().toIntOrNull() ?: 1
                 pluralStringResource(R.plurals.medication_error_days, count, count)
             }
 

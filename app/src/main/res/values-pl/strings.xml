@@ -265,6 +265,7 @@
         <item quantity="many">Zapisanych %1$d dawek zostanie zachowanych, a lek trafi do archiwum.</item>
         <item quantity="other">Zapisane %1$d dawki zostaną zachowane, a lek trafi do archiwum.</item>
     </plurals>
+    <string name="medication_unsaved_note">Niezapisane zmiany zostaną utracone.</string>
     <string name="medication_discard_body">Zmiany w tym leku zostaną utracone.</string>
     <string name="medication_error_name_required">Wpisz nazwę leku.</string>
     <string name="medication_error_name_too_long">Nazwa może mieć najwyżej 80 znaków.</string>

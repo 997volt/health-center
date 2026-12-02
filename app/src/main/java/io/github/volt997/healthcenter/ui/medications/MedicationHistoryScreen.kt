@@ -1,5 +1,6 @@
 package io.github.volt997.healthcenter.ui.medications
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,6 +62,7 @@ fun MedicationHistoryScreen(
 ) {
     val zone = ZoneId.systemDefault()
     val locale = currentLocale()
+    BackHandler(onBack = onBack)
     val doses = item.intakesByDay.values.flatten().sortedByDescending { it.takenAt }
     val byMonth = doses.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.dueDate)) }
         .toSortedMap(reverseOrder())
