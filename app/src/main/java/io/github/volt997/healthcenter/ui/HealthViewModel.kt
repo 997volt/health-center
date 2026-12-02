@@ -11,14 +11,16 @@ import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationCsv
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.domain.WeightUnit
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.text.Collator
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,16 +40,29 @@ data class HealthUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
 )
 
-/** One medication plus every local day on which the user marked it taken. */
+/** One medication plus every recorded dose, keyed by the scheduled local day. */
 data class MedicationUiItem(
     val medication: Medication,
-    val takenDays: Set<Long>,
-)
+    val intakesByDay: Map<Long, List<MedicationIntake>>,
+) {
+    fun intakesOn(day: Long): List<MedicationIntake> = intakesByDay[day].orEmpty()
+
+    fun intakeOn(day: Long, slotIndex: Int): MedicationIntake? =
+        intakesOn(day).firstOrNull { it.slotIndex == slotIndex }
+
+    val doseCount: Int get() = intakesByDay.values.sumOf { it.size }
+
+    val lastTaken: Instant? get() = intakesByDay.values.flatten().maxOfOrNull { it.takenAt }
+}
 
 data class MedicationsUiState(
     val isLoading: Boolean = true,
-    val medications: List<MedicationUiItem> = emptyList(),
-)
+    val active: List<MedicationUiItem> = emptyList(),
+    val archived: List<MedicationUiItem> = emptyList(),
+) {
+    fun itemFor(id: Long): MedicationUiItem? =
+        (active + archived).firstOrNull { it.medication.id == id }
+}
 
 /**
  * Medication order for the list: the display language's collation, then the row id.
@@ -73,16 +88,19 @@ enum class EditorOperation {
     NONE,
     SAVING,
     DELETING,
+    ARCHIVING,
 }
 
 enum class EditorError {
     SAVE,
     DELETE,
+    ARCHIVE,
 }
 
 enum class EditorCompletion {
     SAVED,
     DELETED,
+    ARCHIVED,
 }
 
 /**
@@ -129,18 +147,22 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val medicationsUiState: StateFlow<MedicationsUiState> =
         combine(
             app.medications.medications,
-            app.medications.takenDays,
+            app.medications.intakes,
             app.preferences.language,
-        ) { medications, takenDays, language ->
+        ) { medications, intakes, language ->
+            val byDay = intakes.groupBy { it.medicationId }
+                .mapValues { (_, rows) -> rows.groupBy { it.dueDate } }
+            val items = orderMedications(medications, language, Locale.getDefault())
+                .map { medication ->
+                    MedicationUiItem(
+                        medication = medication,
+                        intakesByDay = byDay[medication.id].orEmpty(),
+                    )
+                }
             MedicationsUiState(
                 isLoading = false,
-                medications = orderMedications(medications, language, Locale.getDefault())
-                    .map { medication ->
-                        MedicationUiItem(
-                            medication = medication,
-                            takenDays = takenDays[medication.id].orEmpty(),
-                        )
-                    },
+                active = items.filterNot { it.medication.isArchived },
+                archived = items.filter { it.medication.isArchived },
             )
         }.stateIn(
             viewModelScope,
@@ -152,14 +174,15 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val medicationEditorOperation: StateFlow<EditorOperationState> =
         _medicationEditorOperation.asStateFlow()
 
-    /** Medication ids with a database write in flight; their daily chip is disabled. */
+    /** Medication ids with a dose write in flight; their dose controls are disabled. */
     private val _pendingMedicationIds = MutableStateFlow<Set<Long>>(emptySet())
     val pendingMedicationIds: StateFlow<Set<Long>> = _pendingMedicationIds.asStateFlow()
 
-    private val _medicationToggleFailed = MutableStateFlow(false)
-    val medicationToggleFailed: StateFlow<Boolean> = _medicationToggleFailed.asStateFlow()
+    /** Set when a dose write fails; the app shows one message and clears it. */
+    private val _medicationActionFailed = MutableStateFlow(false)
+    val medicationActionFailed: StateFlow<Boolean> = _medicationActionFailed.asStateFlow()
 
-    /** The device clock; tests replace it to pin the day a tap belongs to. */
+    /** The device clock; tests replace it to pin the day a dose belongs to. */
     internal var clock: Clock = Clock.systemDefaultZone()
 
     fun save(reading: HealthReading) = runEditorOperation(
@@ -188,12 +211,138 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         completion = EditorCompletion.SAVED,
     ) { app.medications.save(medication) }
 
+    /** Hard delete is only offered when no dose was ever recorded. */
     fun deleteMedication(medication: Medication) = runEditorOperation(
         state = _medicationEditorOperation,
         operation = EditorOperation.DELETING,
         error = EditorError.DELETE,
         completion = EditorCompletion.DELETED,
     ) { app.medications.delete(medication.id) }
+
+    fun archiveMedication(medication: Medication) = runEditorOperation(
+        state = _medicationEditorOperation,
+        operation = EditorOperation.ARCHIVING,
+        error = EditorError.ARCHIVE,
+        completion = EditorCompletion.ARCHIVED,
+    ) { app.medications.archive(medication.id) }
+
+    fun restoreMedication(
+        medication: Medication,
+        onRestored: () -> Unit,
+        onFailed: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                app.medications.restore(medication.id)
+                onRestored()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailed(error)
+            }
+        }
+    }
+
+    /**
+     * Records one dose of [medication] at [takenAt], on the local day read here at write time.
+     * A second write for the same medication while one is in flight is ignored.
+     */
+    fun markDose(medication: Medication, slotIndex: Int, takenAt: Instant) {
+        if (!claimMedicationWrite(medication.id)) return
+        val dueDate = LocalDate.now(clock).toEpochDay()
+        viewModelScope.launch {
+            try {
+                app.medications.mark(medication.id, dueDate, slotIndex, takenAt)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationActionFailed.value = true
+            } finally {
+                releaseMedicationWrite(medication.id)
+            }
+        }
+    }
+
+    /** Removes one dose after the UI has confirmed it; the caller receives it so it can be undone. */
+    fun removeDose(
+        medication: Medication,
+        intake: MedicationIntake,
+        onRemoved: (MedicationIntake) -> Unit,
+    ) {
+        if (!claimMedicationWrite(medication.id)) return
+        viewModelScope.launch {
+            try {
+                if (app.medications.unmark(medication.id, intake.dueDate, intake.slotIndex)) {
+                    onRemoved(intake)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationActionFailed.value = true
+            } finally {
+                releaseMedicationWrite(medication.id)
+            }
+        }
+    }
+
+    /** Puts a removed dose back exactly as it was, including its time. */
+    fun restoreRemovedDose(intake: MedicationIntake) {
+        if (!claimMedicationWrite(intake.medicationId)) return
+        viewModelScope.launch {
+            try {
+                app.medications.mark(
+                    intake.medicationId,
+                    intake.dueDate,
+                    intake.slotIndex,
+                    intake.takenAt,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationActionFailed.value = true
+            } finally {
+                releaseMedicationWrite(intake.medicationId)
+            }
+        }
+    }
+
+    fun changeDoseTime(medication: Medication, intake: MedicationIntake, takenAt: Instant) {
+        if (!claimMedicationWrite(medication.id)) return
+        viewModelScope.launch {
+            try {
+                app.medications.changeTime(
+                    medication.id,
+                    intake.dueDate,
+                    intake.slotIndex,
+                    takenAt,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationActionFailed.value = true
+            } finally {
+                releaseMedicationWrite(medication.id)
+            }
+        }
+    }
+
+    /**
+     * Claims the write slot for one medication. Split out so the double-tap guard can be tested
+     * without waiting on a database transaction.
+     */
+    internal fun claimMedicationWrite(medicationId: Long): Boolean {
+        if (medicationId in _pendingMedicationIds.value) return false
+        _pendingMedicationIds.update { it + medicationId }
+        return true
+    }
+
+    internal fun releaseMedicationWrite(medicationId: Long) {
+        _pendingMedicationIds.update { it - medicationId }
+    }
+
+    fun clearMedicationActionError() {
+        _medicationActionFailed.value = false
+    }
 
     fun clearMedicationOperation() {
         _medicationEditorOperation.value = EditorOperationState()
@@ -224,47 +373,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /**
-     * Marks today taken, or removes the mark. A second tap while the first write is in flight is
-     * ignored, so a fast double tap cannot toggle twice.
-     *
-     * The day is read here, at write time, not captured when the list composed: a screen left
-     * open across midnight must not mark yesterday. Tests substitute [clock].
-     */
-    fun toggleMedicationTaken(medicationId: Long) {
-        if (!claimMedicationToggle(medicationId)) return
-        val epochDay = LocalDate.now(clock).toEpochDay()
-        viewModelScope.launch {
-            try {
-                app.medications.toggleTaken(medicationId, epochDay)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                _medicationToggleFailed.value = true
-            } finally {
-                releaseMedicationToggle(medicationId)
-            }
-        }
-    }
-
-    /**
-     * Claims the write slot for one medication. Split out so the double-tap guard can be tested
-     * without waiting on a database transaction.
-     */
-    internal fun claimMedicationToggle(medicationId: Long): Boolean {
-        if (medicationId in _pendingMedicationIds.value) return false
-        _pendingMedicationIds.update { it + medicationId }
-        return true
-    }
-
-    internal fun releaseMedicationToggle(medicationId: Long) {
-        _pendingMedicationIds.update { it - medicationId }
-    }
-
-    fun clearMedicationToggleError() {
-        _medicationToggleFailed.value = false
-    }
-
     fun clearAll(
         onCleared: () -> Unit,
         onFailed: (Throwable) -> Unit,
@@ -272,23 +380,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 app.readings.clear()
-                onCleared()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                onFailed(error)
-            }
-        }
-    }
-
-    /** Removes every medication and its daily marks; readings are untouched. */
-    fun clearAllMedications(
-        onCleared: () -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) {
-        viewModelScope.launch {
-            try {
-                app.medications.clear()
                 onCleared()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -330,7 +421,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** Writes the medication list and its daily marks as a CSV through the system picker. */
+    /** Writes the medication list, schedules and recorded doses as a CSV. */
     fun exportMedicationsCsv(
         uri: Uri,
         onExported: () -> Unit,

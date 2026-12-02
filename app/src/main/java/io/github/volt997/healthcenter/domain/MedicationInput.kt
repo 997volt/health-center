@@ -4,19 +4,22 @@ import java.time.Instant
 
 const val MAX_MEDICATION_NAME_LENGTH = 80
 const val MAX_MEDICATION_DOSAGE_LENGTH = 60
-const val MAX_MEDICATION_FREQUENCY_LENGTH = 80
 const val MAX_MEDICATION_NOTES_LENGTH = 200
 
 enum class MedicationField {
     NAME,
     DOSAGE,
-    FREQUENCY,
+    TIMES,
+    DAYS,
     NOTES,
 }
 
 enum class MedicationProblem {
     REQUIRED,
     TOO_LONG,
+    NOT_A_NUMBER,
+    OUT_OF_RANGE,
+    DAY_COUNT,
 }
 
 data class MedicationValidation(
@@ -27,22 +30,25 @@ data class MedicationValidation(
 /**
  * The single validation gate for medication fields.
  *
- * The form caps input length, but pasted or restored text can still exceed it; this function is
- * what the repository trusts. Optional fields become null instead of empty strings.
+ * [times] is the raw text from the form; it must be a whole number from 1 to the period's
+ * capacity. A weekly or monthly schedule also needs exactly that many valid, distinct days.
+ * Optional fields become null instead of empty strings.
  */
 fun validateMedication(
     id: Long,
     name: String,
     dosage: String,
-    frequency: String,
+    times: String,
+    period: FrequencyPeriod,
+    days: List<Int>,
     notes: String,
     createdAt: Instant,
 ): MedicationValidation {
     val problems = linkedMapOf<MedicationField, MedicationProblem>()
     val cleanName = name.trim()
     val cleanDosage = dosage.trim().takeUnless { it.isEmpty() }
-    val cleanFrequency = frequency.trim()
     val cleanNotes = notes.trim().takeUnless { it.isEmpty() }
+    val parsedTimes = times.trim().toIntOrNull()
 
     when {
         cleanName.isEmpty() -> problems[MedicationField.NAME] = MedicationProblem.REQUIRED
@@ -53,10 +59,24 @@ fun validateMedication(
         problems[MedicationField.DOSAGE] = MedicationProblem.TOO_LONG
     }
     when {
-        cleanFrequency.isEmpty() ->
-            problems[MedicationField.FREQUENCY] = MedicationProblem.REQUIRED
-        cleanFrequency.length > MAX_MEDICATION_FREQUENCY_LENGTH ->
-            problems[MedicationField.FREQUENCY] = MedicationProblem.TOO_LONG
+        times.isBlank() -> problems[MedicationField.TIMES] = MedicationProblem.REQUIRED
+        parsedTimes == null -> problems[MedicationField.TIMES] = MedicationProblem.NOT_A_NUMBER
+        parsedTimes !in 1..MedicationSchedule.maxTimes(period) ->
+            problems[MedicationField.TIMES] = MedicationProblem.OUT_OF_RANGE
+    }
+
+    val validDays = if (period == FrequencyPeriod.DAILY) {
+        emptyList()
+    } else {
+        days.distinct().filter { MedicationSchedule.isValidDay(period, it) }.sorted()
+    }
+    if (
+        period != FrequencyPeriod.DAILY &&
+        parsedTimes != null &&
+        parsedTimes in 1..MedicationSchedule.maxTimes(period) &&
+        validDays.size != parsedTimes
+    ) {
+        problems[MedicationField.DAYS] = MedicationProblem.DAY_COUNT
     }
     if (cleanNotes != null && cleanNotes.length > MAX_MEDICATION_NOTES_LENGTH) {
         problems[MedicationField.NOTES] = MedicationProblem.TOO_LONG
@@ -67,9 +87,11 @@ fun validateMedication(
             id = id,
             name = cleanName,
             dosage = cleanDosage,
-            frequency = cleanFrequency,
             notes = cleanNotes,
             createdAt = createdAt,
+            times = requireNotNull(parsedTimes),
+            period = period,
+            days = validDays,
         )
     } else {
         null

@@ -3,18 +3,23 @@ package io.github.volt997.healthcenter.ui
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.MAX_MEDICATION_NAME_LENGTH
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationSchedule
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.medications.MedicationEditorScreen
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
@@ -25,8 +30,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
 class MedicationEditorScreenTest {
     private val originalLocale: Locale = Locale.getDefault()
 
@@ -48,16 +55,18 @@ class MedicationEditorScreenTest {
         id = 11L,
         name = "Metformin",
         dosage = "500 mg",
-        frequency = "Twice daily",
         createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+        times = 2,
     )
 
     private fun editor(
         initial: Medication? = null,
         isSaving: Boolean = false,
         saveError: String? = null,
+        doseCount: Int = 0,
         onBack: () -> Unit = {},
         onSave: (Medication) -> Unit = {},
+        onArchive: (Medication) -> Unit = {},
         onDelete: (Medication) -> Unit = {},
     ) {
         compose.setContent {
@@ -66,8 +75,10 @@ class MedicationEditorScreenTest {
                     initial = initial,
                     isSaving = isSaving,
                     saveError = saveError,
+                    doseCount = doseCount,
                     onBack = onBack,
                     onSave = onSave,
+                    onArchive = onArchive,
                     onDelete = onDelete,
                 )
             }
@@ -75,22 +86,23 @@ class MedicationEditorScreenTest {
     }
 
     @Test
-    fun savingANewMedicationTrimsAndKeepsOptionalFieldsEmpty() {
+    fun savingANewMedicationKeepsTheDefaultSchedule() {
         var saved: Medication? = null
         editor(onSave = { saved = it })
 
-        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput("  Metformin  ")
-        compose.onNodeWithTag(TestTags.MEDS_EDITOR_FREQUENCY).performTextInput("  twice daily  ")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput("Metformin")
         compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
 
         assertThat(saved?.id).isEqualTo(0L)
         assertThat(saved?.name).isEqualTo("Metformin")
-        assertThat(saved?.frequency).isEqualTo("twice daily")
+        assertThat(saved?.times).isEqualTo(1)
+        assertThat(saved?.period).isEqualTo(FrequencyPeriod.DAILY)
+        assertThat(saved?.days).isEmpty()
         assertThat(saved?.dosage).isNull()
     }
 
     @Test
-    fun anEmptyFormShowsTheRequiredFields() {
+    fun anEmptyNameIsRejected() {
         var saved: Medication? = null
         editor(onSave = { saved = it })
 
@@ -98,9 +110,37 @@ class MedicationEditorScreenTest {
 
         compose.onNodeWithText(context.getString(R.string.medication_error_name_required))
             .assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.medication_error_frequency_required))
-            .assertIsDisplayed()
         assertThat(saved).isNull()
+    }
+
+    @Test
+    fun clearingTheTimesShowsTheRequiredError() {
+        editor()
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_TIMES).performTextReplacement("")
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        compose.onNodeWithText(context.getString(R.string.medication_error_times_required))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun weeklyAutoAssignsTheDaysAndSavesThem() {
+        var saved: Medication? = null
+        editor(onSave = { saved = it })
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput("Metformin")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_TIMES).performTextReplacement("2")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST).performScrollToNode(
+            hasTestTag(TestTags.MEDS_EDITOR_PERIOD_PREFIX + FrequencyPeriod.WEEKLY.name),
+        )
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_PERIOD_PREFIX + FrequencyPeriod.WEEKLY.name)
+            .performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        assertThat(saved?.period).isEqualTo(FrequencyPeriod.WEEKLY)
+        assertThat(saved?.times).isEqualTo(2)
+        assertThat(saved?.days).isEqualTo(MedicationSchedule.defaultDays(FrequencyPeriod.WEEKLY, 2))
     }
 
     @Test
@@ -121,19 +161,33 @@ class MedicationEditorScreenTest {
     }
 
     @Test
-    fun aRestoredOverlongNameIsRejectedWithTheLengthError() {
-        var saved: Medication? = null
+    fun aMedicationWithDosesIsArchivedNotDeleted() {
+        var archived: Medication? = null
         editor(
-            initial = initialMedication.copy(name = "n".repeat(MAX_MEDICATION_NAME_LENGTH + 1)),
-            onSave = { saved = it },
+            initial = initialMedication,
+            doseCount = 4,
+            onArchive = { archived = it },
         )
 
-        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_DELETE).performClick()
+        compose.onNodeWithText(context.getString(R.string.medication_archive_title))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.action_archive)).performClick()
 
-        compose.onNodeWithText(
-            context.getString(R.string.medication_error_name_too_long),
-        ).assertIsDisplayed()
-        assertThat(saved).isNull()
+        assertThat(archived).isEqualTo(initialMedication)
+    }
+
+    @Test
+    fun aMedicationWithoutDosesCanBeDeleted() {
+        var deleted: Medication? = null
+        editor(initial = initialMedication, doseCount = 0, onDelete = { deleted = it })
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_DELETE).performClick()
+        compose.onNodeWithText(context.getString(R.string.medication_delete_title))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
+
+        assertThat(deleted).isEqualTo(initialMedication)
     }
 
     @Test
@@ -153,15 +207,17 @@ class MedicationEditorScreenTest {
     }
 
     @Test
-    fun deleteConfirmationPassesTheMedication() {
-        var deleted: Medication? = null
-        editor(initial = initialMedication, onDelete = { deleted = it })
+    fun aRestoredOverlongNameIsRejectedWithTheLengthError() {
+        var saved: Medication? = null
+        editor(
+            initial = initialMedication.copy(name = "n".repeat(MAX_MEDICATION_NAME_LENGTH + 1)),
+            onSave = { saved = it },
+        )
 
-        compose.onNodeWithTag(TestTags.MEDS_EDITOR_DELETE).performClick()
-        compose.onNodeWithText(context.getString(R.string.medication_delete_title))
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        compose.onNodeWithText(context.getString(R.string.medication_error_name_too_long))
             .assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
-
-        assertThat(deleted).isEqualTo(initialMedication)
+        assertThat(saved).isNull()
     }
 }

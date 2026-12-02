@@ -12,7 +12,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import io.github.volt997.healthcenter.ui.format.LocalNow
 import io.github.volt997.healthcenter.ui.format.rememberNow
 import io.github.volt997.healthcenter.ui.history.HistoryScreen
 import io.github.volt997.healthcenter.ui.medications.MedicationEditorScreen
+import io.github.volt997.healthcenter.ui.medications.MedicationHistoryScreen
 import io.github.volt997.healthcenter.ui.medications.MedicationsScreen
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
@@ -65,7 +68,7 @@ fun HealthCenterApp(
     val medicationsState by viewModel.medicationsUiState.collectAsStateWithLifecycle()
     val medicationOperation by viewModel.medicationEditorOperation.collectAsStateWithLifecycle()
     val pendingMedicationIds by viewModel.pendingMedicationIds.collectAsStateWithLifecycle()
-    val medicationToggleFailed by viewModel.medicationToggleFailed.collectAsStateWithLifecycle()
+    val medicationActionFailed by viewModel.medicationActionFailed.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val tabStateHolder = rememberSaveableStateHolder()
@@ -85,11 +88,14 @@ fun HealthCenterApp(
     val medicationDeleted = stringResource(R.string.message_medication_deleted)
     val medicationSaveFailed = stringResource(R.string.message_medication_save_failed)
     val medicationDeleteFailed = stringResource(R.string.message_medication_delete_failed)
-    val medicationToggleFailedMessage = stringResource(R.string.message_medication_toggle_failed)
-    val medicationsDeleted = stringResource(R.string.message_all_medications_deleted)
+    val medicationArchiveFailed = stringResource(R.string.message_medication_archive_failed)
+    val medicationArchived = stringResource(R.string.message_medication_archived)
+    val medicationRestored = stringResource(R.string.message_medication_restored)
+    val medicationActionFailedMessage = stringResource(R.string.message_medication_action_failed)
+    val medicationDoseRemoved = stringResource(R.string.medication_dose_removed)
+    val undoLabel = stringResource(R.string.action_undo)
     val medicationsExported = stringResource(R.string.message_medications_exported)
     val medicationsExportFailed = stringResource(R.string.message_medications_export_failed)
-    val medicationsClearFailed = stringResource(R.string.message_clear_medications_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
@@ -97,14 +103,15 @@ fun HealthCenterApp(
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingMedication by rememberSaveable { mutableStateOf(false) }
     var editingMedicationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var archivedHistoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var importResult by remember { mutableStateOf<ReadingCsv.CsvImportResult?>(null) }
     val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
     val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
     val editorOpen = newMetricName != null || editingReading != null
-    val editingMedication = editingMedicationId?.let { id ->
-        medicationsState.medications.firstOrNull { it.medication.id == id }?.medication
-    }
+    val editingMedicationItem = editingMedicationId?.let { id -> medicationsState.itemFor(id) }
+    val editingMedication = editingMedicationItem?.medication
     val medicationEditorOpen = addingMedication || editingMedication != null
+    val archivedHistoryItem = archivedHistoryId?.let { id -> medicationsState.itemFor(id) }
 
     fun closeEditor() {
         newMetricName = null
@@ -175,6 +182,7 @@ fun HealthCenterApp(
                 showMessage(readingDeleted)
             }
 
+            EditorCompletion.ARCHIVED -> Unit
             null -> Unit
         }
     }
@@ -197,14 +205,19 @@ fun HealthCenterApp(
                 showMessage(medicationDeleted)
             }
 
+            EditorCompletion.ARCHIVED -> {
+                closeMedicationEditor()
+                showMessage(medicationArchived)
+            }
+
             null -> Unit
         }
     }
 
-    LaunchedEffect(medicationToggleFailed) {
-        if (medicationToggleFailed) {
-            showMessage(medicationToggleFailedMessage)
-            viewModel.clearMedicationToggleError()
+    LaunchedEffect(medicationActionFailed) {
+        if (medicationActionFailed) {
+            showMessage(medicationActionFailedMessage)
+            viewModel.clearMedicationActionError()
         }
     }
 
@@ -218,6 +231,16 @@ fun HealthCenterApp(
         }
     }
 
+    LaunchedEffect(archivedHistoryId, medicationsState.isLoading, archivedHistoryItem) {
+        if (
+            !medicationsState.isLoading &&
+            archivedHistoryId != null &&
+            archivedHistoryItem == null
+        ) {
+            archivedHistoryId = null
+        }
+    }
+
     if (editorOpen) {
         ReadingEditorScreen(
             initial = editingReading,
@@ -227,6 +250,7 @@ fun HealthCenterApp(
             saveError = when (editorOperation.error) {
                 EditorError.SAVE -> saveFailed
                 EditorError.DELETE -> deleteFailed
+                EditorError.ARCHIVE -> null
                 null -> null
             },
             onBack = { if (!editorOperation.inProgress) closeEditor() },
@@ -243,11 +267,33 @@ fun HealthCenterApp(
             saveError = when (medicationOperation.error) {
                 EditorError.SAVE -> medicationSaveFailed
                 EditorError.DELETE -> medicationDeleteFailed
+                EditorError.ARCHIVE -> medicationArchiveFailed
                 null -> null
             },
+            doseCount = editingMedicationItem?.doseCount ?: 0,
             onBack = { if (!medicationOperation.inProgress) closeMedicationEditor() },
             onSave = viewModel::saveMedication,
+            onArchive = viewModel::archiveMedication,
             onDelete = viewModel::deleteMedication,
+        )
+        return
+    }
+
+    if (archivedHistoryId != null && archivedHistoryItem != null) {
+        MedicationHistoryScreen(
+            medication = archivedHistoryItem.medication,
+            item = archivedHistoryItem,
+            onBack = { archivedHistoryId = null },
+            onRestore = {
+                viewModel.restoreMedication(
+                    medication = archivedHistoryItem.medication,
+                    onRestored = {
+                        archivedHistoryId = null
+                        showMessage(medicationRestored)
+                    },
+                    onFailed = { showMessage(medicationActionFailedMessage) },
+                )
+            },
         )
         return
     }
@@ -347,7 +393,23 @@ fun HealthCenterApp(
                     pendingMedicationIds = pendingMedicationIds,
                     onAdd = ::openNewMedication,
                     onEdit = { openMedication(it) },
-                    onToggleTaken = viewModel::toggleMedicationTaken,
+                    onOpenArchived = { archivedHistoryId = it.id },
+                    onMark = viewModel::markDose,
+                    onChangeTime = viewModel::changeDoseTime,
+                    onRemoveDose = { medication, intake ->
+                        viewModel.removeDose(medication, intake) { removed ->
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = medicationDoseRemoved,
+                                    actionLabel = undoLabel,
+                                    duration = SnackbarDuration.Short,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreRemovedDose(removed)
+                                }
+                            }
+                        }
+                    },
                 )
                 AppTab.SETTINGS -> SettingsScreen(
                     state = state,
@@ -384,7 +446,8 @@ fun HealthCenterApp(
                             },
                         )
                     },
-                    medicationCount = medicationsState.medications.size,
+                    medicationCount = medicationsState.active.size +
+                        medicationsState.archived.size,
                     onExportMedications = { uri ->
                         viewModel.exportMedicationsCsv(
                             uri = uri,
@@ -406,16 +469,6 @@ fun HealthCenterApp(
                                 )
                             },
                             onFailed = { showMessage(importFailed) },
-                        )
-                    },
-                    onDeleteAllMedications = {
-                        viewModel.clearAllMedications(
-                            onCleared = {
-                                showMessage(medicationsDeleted)
-                            },
-                            onFailed = {
-                                showMessage(medicationsClearFailed)
-                            },
                         )
                     },
                 )

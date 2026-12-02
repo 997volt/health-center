@@ -4,7 +4,9 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import java.time.Instant
 
 @Entity(tableName = "medications")
@@ -12,17 +14,20 @@ data class MedicationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val name: String,
     val dosage: String? = null,
-    val frequency: String,
     val notes: String? = null,
     val createdAt: Long,
+    val times: Int = 1,
+    val period: String = FrequencyPeriod.DAILY.name,
+    val days: String = "",
+    val archivedAt: Long? = null,
 )
 
 /**
- * One "taken" mark per medication and local calendar day.
+ * One recorded dose: a scheduled local day plus its dose number.
  *
- * `epochDay` is the local date's epoch day, not a timestamp, so a day stays the same date even
- * if the stored instant crosses a DST boundary. The unique index makes a duplicated mark
- * impossible; the toggle reads and writes inside one transaction in the repository.
+ * The unique index makes a duplicated dose impossible. `dueDate` is the scheduled local
+ * calendar day (epoch day), so a weekly or monthly schedule can be matched without guessing;
+ * `takenAt` is the instant the dose was taken and is what the UI displays in the current zone.
  */
 @Entity(
     tableName = "medication_intakes",
@@ -36,13 +41,14 @@ data class MedicationEntity(
     ],
     indices = [
         Index("medicationId"),
-        Index(value = ["medicationId", "epochDay"], unique = true),
+        Index(value = ["medicationId", "dueDate", "slotIndex"], unique = true),
     ],
 )
 data class MedicationIntakeEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val medicationId: Long,
-    val epochDay: Long,
+    val dueDate: Long,
+    val slotIndex: Int,
     val takenAt: Long,
 )
 
@@ -50,16 +56,38 @@ fun MedicationEntity.toDomain(): Medication = Medication(
     id = id,
     name = name,
     dosage = dosage,
-    frequency = frequency,
     notes = notes,
     createdAt = Instant.ofEpochMilli(createdAt),
+    times = times,
+    period = FrequencyPeriod.entries.firstOrNull { it.name == period } ?: FrequencyPeriod.DAILY,
+    days = days.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().sorted(),
+    archivedAt = archivedAt?.let(Instant::ofEpochMilli),
 )
 
 fun Medication.toEntity(): MedicationEntity = MedicationEntity(
     id = id,
     name = name,
     dosage = dosage,
-    frequency = frequency,
     notes = notes,
     createdAt = createdAt.toEpochMilli(),
+    times = times,
+    period = period.name,
+    days = days.joinToString(","),
+    archivedAt = archivedAt?.toEpochMilli(),
+)
+
+fun MedicationIntakeEntity.toDomain(): MedicationIntake = MedicationIntake(
+    id = id,
+    medicationId = medicationId,
+    dueDate = dueDate,
+    slotIndex = slotIndex,
+    takenAt = Instant.ofEpochMilli(takenAt),
+)
+
+fun MedicationIntake.toEntity(): MedicationIntakeEntity = MedicationIntakeEntity(
+    id = id,
+    medicationId = medicationId,
+    dueDate = dueDate,
+    slotIndex = slotIndex,
+    takenAt = takenAt.toEpochMilli(),
 )

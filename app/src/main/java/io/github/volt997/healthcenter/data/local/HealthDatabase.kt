@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MedicationEntity::class,
         MedicationIntakeEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -23,9 +23,6 @@ abstract class HealthDatabase : RoomDatabase() {
     companion object {
         /**
          * v1 → v2: add the medication list and its one-mark-per-day intake table.
-         *
-         * The readings table is untouched. There is deliberately no destructive fallback: a
-         * journal that needs a migration must migrate, never reset.
          */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -59,13 +56,79 @@ abstract class HealthDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v2 → v3: a medication gains a structured schedule (times, period, assigned days) and an
+         * archive timestamp; a dose gains a scheduled day and a dose number instead of the old
+         * one-mark-per-day epoch column.
+         *
+         * The tables are rebuilt, not altered: SQLite cannot drop the old unique index or change
+         * the primary shape in place. Every existing mark becomes dose 1 on its recorded day, and
+         * every existing free-text frequency becomes 1 × daily, because there are no released
+         * users whose text would need parsing. The readings table is untouched.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `medications_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`dosage` TEXT, " +
+                        "`notes` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`times` INTEGER NOT NULL, " +
+                        "`period` TEXT NOT NULL, " +
+                        "`days` TEXT NOT NULL, " +
+                        "`archivedAt` INTEGER)",
+                )
+                db.execSQL(
+                    "INSERT INTO `medications_new` " +
+                        "(`id`, `name`, `dosage`, `notes`, `createdAt`, `times`, `period`, " +
+                        "`days`, `archivedAt`) " +
+                        "SELECT `id`, `name`, `dosage`, `notes`, `createdAt`, 1, 'DAILY', '', " +
+                        "NULL FROM `medications`",
+                )
+                db.execSQL("DROP TABLE `medications`")
+                db.execSQL("ALTER TABLE `medications_new` RENAME TO `medications`")
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `medication_intakes_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`medicationId` INTEGER NOT NULL, " +
+                        "`dueDate` INTEGER NOT NULL, " +
+                        "`slotIndex` INTEGER NOT NULL, " +
+                        "`takenAt` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`medicationId`) REFERENCES `medications`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                db.execSQL(
+                    "INSERT INTO `medication_intakes_new` " +
+                        "(`id`, `medicationId`, `dueDate`, `slotIndex`, `takenAt`) " +
+                        "SELECT `id`, `medicationId`, `epochDay`, 0, `takenAt` " +
+                        "FROM `medication_intakes`",
+                )
+                db.execSQL("DROP TABLE `medication_intakes`")
+                db.execSQL(
+                    "ALTER TABLE `medication_intakes_new` RENAME TO `medication_intakes`",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_medication_intakes_medicationId` " +
+                        "ON `medication_intakes` (`medicationId`)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_medication_intakes_medicationId_dueDate_slotIndex` " +
+                        "ON `medication_intakes` (`medicationId`, `dueDate`, `slotIndex`)",
+                )
+            }
+        }
+
         fun create(context: Context): HealthDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 HealthDatabase::class.java,
                 "health-center.db",
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

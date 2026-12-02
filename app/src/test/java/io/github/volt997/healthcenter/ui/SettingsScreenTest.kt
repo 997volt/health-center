@@ -38,7 +38,6 @@ class SettingsScreenTest {
         medicationCount: Int = 0,
         onExportMedications: (Uri) -> Unit = {},
         onImportMedications: (Uri) -> Unit = {},
-        onDeleteAllMedications: () -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -53,7 +52,6 @@ class SettingsScreenTest {
                     medicationCount = medicationCount,
                     onExportMedications = onExportMedications,
                     onImportMedications = onImportMedications,
-                    onDeleteAllMedications = onDeleteAllMedications,
                 )
             }
         }
@@ -135,38 +133,6 @@ class SettingsScreenTest {
             .performScrollToNode(hasTestTag(TestTags.SETTINGS_EXPORT_MEDICATIONS))
         compose.onNodeWithText(
             context.getString(R.string.settings_export_medications_empty),
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun deletingAllMedicationsRequiresConfirmation() {
-        var deleted = false
-        screening(
-            medicationCount = 2,
-            onDeleteAllMedications = { deleted = true },
-        )
-
-        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
-            .performScrollToNode(hasTestTag(TestTags.SETTINGS_CLEAR_MEDICATIONS))
-        compose.onNodeWithTag(TestTags.SETTINGS_CLEAR_MEDICATIONS).performClick()
-        compose.onNodeWithText(
-            context.getString(R.string.settings_delete_medications_dialog_title),
-        ).assertIsDisplayed()
-        compose.onNodeWithText(
-            context.getString(R.string.settings_delete_medications_confirm),
-        ).performClick()
-
-        assertThat(deleted).isTrue()
-    }
-
-    @Test
-    fun deletingAllMedicationsIsDisabledWhenTheListIsEmpty() {
-        screening(medicationCount = 0)
-
-        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
-            .performScrollToNode(hasTestTag(TestTags.SETTINGS_CLEAR_MEDICATIONS))
-        compose.onNodeWithText(
-            context.getString(R.string.settings_delete_medications_empty),
         ).assertIsDisplayed()
     }
 

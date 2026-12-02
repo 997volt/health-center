@@ -2,7 +2,10 @@ package io.github.volt997.healthcenter.ui.medications
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,16 +18,34 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,15 +55,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import io.github.volt997.healthcenter.ui.MedicationUiItem
 import io.github.volt997.healthcenter.ui.MedicationsUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
-import io.github.volt997.healthcenter.ui.components.AppFilterChip
 import io.github.volt997.healthcenter.ui.components.CenteredMessage
 import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.PrimaryActionButton
@@ -51,26 +72,35 @@ import io.github.volt997.healthcenter.ui.format.LocalNow
 import io.github.volt997.healthcenter.ui.format.currentLocale
 import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import io.github.volt997.healthcenter.ui.theme.TileAccent
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import kotlin.math.min
 
 /**
- * The medication list and the daily taken log in one place.
+ * The medication list, its doses and the archive.
  *
- * The card is both the list row and the history: a chip marks today, and the strip under it shows
- * the last 30 days. The frequency is a label; the app never guesses which days a medication is
- * "due", so an unmarked day is not presented as a failure.
+ * A dose is the unit of record, not a medication-day: a 3 × daily medication shows three controls
+ * today and marking one leaves the other two open. Weekly and monthly schedules show their
+ * assigned days and only offer a control on a scheduled day.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MedicationsScreen(
     state: MedicationsUiState,
     pendingMedicationIds: Set<Long>,
     onAdd: () -> Unit,
     onEdit: (Medication) -> Unit,
-    onToggleTaken: (Long) -> Unit,
+    onOpenArchived: (Medication) -> Unit,
+    onMark: (Medication, Int, Instant) -> Unit,
+    onChangeTime: (Medication, MedicationIntake, Instant) -> Unit,
+    onRemoveDose: (Medication, MedicationIntake) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -86,13 +116,77 @@ fun MedicationsScreen(
     val zone = ZoneId.systemDefault()
     val today = now.atZone(zone).toLocalDate()
     val locale = currentLocale()
+    var archivedExpanded by rememberSaveable { mutableStateOf(false) }
+    var timeTarget by remember { mutableStateOf<TimeTarget?>(null) }
+    var removeTarget by remember { mutableStateOf<RemoveTarget?>(null) }
+
+    val totalDoses = state.active.sumOf { it.medication.dosesOn(today) }
+    val takenDoses = state.active.sumOf { item ->
+        val doses = item.medication.dosesOn(today)
+        item.intakesOn(today.toEpochDay()).count { it.slotIndex in 0 until doses }
+    }
+
+    timeTarget?.let { target ->
+        DoseTimeDialog(
+            date = target.dueDate,
+            initial = target.existing?.takenAt,
+            now = now,
+            title = if (target.existing == null) {
+                stringResource(R.string.medication_mark_taken)
+            } else {
+                stringResource(R.string.medication_change_time)
+            },
+            onDismiss = { timeTarget = null },
+            onConfirm = { instant ->
+                timeTarget = null
+                val existing = target.existing
+                if (existing == null) {
+                    onMark(target.medication, target.slotIndex, instant)
+                } else {
+                    onChangeTime(target.medication, existing, instant)
+                }
+            },
+        )
+    }
+
+    removeTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { removeTarget = null },
+            title = { Text(stringResource(R.string.medication_remove_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.medication_remove_body,
+                        target.medication.name,
+                        timeLabel(target.intake.takenAt, zone, locale),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        removeTarget = null
+                        onRemoveDose(target.medication, target.intake)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_remove),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { removeTarget = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
     val date = stringResource(
         R.string.medications_today_date,
         DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(today),
     ).uppercase(locale)
-    val takenToday = state.medications.count { item ->
-        item.takenDays.contains(today.toEpochDay())
-    }
 
     LazyColumn(
         modifier = modifier
@@ -110,7 +204,7 @@ fun MedicationsScreen(
             )
         }
 
-        if (state.medications.isEmpty()) {
+        if (state.active.isEmpty() && state.archived.isEmpty()) {
             item(key = "empty") {
                 AppCard {
                     Text(
@@ -135,31 +229,99 @@ fun MedicationsScreen(
                 }
             }
         } else {
-            item(key = "summary") {
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.medications_summary,
-                        state.medications.size,
-                        takenToday,
-                        state.medications.size,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+            if (totalDoses > 0) {
+                item(key = "summary") {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.medications_summary,
+                            totalDoses,
+                            takenDoses,
+                            totalDoses,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            } else {
+                item(key = "summary") {
+                    Text(
+                        text = stringResource(R.string.medications_nothing_scheduled),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
-            items(
-                items = state.medications,
-                key = { it.medication.id },
-            ) { item ->
+
+            items(items = state.active, key = { it.medication.id }) { item ->
                 MedicationCard(
                     item = item,
                     today = today,
                     zone = zone,
+                    locale = locale,
                     isPending = item.medication.id in pendingMedicationIds,
                     onEdit = { onEdit(item.medication) },
-                    onToggleTaken = { onToggleTaken(item.medication.id) },
+                    onMark = { slot -> timeTarget = TimeTarget(item.medication, today, slot, null) },
+                    onChangeTime = { intake ->
+                        timeTarget = TimeTarget(item.medication, today, intake.slotIndex, intake)
+                    },
+                    onRemove = { intake -> removeTarget = RemoveTarget(item.medication, intake) },
                 )
+            }
+
+            if (state.active.isEmpty()) {
+                item(key = "no_active") {
+                    Text(
+                        text = stringResource(R.string.medications_no_active),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        if (state.archived.isNotEmpty()) {
+            item(key = "archived_header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.MEDS_ARCHIVED_TOGGLE)
+                        .padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.medications_archived),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = state.archived.size.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    IconButton(onClick = { archivedExpanded = !archivedExpanded }) {
+                        Icon(
+                            imageVector = if (archivedExpanded) {
+                                Icons.Filled.ExpandLess
+                            } else {
+                                Icons.Filled.ExpandMore
+                            },
+                            contentDescription = stringResource(R.string.medications_archived),
+                        )
+                    }
+                }
+            }
+            if (archivedExpanded) {
+                items(items = state.archived, key = { "archived-${it.medication.id}" }) { item ->
+                    ArchivedCard(
+                        item = item,
+                        zone = zone,
+                        locale = locale,
+                        onClick = { onOpenArchived(item.medication) },
+                    )
+                }
             }
         }
 
@@ -188,19 +350,34 @@ fun MedicationsScreen(
     }
 }
 
+private data class TimeTarget(
+    val medication: Medication,
+    val dueDate: LocalDate,
+    val slotIndex: Int,
+    val existing: MedicationIntake?,
+)
+
+private data class RemoveTarget(
+    val medication: Medication,
+    val intake: MedicationIntake,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MedicationCard(
     item: MedicationUiItem,
     today: LocalDate,
     zone: ZoneId,
+    locale: Locale,
     isPending: Boolean,
     onEdit: () -> Unit,
-    onToggleTaken: () -> Unit,
+    onMark: (Int) -> Unit,
+    onChangeTime: (MedicationIntake) -> Unit,
+    onRemove: (MedicationIntake) -> Unit,
 ) {
     val medication = item.medication
-    val takenToday = item.takenDays.contains(today.toEpochDay())
-    val subtitle = listOfNotNull(medication.dosage, medication.frequency)
-        .joinToString(" · ")
+    val dosesToday = medication.dosesOn(today)
+    val subtitle = scheduleLabel(medication, locale)
 
     AppCard {
         Row(
@@ -229,13 +406,11 @@ private fun MedicationCard(
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 medication.notes?.let { notes ->
-                    // Notes are the "with food" / "morning only" context; hiding them until the
-                    // editor opens makes the field write-only.
                     Text(
                         text = notes,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontStyle = FontStyle.Italic,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
@@ -248,36 +423,59 @@ private fun MedicationCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
-                    contentDescription = stringResource(
-                        R.string.medication_edit,
-                        medication.name,
-                    ),
+                    contentDescription = stringResource(R.string.medication_edit, medication.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
         Spacer(Modifier.height(10.dp))
-        AppFilterChip(
-            selected = takenToday,
-            onClick = onToggleTaken,
-            label = stringResource(
-                if (takenToday) R.string.medication_taken_today else R.string.medication_mark_taken,
-            ),
-            testTag = TestTags.MEDS_TAKEN_PREFIX + medication.id,
-            leadingIcon = if (takenToday) {
-                {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+        if (dosesToday == 0) {
+            val next = medication.nextScheduledOn(today)
+            Text(
+                text = buildString {
+                    append(stringResource(R.string.medication_no_dose_today))
+                    if (next != null) {
+                        append(" · ")
+                        append(
+                            stringResource(
+                                R.string.medication_next_dose,
+                                DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(next),
+                            ),
+                        )
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (slot in 0 until dosesToday) {
+                    val intake = item.intakeOn(today.toEpochDay(), slot)
+                    DoseControl(
+                        medication = medication,
+                        slotIndex = slot,
+                        intake = intake,
+                        enabled = !isPending,
+                        zone = zone,
+                        locale = locale,
+                        onMark = { onMark(slot) },
+                        onChangeTime = onChangeTime,
+                        onRemove = onRemove,
+                        showDoseNumber = dosesToday > 1,
                     )
                 }
-            } else {
-                null
-            },
-            enabled = !isPending,
-        )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = progressLabel(medication, item, today),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Spacer(Modifier.height(14.dp))
         Text(
@@ -287,7 +485,7 @@ private fun MedicationCard(
         )
         Spacer(Modifier.height(6.dp))
         MedicationStrip(
-            takenDays = item.takenDays,
+            item = item,
             createdAt = medication.createdAt,
             today = today,
             zone = zone,
@@ -296,21 +494,200 @@ private fun MedicationCard(
 }
 
 @Composable
+private fun DoseControl(
+    medication: Medication,
+    slotIndex: Int,
+    intake: MedicationIntake?,
+    enabled: Boolean,
+    zone: ZoneId,
+    locale: Locale,
+    onMark: () -> Unit,
+    onChangeTime: (MedicationIntake) -> Unit,
+    onRemove: (MedicationIntake) -> Unit,
+    showDoseNumber: Boolean,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val testTag = "${TestTags.MEDS_DOSE_PREFIX}${medication.id}-$slotIndex"
+    Box {
+        if (intake == null) {
+            FilterChip(
+                selected = false,
+                onClick = onMark,
+                enabled = enabled,
+                label = {
+                    Text(
+                        text = when {
+                            showDoseNumber -> stringResource(
+                                R.string.medication_dose_number,
+                                slotIndex + 1,
+                            )
+
+                            else -> stringResource(R.string.medication_mark_taken)
+                        },
+                    )
+                },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag(testTag),
+            )
+        } else {
+            FilterChip(
+                selected = true,
+                onClick = { menuOpen = true },
+                enabled = enabled,
+                label = {
+                    Text(
+                        text = when {
+                            showDoseNumber -> stringResource(
+                                R.string.medication_dose_taken_at,
+                                slotIndex + 1,
+                                timeLabel(intake.takenAt, zone, locale),
+                            )
+
+                            else -> stringResource(
+                                R.string.medication_taken_at,
+                                timeLabel(intake.takenAt, zone, locale),
+                            )
+                        },
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                trailingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.medication_dose_options),
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag(testTag),
+            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.medication_change_time)) },
+                    onClick = {
+                        menuOpen = false
+                        onChangeTime(intake)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.medication_remove_mark)) },
+                    onClick = {
+                        menuOpen = false
+                        onRemove(intake)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArchivedCard(
+    item: MedicationUiItem,
+    zone: ZoneId,
+    locale: Locale,
+    onClick: () -> Unit,
+) {
+    val medication = item.medication
+    val lastTaken = item.lastTaken
+    AppCard(
+        onClick = onClick,
+        modifier = Modifier.testTag(TestTags.MEDS_ARCHIVED_PREFIX + medication.id),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(
+                icon = Icons.Filled.Medication,
+                accent = TileAccent.Indigo,
+                size = 42.dp,
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = medication.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = scheduleLabel(medication, locale),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = buildString {
+                        append(
+                            pluralStringResource(
+                                R.plurals.medication_doses_recorded,
+                                item.doseCount,
+                                item.doseCount,
+                            ),
+                        )
+                        append(" · ")
+                        append(
+                            if (lastTaken == null) {
+                                stringResource(R.string.medication_never_taken)
+                            } else {
+                                stringResource(
+                                    R.string.medication_last_taken,
+                                    DateTimeFormatter.ofPattern("d MMM", locale)
+                                        .format(lastTaken.atZone(zone)),
+                                )
+                            },
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                medication.archivedAt?.let { archivedAt ->
+                    Text(
+                        text = stringResource(
+                            R.string.medication_archived_on,
+                            DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                                .format(archivedAt.atZone(zone)),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun MedicationStrip(
-    takenDays: Set<Long>,
+    item: MedicationUiItem,
     createdAt: Instant,
     today: LocalDate,
     zone: ZoneId,
 ) {
-    val start = today.minusDays(DAYS_SHOWN - 1L)
-    val days = List(DAYS_SHOWN) { index -> start.plusDays(index.toLong()) }
-    val takenInWindow = days.count { takenDays.contains(it.toEpochDay()) }
-    // The dots encode taken with a fill and everything else with an outline, so the meaning
-    // survives colour blindness; the count keeps the history available to a screen reader.
+    val medication = item.medication
+    val days = List(DAYS_SHOWN) { index -> today.minusDays((DAYS_SHOWN - 1L) - index) }
+    val markedDays = days.count { day ->
+        item.intakesOn(day.toEpochDay()).any { it.slotIndex in 0 until medication.dosesOn(day) }
+    }
     val description = pluralStringResource(
         R.plurals.medications_strip_description,
-        takenInWindow,
-        takenInWindow,
+        markedDays,
+        markedDays,
     )
     val startedOn = createdAt.atZone(zone).toLocalDate()
     val takenColor = MaterialTheme.colorScheme.primary
@@ -328,18 +705,42 @@ private fun MedicationStrip(
         val radius = min(4.dp.toPx(), slotWidth * 0.28f)
         val centerY = size.height / 2f
         days.forEachIndexed { index, day ->
-            val taken = takenDays.contains(day.toEpochDay())
+            val scheduled = medication.dosesOn(day)
+            val marked = item.intakesOn(day.toEpochDay()).count { it.slotIndex in 0 until scheduled }
             val beforeStart = day < startedOn
             val center = Offset(slotWidth * (index + 0.5f), centerY)
-            if (taken) {
-                drawCircle(color = takenColor, radius = radius, center = center)
-            } else {
-                drawCircle(
-                    color = if (beforeStart) beforeStartColor else untakenColor,
-                    radius = radius * 0.85f,
-                    center = center,
-                    style = Stroke(width = 1.dp.toPx()),
-                )
+            when {
+                scheduled == 0 || beforeStart -> {
+                    drawCircle(
+                        color = beforeStartColor,
+                        radius = radius * 0.85f,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
+
+                marked >= scheduled -> {
+                    drawCircle(color = takenColor, radius = radius, center = center)
+                }
+
+                marked > 0 -> {
+                    drawCircle(
+                        color = untakenColor,
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                    drawCircle(color = takenColor, radius = radius * 0.45f, center = center)
+                }
+
+                else -> {
+                    drawCircle(
+                        color = untakenColor,
+                        radius = radius * 0.85f,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
             }
             if (index == days.lastIndex) {
                 drawCircle(
@@ -350,6 +751,109 @@ private fun MedicationStrip(
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DoseTimeDialog(
+    date: LocalDate,
+    initial: Instant?,
+    now: Instant,
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: (Instant) -> Unit,
+) {
+    val zone = ZoneId.systemDefault()
+    val initialLocal = (initial ?: now).atZone(zone).toLocalTime()
+    val state = rememberTimePickerState(
+        initialHour = initialLocal.hour,
+        initialMinute = initialLocal.minute,
+        is24Hour = true,
+    )
+    var error by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                TimePicker(state = state)
+                if (error) {
+                    Text(
+                        text = stringResource(R.string.error_time_in_future),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val chosen = date.atTime(LocalTime.of(state.hour, state.minute))
+                        .atZone(zone)
+                        .toInstant()
+                    if (chosen.isAfter(now)) {
+                        error = true
+                    } else {
+                        onConfirm(chosen)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun progressLabel(medication: Medication, item: MedicationUiItem, today: LocalDate): String {
+    val taken = when (medication.period) {
+        FrequencyPeriod.DAILY -> item.intakesOn(today.toEpochDay()).size
+        FrequencyPeriod.WEEKLY -> {
+            val monday = today.with(DayOfWeek.MONDAY)
+            val sunday = monday.plusDays(6)
+            item.intakesByDay.keys.count { day ->
+                LocalDate.ofEpochDay(day) in monday..sunday
+            }
+        }
+
+        FrequencyPeriod.MONTHLY -> {
+            val month = YearMonth.from(today)
+            item.intakesByDay.keys.count { day ->
+                YearMonth.from(LocalDate.ofEpochDay(day)) == month
+            }
+        }
+    }
+    val shown = taken.coerceAtMost(medication.times)
+    return when (medication.period) {
+        FrequencyPeriod.DAILY -> pluralStringResource(
+            R.plurals.medication_progress_daily,
+            medication.times,
+            shown,
+            medication.times,
+        )
+
+        FrequencyPeriod.WEEKLY -> pluralStringResource(
+            R.plurals.medication_progress_weekly,
+            medication.times,
+            shown,
+            medication.times,
+        )
+
+        FrequencyPeriod.MONTHLY -> pluralStringResource(
+            R.plurals.medication_progress_monthly,
+            medication.times,
+            shown,
+            medication.times,
+        )
     }
 }
 

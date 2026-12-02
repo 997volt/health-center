@@ -2,9 +2,10 @@ package io.github.volt997.healthcenter.data.local
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import java.io.File
 import androidx.room.Room
 import com.google.common.truth.Truth.assertThat
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -16,9 +17,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * A real v1 database file is upgraded with the committed migration and then Room validates the
- * v2 schema. This catches a migration that drops the reading journal or forgets one of the new
- * tables/indexes without needing the Room testing artifact's schema JSON serialization.
+ * Real database files are upgraded with the committed migrations and then Room validates the
+ * current schema. This catches a migration that drops the reading journal, forgets one of the
+ * medication tables, or loses a recorded dose without needing the Room testing artifact.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -36,38 +37,30 @@ class HealthDatabaseMigrationTest {
         context.deleteDatabase(databaseName)
     }
 
-    /**
-     * The hand-built v1 fixture only proves what it claims while its identity hash matches the
-     * committed v1 schema. Without this, editing 1.json or the fixture would leave the migration
-     * test passing against a database shape no released build ever wrote.
-     */
+    private fun openDatabase(): HealthDatabase = Room.databaseBuilder(
+        context,
+        HealthDatabase::class.java,
+        databaseName,
+    )
+        .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3)
+        .allowMainThreadQueries()
+        .build()
+
     @Test
-    fun theFixtureMatchesTheCommittedVersion1Schema() {
-        val schema = sequenceOf(
-            File("schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json"),
-            File("app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/1.json"),
-        ).first { it.exists() }
-
-        val hash = Regex("\"identityHash\":\\s*\"([0-9a-f]+)\"")
-            .find(schema.readText())
-            ?.groupValues
-            ?.get(1)
-
-        assertThat(hash).isEqualTo(FIXTURE_IDENTITY_HASH)
+    fun theVersion1FixtureMatchesTheCommittedSchema() {
+        assertThat(schemaHash(1)).isEqualTo(FIXTURE_V1_IDENTITY_HASH)
     }
 
     @Test
-    fun migrate1To2KeepsReadingsAndCreatesMedicationTables() = runTest {
+    fun theVersion2FixtureMatchesTheCommittedSchema() {
+        assertThat(schemaHash(2)).isEqualTo(FIXTURE_V2_IDENTITY_HASH)
+    }
+
+    @Test
+    fun migratingVersion1KeepsReadingsAndCreatesTheMedicationTables() = runTest {
         createVersion1Database()
 
-        val database = Room.databaseBuilder(
-            context,
-            HealthDatabase::class.java,
-            databaseName,
-        )
-            .addMigrations(HealthDatabase.MIGRATION_1_2)
-            .allowMainThreadQueries()
-            .build()
+        val database = openDatabase()
         try {
             val readings = database.readingDao().observeAll().first()
             assertThat(readings).hasSize(1)
@@ -77,15 +70,16 @@ class HealthDatabaseMigrationTest {
                 MedicationEntity(
                     name = "Metformin",
                     dosage = "500 mg",
-                    frequency = "Twice daily",
                     createdAt = 1_000L,
+                    times = 3,
                 ),
             )
             assertThat(
                 database.medicationDao().insertIntake(
                     MedicationIntakeEntity(
                         medicationId = medicationId,
-                        epochDay = 20_000L,
+                        dueDate = 20_000L,
+                        slotIndex = 2,
                         takenAt = 2_000L,
                     ),
                 ),
@@ -96,11 +90,45 @@ class HealthDatabaseMigrationTest {
         }
     }
 
-    private fun createVersion1Database() {
-        val file = context.getDatabasePath(databaseName)
-        file.parentFile?.mkdirs()
-        val database = SQLiteDatabase.openOrCreateDatabase(file, null)
+    @Test
+    fun migratingVersion2KeepsTheMedicationAndItsDoseAsSlotZero() = runTest {
+        createVersion2Database()
+
+        val database = openDatabase()
         try {
+            val medication = database.medicationDao().allMedications().single()
+            assertThat(medication.name).isEqualTo("Metformin")
+            assertThat(medication.times).isEqualTo(1)
+            assertThat(medication.period).isEqualTo(FrequencyPeriod.DAILY.name)
+            assertThat(medication.days).isEmpty()
+            assertThat(medication.archivedAt).isNull()
+
+            val intake = database.medicationDao().allIntakes().single()
+            assertThat(intake.dueDate).isEqualTo(20_000L)
+            assertThat(intake.slotIndex).isEqualTo(0)
+            assertThat(intake.takenAt).isEqualTo(2_000L)
+
+            val readings = database.readingDao().observeAll().first()
+            assertThat(readings).hasSize(1)
+            assertThat(readings.single().note).isEqualTo("kept")
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun schemaHash(version: Int): String? {
+        val schema = sequenceOf(
+            File("schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/$version.json"),
+            File("app/schemas/io.github.volt997.healthcenter.data.local.HealthDatabase/$version.json"),
+        ).first { it.exists() }
+        return Regex("\"identityHash\":\\s*\"([0-9a-f]+)\"")
+            .find(schema.readText())
+            ?.groupValues
+            ?.get(1)
+    }
+
+    private fun createVersion1Database() {
+        withDatabase { database ->
             database.execSQL(
                 "CREATE TABLE IF NOT EXISTS `readings` (" +
                     "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -116,32 +144,110 @@ class HealthDatabaseMigrationTest {
                     "`note` TEXT)",
             )
             database.execSQL(
+                "CREATE TABLE IF NOT EXISTS `android_metadata` (locale TEXT)",
+            )
+            database.execSQL("INSERT INTO android_metadata (locale) VALUES ('en_US')")
+            database.execSQL(
+                "INSERT INTO readings (metric, recordedAt, systolic, diastolic, note) " +
+                    "VALUES ('BLOOD_PRESSURE', 1000, 118, 76, 'kept')",
+            )
+            database.version = 1
+            database.execSQL(
                 "CREATE TABLE IF NOT EXISTS room_master_table " +
                     "(id INTEGER PRIMARY KEY, identity_hash TEXT)",
             )
             database.execSQL(
                 "INSERT OR REPLACE INTO room_master_table (id, identity_hash) " +
-                    "VALUES (42, '$FIXTURE_IDENTITY_HASH')",
+                    "VALUES (42, '$FIXTURE_V1_IDENTITY_HASH')",
+            )
+        }
+    }
+
+    private fun createVersion2Database() {
+        withDatabase { database ->
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS `readings` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`metric` TEXT NOT NULL, " +
+                    "`recordedAt` INTEGER NOT NULL, " +
+                    "`systolic` INTEGER, " +
+                    "`diastolic` INTEGER, " +
+                    "`pulse` INTEGER, " +
+                    "`glucoseMgDl` REAL, " +
+                    "`mealContext` TEXT, " +
+                    "`weightKg` REAL, " +
+                    "`bodyFatPercent` REAL, " +
+                    "`note` TEXT)",
             )
             database.execSQL(
-                "CREATE TABLE IF NOT EXISTS android_metadata (locale TEXT)",
+                "CREATE TABLE IF NOT EXISTS `medications` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`dosage` TEXT, " +
+                    "`frequency` TEXT NOT NULL, " +
+                    "`notes` TEXT, " +
+                    "`createdAt` INTEGER NOT NULL)",
             )
             database.execSQL(
-                "INSERT INTO android_metadata (locale) VALUES ('en_US')",
+                "CREATE TABLE IF NOT EXISTS `medication_intakes` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`medicationId` INTEGER NOT NULL, " +
+                    "`epochDay` INTEGER NOT NULL, " +
+                    "`takenAt` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`medicationId`) REFERENCES `medications`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE)",
             )
             database.execSQL(
-                "INSERT INTO readings " +
-                    "(metric, recordedAt, systolic, diastolic, note) " +
+                "CREATE INDEX IF NOT EXISTS `index_medication_intakes_medicationId` " +
+                    "ON `medication_intakes` (`medicationId`)",
+            )
+            database.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_medication_intakes_medicationId_epochDay` " +
+                    "ON `medication_intakes` (`medicationId`, `epochDay`)",
+            )
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS `android_metadata` (locale TEXT)",
+            )
+            database.execSQL("INSERT INTO android_metadata (locale) VALUES ('en_US')")
+            database.execSQL(
+                "INSERT INTO readings (metric, recordedAt, systolic, diastolic, note) " +
                     "VALUES ('BLOOD_PRESSURE', 1000, 118, 76, 'kept')",
             )
-            database.version = 1
+            database.execSQL(
+                "INSERT INTO medications " +
+                    "(name, dosage, frequency, notes, createdAt) " +
+                    "VALUES ('Metformin', '500 mg', 'Twice daily', NULL, 1000)",
+            )
+            database.execSQL(
+                "INSERT INTO medication_intakes " +
+                    "(medicationId, epochDay, takenAt) VALUES (1, 20000, 2000)",
+            )
+            database.version = 2
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS room_master_table " +
+                    "(id INTEGER PRIMARY KEY, identity_hash TEXT)",
+            )
+            database.execSQL(
+                "INSERT OR REPLACE INTO room_master_table (id, identity_hash) " +
+                    "VALUES (42, '$FIXTURE_V2_IDENTITY_HASH')",
+            )
+        }
+    }
+
+    private fun withDatabase(block: (SQLiteDatabase) -> Unit) {
+        val file = context.getDatabasePath(databaseName)
+        file.parentFile?.mkdirs()
+        val database = SQLiteDatabase.openOrCreateDatabase(file, null)
+        try {
+            block(database)
         } finally {
             database.close()
         }
     }
 
     private companion object {
-        /** Copied from the committed v1 schema; [theFixtureMatchesTheCommittedVersion1Schema]. */
-        const val FIXTURE_IDENTITY_HASH = "1a5a9ab85601ee2a2dc5de33374da032"
+        const val FIXTURE_V1_IDENTITY_HASH = "1a5a9ab85601ee2a2dc5de33374da032"
+        const val FIXTURE_V2_IDENTITY_HASH = "562497bce34e5e3260ee98ee941bdf3c"
     }
 }

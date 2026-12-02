@@ -3,8 +3,7 @@ package io.github.volt997.healthcenter.data
 import androidx.room.Room
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.data.local.HealthDatabase
-import io.github.volt997.healthcenter.data.local.MedicationEntity
-import io.github.volt997.healthcenter.data.local.MedicationIntakeEntity
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationCsv
 import java.time.Instant
@@ -40,17 +39,29 @@ class MedicationRepositoryTest {
         database.close()
     }
 
-    private fun medication(name: String = "Metformin") = Medication(
-        name = name,
-        dosage = "500 mg",
-        frequency = "Twice daily",
-        createdAt = Instant.parse("2026-05-24T08:00:00Z"),
-    )
+    private suspend fun savedMedication(
+        name: String = "Metformin",
+        times: Int = 1,
+        period: FrequencyPeriod = FrequencyPeriod.DAILY,
+        days: List<Int> = emptyList(),
+    ): Medication {
+        repository.save(
+            Medication(
+                name = name,
+                dosage = "500 mg",
+                notes = null,
+                createdAt = Instant.parse("2026-05-24T08:00:00Z"),
+                times = times,
+                period = period,
+                days = days,
+            ),
+        )
+        return repository.medications.first().first { it.name == name }
+    }
 
     @Test
     fun saveInsertsThenUpdatesTheSameMedication() = runTest {
-        repository.save(medication())
-        val saved = repository.medications.first().single()
+        val saved = savedMedication()
 
         repository.save(saved.copy(name = "Metformin SR", notes = "with food"))
 
@@ -61,101 +72,118 @@ class MedicationRepositoryTest {
     }
 
     @Test
-    fun togglingADayMarksItThenClearsIt() = runTest {
-        val id = database.medicationDao().insertMedication(
-            MedicationEntity(
-                name = "Metformin",
-                frequency = "Twice daily",
-                createdAt = 1_000L,
-            ),
-        )
+    fun markingOneDoseLeavesTheOthersOpen() = runTest {
+        val medication = savedMedication(times = 3)
+        val day = 20_000L
 
-        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 2_000L)
-        assertThat(repository.takenDays.first()[id]).containsExactly(20_000L)
+        assertThat(repository.mark(medication.id, day, 0, Instant.ofEpochMilli(1_000))).isTrue()
+        assertThat(repository.mark(medication.id, day, 1, Instant.ofEpochMilli(2_000))).isTrue()
+        assertThat(repository.mark(medication.id, day, 1, Instant.ofEpochMilli(3_000))).isFalse()
 
-        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 3_000L)
-        assertThat(repository.takenDays.first()[id].orEmpty()).isEmpty()
+        val marks = repository.intakes.first()
+        assertThat(marks.map { it.slotIndex }).containsExactly(0, 1)
     }
 
     @Test
-    fun aSecondIntakeOnTheSameDayIsRejected() = runTest {
-        val id = database.medicationDao().insertMedication(
-            MedicationEntity(
-                name = "Metformin",
-                frequency = "Twice daily",
-                createdAt = 1_000L,
-            ),
-        )
-        val dao = database.medicationDao()
+    fun unmarkingRemovesOnlyThatDose() = runTest {
+        val medication = savedMedication(times = 2)
+        repository.mark(medication.id, 20_000L, 0, Instant.ofEpochMilli(1_000))
+        repository.mark(medication.id, 20_000L, 1, Instant.ofEpochMilli(2_000))
 
-        val first = dao.insertIntake(
-            MedicationIntakeEntity(medicationId = id, epochDay = 20_000L, takenAt = 2_000L),
-        )
-        val second = dao.insertIntake(
-            MedicationIntakeEntity(medicationId = id, epochDay = 20_000L, takenAt = 3_000L),
-        )
+        assertThat(repository.unmark(medication.id, 20_000L, 0)).isTrue()
 
-        assertThat(first).isNotEqualTo(-1L)
-        assertThat(second).isEqualTo(-1L)
-        assertThat(repository.takenDays.first()[id]).containsExactly(20_000L)
+        assertThat(repository.intakes.first().map { it.slotIndex }).containsExactly(1)
     }
 
     @Test
-    fun clearingRemovesEveryMedicationAndItsMarks() = runTest {
-        val dao = database.medicationDao()
-        val first = dao.insertMedication(
-            MedicationEntity(name = "Metformin", frequency = "Twice daily", createdAt = 1_000L),
-        )
-        val second = dao.insertMedication(
-            MedicationEntity(name = "Vitamin D", frequency = "Once daily", createdAt = 2_000L),
-        )
-        repository.toggleTaken(first, epochDay = 20_000L)
-        repository.toggleTaken(second, epochDay = 20_001L)
+    fun changingTheTimeKeepsTheSameDose() = runTest {
+        val medication = savedMedication(times = 2)
+        repository.mark(medication.id, 20_000L, 1, Instant.ofEpochMilli(1_000))
 
-        repository.clear()
+        assertThat(
+            repository.changeTime(medication.id, 20_000L, 1, Instant.ofEpochMilli(9_000)),
+        ).isTrue()
+
+        val mark = repository.intakes.first().single()
+        assertThat(mark.slotIndex).isEqualTo(1)
+        assertThat(mark.takenAt).isEqualTo(Instant.ofEpochMilli(9_000))
+    }
+
+    @Test
+    fun archivingKeepsEveryDoseAndRestoreClearsTheArchive() = runTest {
+        val medication = savedMedication(times = 2)
+        repository.mark(medication.id, 20_000L, 0, Instant.ofEpochMilli(1_000))
+        repository.mark(medication.id, 20_001L, 0, Instant.ofEpochMilli(2_000))
+
+        repository.archive(medication.id)
+        val archived = repository.medications.first().single()
+        assertThat(archived.isArchived).isTrue()
+        assertThat(repository.intakes.first()).hasSize(2)
+
+        repository.restore(medication.id)
+        assertThat(repository.medications.first().single().isArchived).isFalse()
+        assertThat(repository.intakes.first()).hasSize(2)
+    }
+
+    @Test
+    fun deleteIsRefusedWhenDosesExist() = runTest {
+        val medication = savedMedication()
+        repository.mark(medication.id, 20_000L, 0, Instant.ofEpochMilli(1_000))
+
+        val error = runCatching { repository.delete(medication.id) }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(IllegalStateException::class.java)
+        assertThat(repository.medications.first()).hasSize(1)
+    }
+
+    @Test
+    fun deleteRemovesAMedicationWithNoDoses() = runTest {
+        val medication = savedMedication()
+
+        repository.delete(medication.id)
 
         assertThat(repository.medications.first()).isEmpty()
-        assertThat(repository.takenDays.first()).isEmpty()
     }
 
     @Test
-    fun exportSnapshotCarriesTheTimeEachDayWasMarked() = runTest {
-        val id = database.medicationDao().insertMedication(
-            MedicationEntity(name = "Metformin", frequency = "Twice daily", createdAt = 1_000L),
+    fun exportCarriesTheScheduleAndEveryDoseTime() = runTest {
+        val medication = savedMedication(
+            times = 2,
+            period = FrequencyPeriod.WEEKLY,
+            days = listOf(1, 4),
         )
-        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 1_700_000_000_000L)
+        repository.mark(medication.id, 20_000L, 0, Instant.ofEpochMilli(1_000))
 
         val export = repository.exportSnapshot()
 
-        assertThat(export.medications.single().name).isEqualTo("Metformin")
-        assertThat(export.marks).containsExactly(
-            MedicationCsv.Mark(
-                medicationName = "Metformin",
-                epochDay = 20_000L,
-                takenAt = Instant.ofEpochMilli(1_700_000_000_000L),
-            ),
-        )
+        val exported = export.medications.single()
+        assertThat(exported.times).isEqualTo(2)
+        assertThat(exported.period).isEqualTo(FrequencyPeriod.WEEKLY)
+        assertThat(exported.days).containsExactly(1, 4).inOrder()
+        assertThat(export.intakes).hasSize(1)
+        assertThat(export.intakes.single().dueDate).isEqualTo(20_000L)
+        assertThat(export.intakes.single().slotIndex).isEqualTo(0)
+        assertThat(export.intakes.single().takenAt).isEqualTo(Instant.ofEpochMilli(1_000))
     }
 
     @Test
-    fun importMergesByNameAndKeepsExistingMarks() = runTest {
-        val id = database.medicationDao().insertMedication(
-            MedicationEntity(name = "Metformin", frequency = "Twice daily", createdAt = 1_000L),
-        )
-        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 2_000L)
+    fun importMergesByNameAndDoseSlot() = runTest {
+        val medication = savedMedication(times = 2, period = FrequencyPeriod.DAILY)
+        repository.mark(medication.id, 20_000L, 0, Instant.ofEpochMilli(1_000))
         val decoded = MedicationCsv.Decoded(
             medications = listOf(
                 Medication(
                     name = "Metformin",
                     dosage = "500 mg",
-                    frequency = "Twice daily",
-                    createdAt = Instant.ofEpochMilli(1_000L),
+                    createdAt = Instant.ofEpochMilli(1_000),
+                    times = 2,
+                    period = FrequencyPeriod.DAILY,
                 ),
             ),
             marks = listOf(
-                MedicationCsv.Mark("Metformin", 20_000L, Instant.ofEpochMilli(3_000L)),
-                MedicationCsv.Mark("Metformin", 20_001L, Instant.ofEpochMilli(4_000L)),
-                MedicationCsv.Mark("Missing", 20_002L, Instant.ofEpochMilli(5_000L)),
+                MedicationCsv.Mark("Metformin", 20_000L, 0, Instant.ofEpochMilli(3_000)),
+                MedicationCsv.Mark("Metformin", 20_000L, 1, Instant.ofEpochMilli(4_000)),
+                MedicationCsv.Mark("Missing", 20_001L, 0, Instant.ofEpochMilli(5_000)),
             ),
             skipped = 1,
         )
@@ -166,51 +194,6 @@ class MedicationRepositoryTest {
         assertThat(counts.marks).isEqualTo(1)
         assertThat(counts.skipped).isEqualTo(1)
         assertThat(repository.medications.first()).hasSize(1)
-        assertThat(repository.takenDays.first()[id]).containsExactly(20_000L, 20_001L)
-    }
-
-    @Test
-    fun importingAnExportIntoAnEmptyDatabaseRestoresIt() = runTest {
-        val id = database.medicationDao().insertMedication(
-            MedicationEntity(
-                name = "Vitamin D",
-                dosage = "1000 IU",
-                frequency = "Once daily",
-                createdAt = 1_000L,
-            ),
-        )
-        repository.toggleTaken(id, epochDay = 20_000L, takenAt = 2_000L)
-        val export = repository.exportSnapshot()
-        repository.clear()
-
-        val counts = repository.import(
-            MedicationCsv.Decoded(
-                medications = export.medications,
-                marks = export.marks,
-                skipped = 0,
-            ),
-        )
-
-        assertThat(counts.medications).isEqualTo(1)
-        assertThat(counts.marks).isEqualTo(1)
-        assertThat(repository.medications.first().single().name).isEqualTo("Vitamin D")
-        assertThat(repository.takenDays.first().values.single()).containsExactly(20_000L)
-    }
-
-    @Test
-    fun deletingAMedicationCascadesItsIntakeMarks() = runTest {
-        val id = database.medicationDao().insertMedication(
-            MedicationEntity(
-                name = "Metformin",
-                frequency = "Twice daily",
-                createdAt = 1_000L,
-            ),
-        )
-        repository.toggleTaken(id, epochDay = 20_000L)
-
-        repository.delete(id)
-
-        assertThat(repository.medications.first()).isEmpty()
-        assertThat(repository.takenDays.first()[id]).isNull()
+        assertThat(repository.intakes.first().map { it.slotIndex }).containsExactly(0, 1)
     }
 }

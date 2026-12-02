@@ -6,24 +6,19 @@ import io.github.volt997.healthcenter.data.local.toDomain
 import io.github.volt997.healthcenter.data.local.toEntity
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationCsv
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class MedicationRepository(private val dao: MedicationDao) {
+    /** Every medication, archived ones included; the UI splits the two lists. */
     val medications: Flow<List<Medication>> =
         dao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    /**
-     * Every medication's marked days, keyed by medication id.
-     *
-     * Intake rows are tiny and a personal journal has only a few years of them, so the whole map
-     * is kept in memory. Keeping all days also lets the UI show any window without a new query.
-     */
-    val takenDays: Flow<Map<Long, Set<Long>>> = dao.observeIntakes().map { rows ->
-        rows.groupBy({ it.medicationId }, { it.epochDay })
-            .mapValues { (_, days) -> days.toSet() }
-    }
+    /** Every recorded dose. Small enough for a personal journal to keep in memory. */
+    val intakes: Flow<List<MedicationIntake>> =
+        dao.observeIntakes().map { rows -> rows.map { it.toDomain() } }
 
     suspend fun save(medication: Medication) {
         if (medication.id == 0L) {
@@ -35,51 +30,84 @@ class MedicationRepository(private val dao: MedicationDao) {
         }
     }
 
-    suspend fun delete(id: Long) = dao.deleteMedication(id)
+    /** Hides a medication from the active list; every recorded dose is kept. */
+    suspend fun archive(id: Long, at: Instant = Instant.now()) {
+        check(dao.setArchivedAt(id, at.toEpochMilli()) == 1) { "Medication $id no longer exists" }
+    }
 
-    /** Removes every medication and, by cascade, every daily mark. */
-    suspend fun clear() = dao.deleteAllMedications()
+    suspend fun restore(id: Long) {
+        check(dao.setArchivedAt(id, null) == 1) { "Medication $id no longer exists" }
+    }
 
-    /** Marks today taken, or removes the mark; returns the new state. */
-    suspend fun toggleTaken(
+    /** Only called for a medication with no recorded doses; history is never deleted here. */
+    suspend fun delete(id: Long) {
+        check(dao.countIntakes(id) == 0) { "Medication $id has recorded doses" }
+        dao.deleteMedication(id)
+    }
+
+    suspend fun intakeCount(id: Long): Int = dao.countIntakes(id)
+
+    /** Records one dose; false when that dose was already marked. */
+    suspend fun mark(
         medicationId: Long,
-        epochDay: Long,
-        takenAt: Long = System.currentTimeMillis(),
-    ): Boolean = dao.toggleIntake(medicationId, epochDay, takenAt)
+        dueDate: Long,
+        slotIndex: Int,
+        takenAt: Instant = Instant.now(),
+    ): Boolean = dao.insertIntake(
+        MedicationIntakeEntity(
+            medicationId = medicationId,
+            dueDate = dueDate,
+            slotIndex = slotIndex,
+            takenAt = takenAt.toEpochMilli(),
+        ),
+    ) != -1L
+
+    suspend fun unmark(medicationId: Long, dueDate: Long, slotIndex: Int): Boolean =
+        dao.deleteIntake(medicationId, dueDate, slotIndex) == 1
+
+    suspend fun changeTime(
+        medicationId: Long,
+        dueDate: Long,
+        slotIndex: Int,
+        takenAt: Instant,
+    ): Boolean = dao.updateIntakeTime(
+        medicationId,
+        dueDate,
+        slotIndex,
+        takenAt.toEpochMilli(),
+    ) == 1
 
     /**
      * Everything the medication CSV needs, read in one snapshot.
-     *
-     * The UI only keeps marked days; the export also carries the wall-clock time, so it queries
-     * the rows rather than the displayed map.
      */
     suspend fun exportSnapshot(): MedicationCsv.Export {
-        val rows = dao.allMedications()
-        val names = rows.associate { it.id to it.name }
-        val marks = dao.allIntakes().mapNotNull { intake ->
-            val name = names[intake.medicationId] ?: return@mapNotNull null
-            MedicationCsv.Mark(
-                medicationName = name,
-                epochDay = intake.epochDay,
-                takenAt = Instant.ofEpochMilli(intake.takenAt),
-            )
+        val medicationRows = dao.allMedications()
+        val names = medicationRows.associate { it.id to it.name }
+        val intakes = dao.allIntakes().mapNotNull { intake ->
+            names[intake.medicationId]?.let { name ->
+                MedicationIntake(
+                    id = intake.id,
+                    medicationId = intake.medicationId,
+                    dueDate = intake.dueDate,
+                    slotIndex = intake.slotIndex,
+                    takenAt = Instant.ofEpochMilli(intake.takenAt),
+                )
+            }
         }
         return MedicationCsv.Export(
-            medications = rows.map { it.toDomain() },
-            marks = marks,
+            medications = medicationRows.map { it.toDomain() },
+            intakes = intakes,
         )
     }
 
     /**
      * Merges a decoded file into this device.
      *
-     * A medication is matched by exact name and created only when it is missing; a mark already
-     * present for that medication and day is left alone. Re-importing a file is therefore safe,
-     * and a partially failed import can simply be run again.
+     * A medication is matched by exact name and created only when missing (keeping its archived
+     * state); a dose already recorded for that medication, day and dose number is left alone.
+     * A partially failed import can be re-run safely.
      */
     suspend fun import(decoded: MedicationCsv.Decoded): MedicationCsv.ImportCounts {
-        // One name -> id map instead of a lookup per row: a file can carry thousands of marks.
-        // Names are matched exactly; keep the first row by id when a name is duplicated.
         val byName = linkedMapOf<String, Long>()
         dao.allMedications().sortedBy { it.id }.forEach { byName.putIfAbsent(it.name, it.id) }
 
@@ -98,12 +126,14 @@ class MedicationRepository(private val dao: MedicationDao) {
             val inserted = dao.insertIntake(
                 MedicationIntakeEntity(
                     medicationId = medicationId,
-                    epochDay = mark.epochDay,
+                    dueDate = mark.dueDate,
+                    slotIndex = mark.slotIndex,
                     takenAt = mark.takenAt.toEpochMilli(),
                 ),
             )
             if (inserted != -1L) marks++
         }
+
         return MedicationCsv.ImportCounts(
             medications = medications,
             marks = marks,

@@ -2,23 +2,30 @@ package io.github.volt997.healthcenter.ui
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.format.LocalNow
 import io.github.volt997.healthcenter.ui.medications.MedicationsScreen
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.After
@@ -26,8 +33,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
 class MedicationsScreenTest {
     private val originalLocale: Locale = Locale.getDefault()
 
@@ -46,13 +55,22 @@ class MedicationsScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val now = Instant.parse("2026-05-24T08:00:00Z")
-    private val todayEpochDay = now.atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+    private val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+    private val todayEpochDay = today.toEpochDay()
     private val medication = Medication(
         id = 7L,
         name = "Metformin",
         dosage = "500 mg",
-        frequency = "Twice daily",
         createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+        times = 3,
+        period = FrequencyPeriod.DAILY,
+    )
+    private val intake = MedicationIntake(
+        id = 1L,
+        medicationId = medication.id,
+        dueDate = todayEpochDay,
+        slotIndex = 0,
+        takenAt = now.minusSeconds(600),
     )
 
     private fun content(
@@ -60,7 +78,10 @@ class MedicationsScreenTest {
         pending: Set<Long> = emptySet(),
         onAdd: () -> Unit = {},
         onEdit: (Medication) -> Unit = {},
-        onToggle: (Long) -> Unit = {},
+        onOpenArchived: (Medication) -> Unit = {},
+        onMark: (Medication, Int, Instant) -> Unit = { _, _, _ -> },
+        onChangeTime: (Medication, MedicationIntake, Instant) -> Unit = { _, _, _ -> },
+        onRemoveDose: (Medication, MedicationIntake) -> Unit = { _, _ -> },
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -70,20 +91,138 @@ class MedicationsScreenTest {
                         pendingMedicationIds = pending,
                         onAdd = onAdd,
                         onEdit = onEdit,
-                        onToggleTaken = onToggle,
+                        onOpenArchived = onOpenArchived,
+                        onMark = onMark,
+                        onChangeTime = onChangeTime,
+                        onRemoveDose = onRemoveDose,
                     )
                 }
             }
         }
     }
 
+    private fun item(
+        medication: Medication = this.medication,
+        intakes: List<MedicationIntake> = emptyList(),
+    ) = MedicationUiItem(
+        medication = medication,
+        intakesByDay = intakes.groupBy { it.dueDate },
+    )
+
     @Test
-    fun emptyStateOffersAddingTheFirstMedication() {
-        var added = false
+    fun theSummaryCountsDosesNotMedications() {
         content(
-            state = MedicationsUiState(isLoading = false),
-            onAdd = { added = true },
+            MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(intakes = listOf(intake))),
+            ),
         )
+
+        compose.onNodeWithText("1 of 3 doses taken today").assertIsDisplayed()
+    }
+
+    @Test
+    fun markingADosePassesItsNumberAndTheChosenTime() {
+        var marked: Triple<Medication, Int, Instant>? = null
+        content(
+            state = MedicationsUiState(isLoading = false, active = listOf(item())),
+            onMark = { med, slot, at -> marked = Triple(med, slot, at) },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-1"))
+        compose.onNodeWithTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-1").performClick()
+        compose.onNodeWithText(context.getString(R.string.action_save)).performClick()
+
+        assertThat(marked?.first).isEqualTo(medication)
+        assertThat(marked?.second).isEqualTo(1)
+        assertThat(marked?.third).isNotNull()
+    }
+
+    @Test
+    fun removingAMarkedDoseNeedsTheMenuAndTheConfirmation() {
+        var removed: MedicationIntake? = null
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(intakes = listOf(intake))),
+            ),
+            onRemoveDose = { _, intake -> removed = intake },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-0"))
+        compose.onNodeWithTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-0").performClick()
+        compose.onNodeWithText(context.getString(R.string.medication_remove_mark))
+            .performClick()
+        compose.onNodeWithText(context.getString(R.string.medication_remove_title))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.action_remove)).performClick()
+
+        assertThat(removed).isEqualTo(intake)
+    }
+
+    @Test
+    fun anOffDaySaysThereIsNoDoseToday() {
+        val weekly = medication.copy(
+            times = 1,
+            period = FrequencyPeriod.WEEKLY,
+            days = listOf(((today.dayOfWeek.value % 7) + 1)),
+        )
+        content(MedicationsUiState(isLoading = false, active = listOf(item(weekly))))
+
+        compose.onNodeWithText(
+            context.getString(R.string.medication_no_dose_today),
+            substring = true,
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun theArchivedSectionExpandsAndOpensTheHistory() {
+        var opened: Medication? = null
+        val archived = medication.copy(
+            archivedAt = Instant.parse("2026-06-01T00:00:00Z"),
+        )
+        content(
+            state = MedicationsUiState(isLoading = false, archived = listOf(item(archived))),
+            onOpenArchived = { opened = it },
+        )
+
+        compose.onNodeWithContentDescription(context.getString(R.string.medications_archived))
+            .performClick()
+        compose.onNodeWithTag(TestTags.MEDS_ARCHIVED_PREFIX + archived.id).performClick()
+
+        assertThat(opened).isEqualTo(archived)
+    }
+
+    @Test
+    fun notesAreShownOnTheCard() {
+        content(
+            MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(medication.copy(notes = "Take with breakfast"))),
+            ),
+        )
+
+        compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
+    }
+
+    @Test
+    fun aPendingWriteDisablesTheDoseControls() {
+        content(
+            state = MedicationsUiState(isLoading = false, active = listOf(item())),
+            pending = setOf(medication.id),
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-0"))
+        compose.onNodeWithTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-0").assertIsNotEnabled()
+    }
+
+    @Test
+    fun anEmptyListOffersAddingTheFirstMedication() {
+        var added = false
+        content(MedicationsUiState(isLoading = false), onAdd = { added = true })
 
         compose.onNodeWithText(context.getString(R.string.medications_empty_title))
             .assertIsDisplayed()
@@ -93,116 +232,10 @@ class MedicationsScreenTest {
     }
 
     @Test
-    fun takenMedicationShowsTheDailyStateAndTogglesOff() {
-        var toggled: Long? = null
-        content(
-            state = MedicationsUiState(
-                isLoading = false,
-                medications = listOf(
-                    MedicationUiItem(
-                        medication = medication,
-                        takenDays = setOf(todayEpochDay),
-                    ),
-                ),
-            ),
-            onToggle = { toggled = it },
-        )
-
-        compose.onNodeWithText(context.getString(R.string.medication_taken_today))
-            .assertIsDisplayed()
-        compose.onNodeWithText(
-            context.resources.getQuantityString(R.plurals.medications_summary, 1, 1, 1),
-        ).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.MEDS_TAKEN_PREFIX + medication.id).performClick()
-
-        assertThat(toggled).isEqualTo(medication.id)
-    }
-
-    @Test
-    fun untakenMedicationOffersMarkingItTaken() {
-        var toggled: Long? = null
-        content(
-            state = MedicationsUiState(
-                isLoading = false,
-                medications = listOf(
-                    MedicationUiItem(medication = medication, takenDays = emptySet()),
-                ),
-            ),
-            onToggle = { toggled = it },
-        )
-
-        compose.onNodeWithText(context.getString(R.string.medication_mark_taken))
-            .assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.MEDS_TAKEN_PREFIX + medication.id).performClick()
-
-        assertThat(toggled).isEqualTo(medication.id)
-    }
-
-    @Test
-    fun theStripDescribesHowManyDaysWereMarked() {
-        content(
-            state = MedicationsUiState(
-                isLoading = false,
-                medications = listOf(
-                    MedicationUiItem(
-                        medication = medication,
-                        takenDays = setOf(todayEpochDay),
-                    ),
-                ),
-            ),
-        )
-
-        compose.onNodeWithContentDescription(
-            context.resources.getQuantityString(
-                R.plurals.medications_strip_description,
-                1,
-                1,
-            ),
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun notesAreShownOnTheCard() {
-        content(
-            state = MedicationsUiState(
-                isLoading = false,
-                medications = listOf(
-                    MedicationUiItem(
-                        medication = medication.copy(notes = "Take with breakfast"),
-                        takenDays = emptySet(),
-                    ),
-                ),
-            ),
-        )
-
-        compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
-    }
-
-    @Test
-    fun aPendingWriteDisablesTheDailyChip() {
-        content(
-            state = MedicationsUiState(
-                isLoading = false,
-                medications = listOf(
-                    MedicationUiItem(medication = medication, takenDays = emptySet()),
-                ),
-            ),
-            pending = setOf(medication.id),
-        )
-
-        compose.onNodeWithTag(TestTags.MEDS_TAKEN_PREFIX + medication.id).assertIsNotEnabled()
-    }
-
-    @Test
     fun editActionPassesTheMedication() {
         var edited: Medication? = null
         content(
-            state = MedicationsUiState(
-                isLoading = false,
-                medications = listOf(
-                    MedicationUiItem(medication = medication, takenDays = emptySet()),
-                ),
-            ),
+            state = MedicationsUiState(isLoading = false, active = listOf(item())),
             onEdit = { edited = it },
         )
 

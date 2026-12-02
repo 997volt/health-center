@@ -30,6 +30,10 @@
     <!-- Shared actions -->
     <string name="action_log_reading">Zapisz pomiar</string>
     <string name="action_cancel">Anuluj</string>
+    <string name="action_save">Zapisz</string>
+    <string name="medications_no_active">Brak aktywnych leków.</string>
+    <string name="medications_nothing_scheduled">Dziś nie zaplanowano dawek.</string>
+    <string name="medication_last_taken">Ostatnio przyjęty %1$s</string>
     <string name="action_delete">Usuń</string>
     <string name="nav_back">Wstecz</string>
 
@@ -153,9 +157,12 @@
 
     <!-- Medications -->
     <string name="action_add_medication">Dodaj lek</string>
+    <string name="action_archive">Archiwizuj</string>
+    <string name="action_remove">Usuń</string>
+    <string name="action_undo">Cofnij</string>
     <string name="loading_medications">Wczytywanie leków…</string>
     <string name="medications_empty_title">Brak leków</string>
-    <string name="medications_empty_hint">Dodaj leki, które przyjmujesz, i oznaczaj każdy dzień, w którym je przyjmujesz.</string>
+    <string name="medications_empty_hint">Dodaj leki, które przyjmujesz, i oznaczaj każdą dawkę, gdy ją przyjmiesz.</string>
     <string name="medications_today_date">Dzisiaj · %1$s</string>
     <plurals name="medications_summary">
         <item quantity="one">Przyjęto dziś: %1$d z %2$d</item>
@@ -170,35 +177,117 @@
         <item quantity="many">Oznaczono: %1$d z 30 ostatnich dni.</item>
         <item quantity="other">Oznaczono: %1$d z 30 ostatnich dni.</item>
     </plurals>
-    <string name="medication_taken_today">Przyjęty dzisiaj</string>
+    <plurals name="medication_schedule_daily">
+        <item quantity="one">Raz dziennie</item>
+        <item quantity="few">%1$d razy dziennie</item>
+        <item quantity="many">%1$d razy dziennie</item>
+        <item quantity="other">%1$d razy dziennie</item>
+    </plurals>
+    <plurals name="medication_schedule_weekly">
+        <item quantity="one">Raz w tygodniu</item>
+        <item quantity="few">%1$d razy w tygodniu</item>
+        <item quantity="many">%1$d razy w tygodniu</item>
+        <item quantity="other">%1$d razy w tygodniu</item>
+    </plurals>
+    <plurals name="medication_schedule_monthly">
+        <item quantity="one">Raz w miesiącu</item>
+        <item quantity="few">%1$d razy w miesiącu</item>
+        <item quantity="many">%1$d razy w miesiącu</item>
+        <item quantity="other">%1$d razy w miesiącu</item>
+    </plurals>
+    <string name="medication_schedule_with_days">%1$s · %2$s</string>
+    <string name="medication_taken_at">Przyjęty o %1$s</string>
     <string name="medication_mark_taken">Oznacz jako przyjęty</string>
+    <string name="medication_dose_number">Dawka %1$d</string>
+    <string name="medication_dose_taken_at">Dawka %1$d · %2$s</string>
+    <string name="medication_dose_options">Opcje dawki</string>
+    <string name="medication_change_time">Zmień godzinę</string>
+    <string name="medication_remove_mark">Usuń oznaczenie</string>
+    <string name="medication_remove_title">Usunąć tę dawkę?</string>
+    <string name="medication_remove_body">Spowoduje to usunięcie oznaczenia %1$s o %2$s. Inne dawki pozostaną bez zmian.</string>
+    <string name="medication_dose_removed">Usunięto dawkę</string>
+    <plurals name="medication_progress_daily">
+        <item quantity="one">Przyjęto dzisiaj: %1$d z %2$d</item>
+        <item quantity="few">Przyjęto dzisiaj: %1$d z %2$d</item>
+        <item quantity="many">Przyjęto dzisiaj: %1$d z %2$d</item>
+        <item quantity="other">Przyjęto dzisiaj: %1$d z %2$d</item>
+    </plurals>
+    <plurals name="medication_progress_weekly">
+        <item quantity="one">Przyjęto w tym tygodniu: %1$d z %2$d</item>
+        <item quantity="few">Przyjęto w tym tygodniu: %1$d z %2$d</item>
+        <item quantity="many">Przyjęto w tym tygodniu: %1$d z %2$d</item>
+        <item quantity="other">Przyjęto w tym tygodniu: %1$d z %2$d</item>
+    </plurals>
+    <plurals name="medication_progress_monthly">
+        <item quantity="one">Przyjęto w tym miesiącu: %1$d z %2$d</item>
+        <item quantity="few">Przyjęto w tym miesiącu: %1$d z %2$d</item>
+        <item quantity="many">Przyjęto w tym miesiącu: %1$d z %2$d</item>
+        <item quantity="other">Przyjęto w tym miesiącu: %1$d z %2$d</item>
+    </plurals>
+    <string name="medication_no_dose_today">Dziś nie ma dawki</string>
+    <string name="medication_next_dose">Następna: %1$s</string>
+    <string name="medications_archived">Zarchiwizowane</string>
+    <string name="medication_archived_on">Zarchiwizowano %1$s</string>
+    <plurals name="medication_doses_recorded">
+        <item quantity="one">Zapisano %1$d dawkę</item>
+        <item quantity="few">Zapisano %1$d dawki</item>
+        <item quantity="many">Zapisano %1$d dawek</item>
+        <item quantity="other">Zapisano %1$d dawki</item>
+    </plurals>
+    <string name="medication_never_taken">Nigdy nie przyjęty</string>
+    <string name="medication_history_title">Historia leku</string>
+    <string name="medication_history_empty">Brak zapisanych dawek.</string>
+    <string name="medication_restore">Przywróć</string>
     <string name="medication_edit">Edytuj: %1$s</string>
     <string name="medication_new_title">Nowy lek</string>
     <string name="medication_edit_title">Edytuj lek</string>
     <string name="medication_name">Nazwa</string>
     <string name="medication_dosage">Dawka (opcjonalnie)</string>
     <string name="medication_frequency">Jak często</string>
-    <string name="medication_frequency_hint">np. raz dziennie, dwa razy dziennie, co drugi dzień</string>
+    <string name="medication_times">Razy</string>
+    <string name="medication_period_daily">Dziennie</string>
+    <string name="medication_period_weekly">Tygodniowo</string>
+    <string name="medication_period_monthly">Miesięcznie</string>
+    <string name="medication_days_weekly">Dni tygodnia</string>
+    <string name="medication_days_monthly">Dni miesiąca</string>
     <string name="medication_notes">Notatki (opcjonalnie)</string>
     <string name="medication_save_new">Zapisz lek</string>
     <string name="medication_save_edit">Zapisz zmiany</string>
     <string name="medication_delete_description">Usuń lek</string>
+    <string name="medication_archive_description">Archiwizuj lek</string>
     <string name="medication_delete_title">Usunąć ten lek?</string>
-    <string name="medication_delete_body">Spowoduje to usunięcie leku i historii jego przyjmowania.</string>
+    <string name="medication_delete_body">Spowoduje to usunięcie leku. Nie ma zapisanych dawek, więc nic nie zostanie utracone.</string>
+    <string name="medication_archive_title">Zarchiwizować ten lek?</string>
+    <plurals name="medication_archive_body">
+        <item quantity="one">Zapisana %1$d dawka zostanie zachowana, a lek trafi do archiwum.</item>
+        <item quantity="few">Zapisane %1$d dawki zostaną zachowane, a lek trafi do archiwum.</item>
+        <item quantity="many">Zapisanych %1$d dawek zostanie zachowanych, a lek trafi do archiwum.</item>
+        <item quantity="other">Zapisane %1$d dawki zostaną zachowane, a lek trafi do archiwum.</item>
+    </plurals>
     <string name="medication_discard_body">Zmiany w tym leku zostaną utracone.</string>
     <string name="medication_error_name_required">Wpisz nazwę leku.</string>
     <string name="medication_error_name_too_long">Nazwa może mieć najwyżej 80 znaków.</string>
     <string name="medication_error_dosage_too_long">Dawka może mieć najwyżej 60 znaków.</string>
-    <string name="medication_error_frequency_required">Wpisz, jak często przyjmujesz lek.</string>
-    <string name="medication_error_frequency_too_long">Opis częstości może mieć najwyżej 80 znaków.</string>
+    <string name="medication_error_times_required">Wpisz, ile razy.</string>
+    <string name="medication_error_times_number">Wpisz liczbę całkowitą.</string>
+    <string name="medication_error_times_range">Wybierz liczbę od 1 do %1$d.</string>
+    <plurals name="medication_error_days">
+        <item quantity="one">Wybierz jeden dzień.</item>
+        <item quantity="few">Wybierz %1$d dni.</item>
+        <item quantity="many">Wybierz %1$d dni.</item>
+        <item quantity="other">Wybierz %1$d dnia.</item>
+    </plurals>
     <string name="message_medication_saved">Zapisano lek</string>
     <string name="message_medication_deleted">Usunięto lek</string>
+    <string name="message_medication_archived">Zarchiwizowano lek</string>
+    <string name="message_medication_restored">Przywrócono lek</string>
     <string name="message_medication_save_failed">Nie udało się zapisać leku</string>
     <string name="message_medication_delete_failed">Nie udało się usunąć leku</string>
-    <string name="message_medication_toggle_failed">Nie udało się zmienić statusu na dziś</string>
+    <string name="message_medication_archive_failed">Nie udało się zarchiwizować leku</string>
+    <string name="message_medication_action_failed">Nie udało się zaktualizować leku</string>
     <string name="message_medications_exported">Wyeksportowano leki</string>
     <string name="message_medications_export_failed">Nie udało się wyeksportować leków</string>
-    <string name="message_medications_imported">Nowe leki: %1$d, dni przyjęć: %2$d, pominięte wiersze: %3$d.</string>
+    <string name="message_medications_imported">Nowe leki: %1$d, dawki: %2$d, pominięte wiersze: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Język</string>
@@ -248,19 +337,6 @@
         <item quantity="other">Trwale usunie to %1$d pomiaru z tego urządzenia. Tej operacji nie można cofnąć.</item>
     </plurals>
     <string name="settings_delete_confirm">Usuń wszystko</string>
-    <string name="settings_delete_medications">Usuń wszystkie leki</string>
-    <string name="settings_delete_medications_hint">Trwale usuń wszystkie leki i ich dzienną historię przyjęć.</string>
-    <string name="settings_delete_medications_empty">Nie ma leków do usunięcia.</string>
-    <string name="settings_delete_medications_dialog_title">Usunąć wszystkie leki?</string>
-    <plurals name="settings_delete_medications_dialog_body">
-        <item quantity="one">Trwale usunie to %1$d lek i jego dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
-        <item quantity="few">Trwale usunie to %1$d leki i ich dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
-        <item quantity="many">Trwale usunie to wszystkie %1$d leków i ich dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
-        <item quantity="other">Trwale usunie to %1$d leku i jego dzienną historię przyjęć. Tej operacji nie można cofnąć.</item>
-    </plurals>
-    <string name="settings_delete_medications_confirm">Usuń wszystko</string>
-    <string name="message_all_medications_deleted">Usunięto wszystkie leki</string>
-    <string name="message_clear_medications_failed">Nie udało się usunąć leków</string>
     <string name="message_all_readings_deleted">Usunięto wszystkie pomiary</string>
     <string name="message_clear_failed">Nie udało się usunąć pomiarów</string>
     <string name="message_exported">Wyeksportowano pomiary</string>

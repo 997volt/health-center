@@ -3,17 +3,16 @@ package io.github.volt997.healthcenter.domain
 import java.time.Instant
 
 /**
- * The interchange format for the medication list and its daily marks.
+ * The interchange format for the medication list, its schedules and its recorded doses.
  *
- * The readings CSV deliberately stays a flat table of measurements; medications need two row
- * shapes, so this file carries a `kind` column. One row describes a medication, the following
- * `intake` rows describe its marked days. The `taken_at` time is exported so nothing the app
- * stores is lost, even though only the day is shown.
+ * The readings CSV stays a flat table of measurements; medications need two row shapes, so this
+ * file carries a `kind` column. One row describes a medication (schedule and archive state), the
+ * following `intake` rows describe recorded doses by medication name, scheduled day, dose number
+ * and time. The 0.3.0 free-text format is deliberately not supported: the header check rejects
+ * it with a clear message instead of guessing at a schedule.
  *
- * Import merges instead of replacing: a medication is matched by its exact name, and a day that
- * is already marked stays marked. That makes importing the same file twice harmless. Because the
- * name is the only key, two medications that share an exact name are indistinguishable in this
- * format: the first by id receives the marks on import.
+ * Import merges instead of replacing: a medication is matched by its exact name, a missing one is
+ * created, and a dose that is already recorded stays as it is. Re-importing is therefore safe.
  */
 object MedicationCsv {
     private const val KIND_MEDICATION = "medication"
@@ -23,25 +22,28 @@ object MedicationCsv {
         "kind",
         "name",
         "dose",
-        "frequency",
+        "times",
+        "period",
+        "days",
         "notes",
         "created_at",
-        "epoch_day",
+        "archived_at",
+        "due_date",
+        "slot_index",
         "taken_at",
     )
 
     private const val MAX_ROWS = 100_000
 
-    /** A medication plus every mark that belongs to it. */
     data class Export(
         val medications: List<Medication>,
-        val marks: List<Mark>,
+        val intakes: List<MedicationIntake>,
     )
 
-    /** One taken day, tied to its medication by name so a file survives a database id change. */
     data class Mark(
         val medicationName: String,
-        val epochDay: Long,
+        val dueDate: Long,
+        val slotIndex: Int,
         val takenAt: Instant,
     )
 
@@ -61,6 +63,7 @@ object MedicationCsv {
         append(Csv.BOM)
         append(HEADER.joinToString(","))
         append('\n')
+        val names = export.medications.associate { it.id to it.name }
         export.medications.forEach { medication ->
             append(
                 Csv.encodeRow(
@@ -68,9 +71,13 @@ object MedicationCsv {
                         KIND_MEDICATION,
                         medication.name,
                         medication.dosage.orEmpty(),
-                        medication.frequency,
+                        medication.times.toString(),
+                        medication.period.name,
+                        medication.days.joinToString(","),
                         medication.notes.orEmpty(),
                         medication.createdAt.toString(),
+                        medication.archivedAt?.toString().orEmpty(),
+                        "",
                         "",
                         "",
                     ),
@@ -78,18 +85,23 @@ object MedicationCsv {
             )
             append('\n')
         }
-        export.marks.forEach { mark ->
+        export.intakes.forEach { intake ->
+            val name = names[intake.medicationId] ?: return@forEach
             append(
                 Csv.encodeRow(
                     listOf(
                         KIND_INTAKE,
-                        mark.medicationName,
+                        name,
                         "",
                         "",
                         "",
                         "",
-                        mark.epochDay.toString(),
-                        mark.takenAt.toString(),
+                        "",
+                        "",
+                        "",
+                        intake.dueDate.toString(),
+                        intake.slotIndex.toString(),
+                        intake.takenAt.toString(),
                     ),
                 ),
             )
@@ -137,23 +149,34 @@ object MedicationCsv {
     }
 
     private fun decodeMedication(row: List<String>): Medication? {
-        val createdAt = runCatching { Instant.parse(row[5].trim()) }.getOrNull() ?: return null
+        val createdAt = runCatching { Instant.parse(row[7].trim()) }.getOrNull() ?: return null
+        val archivedAt = row[8].trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let { stored -> runCatching { Instant.parse(stored) }.getOrNull() }
+        if (row[8].isNotBlank() && archivedAt == null) return null
+        val period = FrequencyPeriod.entries.firstOrNull { it.name == row[4].trim() } ?: return null
+        val days = row[5].split(',')
+            .mapNotNull { it.trim().toIntOrNull() }
         val validation = validateMedication(
             id = 0L,
             name = row[1],
             dosage = row[2],
-            frequency = row[3],
-            notes = row[4],
+            times = row[3],
+            period = period,
+            days = days,
+            notes = row[6],
             createdAt = createdAt,
         )
-        return validation.medication
+        return validation.medication?.copy(archivedAt = archivedAt)
     }
 
     private fun decodeMark(row: List<String>): Mark? {
         val name = row[1].trim()
         if (name.isEmpty()) return null
-        val epochDay = row[6].trim().toLongOrNull() ?: return null
-        val takenAt = runCatching { Instant.parse(row[7].trim()) }.getOrNull() ?: return null
-        return Mark(medicationName = name, epochDay = epochDay, takenAt = takenAt)
+        val dueDate = row[9].trim().toLongOrNull() ?: return null
+        val slotIndex = row[10].trim().toIntOrNull() ?: return null
+        if (slotIndex < 0) return null
+        val takenAt = runCatching { Instant.parse(row[11].trim()) }.getOrNull() ?: return null
+        return Mark(name, dueDate, slotIndex, takenAt)
     }
 }

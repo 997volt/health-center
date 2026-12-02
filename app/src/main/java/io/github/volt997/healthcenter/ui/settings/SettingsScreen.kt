@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,10 +69,9 @@ fun SettingsScreen(
     onExport: (Uri) -> Unit,
     onImport: (Uri) -> Unit,
     onDeleteAll: () -> Unit,
-    medicationCount: Int,
     onExportMedications: (Uri) -> Unit,
     onImportMedications: (Uri) -> Unit,
-    onDeleteAllMedications: () -> Unit,
+    medicationCount: Int,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -86,7 +84,6 @@ fun SettingsScreen(
     }
 
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    var confirmingDeleteMedications by rememberSaveable { mutableStateOf(false) }
     var confirmingImportMedications by rememberSaveable { mutableStateOf(false) }
     var confirmingImport by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(
@@ -161,23 +158,6 @@ fun SettingsScreen(
                 TextButton(onClick = { confirmingImportMedications = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            },
-        )
-    }
-
-    if (confirmingDeleteMedications) {
-        DeleteAllDialog(
-            title = stringResource(R.string.settings_delete_medications_dialog_title),
-            body = pluralStringResource(
-                R.plurals.settings_delete_medications_dialog_body,
-                medicationCount,
-                medicationCount,
-            ),
-            confirmLabel = stringResource(R.string.settings_delete_medications_confirm),
-            onDismiss = { confirmingDeleteMedications = false },
-            onConfirm = {
-                confirmingDeleteMedications = false
-                onDeleteAllMedications()
             },
         )
     }
@@ -441,43 +421,6 @@ fun SettingsScreen(
                 testTag = TestTags.SETTINGS_IMPORT_MEDICATIONS,
             )
         }
-        item(key = "delete_all_medications") {
-            val hasMedications = medicationCount > 0
-            AppRow(
-                headline = stringResource(R.string.settings_delete_medications),
-                supporting = if (hasMedications) {
-                    stringResource(R.string.settings_delete_medications_hint)
-                } else {
-                    stringResource(R.string.settings_delete_medications_empty)
-                },
-                leading = {
-                    IconTile(
-                        icon = Icons.Filled.Medication,
-                        accent = TileAccent.Coral,
-                    )
-                },
-                trailing = if (hasMedications) {
-                    {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Crimson,
-                        )
-                    }
-                } else {
-                    null
-                },
-                onClick = if (hasMedications) {
-                    { confirmingDeleteMedications = true }
-                } else {
-                    null
-                },
-                onClickLabel = stringResource(R.string.settings_delete_medications),
-                headlineColor = if (hasMedications) Crimson else MaterialTheme.colorScheme.onSurface,
-                testTag = TestTags.SETTINGS_CLEAR_MEDICATIONS,
-            )
-        }
-
         item(key = "about_header") {
             SectionHeader(text = stringResource(R.string.settings_about))
         }

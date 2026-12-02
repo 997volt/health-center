@@ -1,0 +1,206 @@
+package io.github.volt997.healthcenter.ui.medications
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationIntake
+import io.github.volt997.healthcenter.ui.MedicationUiItem
+import io.github.volt997.healthcenter.ui.components.AppCard
+import io.github.volt997.healthcenter.ui.components.SectionHeader
+import io.github.volt997.healthcenter.ui.components.TestTags
+import io.github.volt997.healthcenter.ui.components.TopBarTitle
+import io.github.volt997.healthcenter.ui.format.currentLocale
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * The read-only history of an archived medication: every recorded dose, by month and day.
+ *
+ * Restoring puts the medication back in the active list with its schedule; the marks are never
+ * changed here, which is why this screen has no dose controls.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MedicationHistoryScreen(
+    medication: Medication,
+    item: MedicationUiItem,
+    onBack: () -> Unit,
+    onRestore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val zone = ZoneId.systemDefault()
+    val locale = currentLocale()
+    val doses = item.intakesByDay.values.flatten().sortedByDescending { it.takenAt }
+    val byMonth = doses.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.dueDate)) }
+        .toSortedMap(reverseOrder())
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    TopBarTitle(text = stringResource(R.string.medication_history_title))
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.nav_back),
+                        )
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = onRestore,
+                        modifier = Modifier.testTag(TestTags.MEDS_HISTORY_RESTORE),
+                    ) {
+                        Text(stringResource(R.string.medication_restore))
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .testTag(TestTags.MEDS_HISTORY_LIST),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "summary") {
+                AppCard {
+                    Text(
+                        text = medication.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = scheduleLabel(medication, locale),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    medication.dosage?.let { dosage ->
+                        Text(
+                            text = dosage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    medication.archivedAt?.let { archivedAt ->
+                        Text(
+                            text = stringResource(
+                                R.string.medication_archived_on,
+                                DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                                    .format(archivedAt.atZone(zone)),
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.medication_doses_recorded,
+                            item.doseCount,
+                            item.doseCount,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+
+            if (doses.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        text = stringResource(R.string.medication_history_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            byMonth.forEach { (month, monthDoses) ->
+                item(key = "month-$month") {
+                    SectionHeader(
+                        text = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+                            .format(month),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                items(items = monthDoses, key = { intake -> "dose-${intake.id}" }) { intake ->
+                    DoseHistoryRow(medication, intake, zone, locale)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DoseHistoryRow(
+    medication: Medication,
+    intake: MedicationIntake,
+    zone: ZoneId,
+    locale: Locale,
+) {
+    val day = LocalDate.ofEpochDay(intake.dueDate)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(day),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.width(120.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = timeLabel(intake.takenAt, zone, locale),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (medication.times > 1 && medication.period == io.github.volt997.healthcenter.domain.FrequencyPeriod.DAILY) {
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.medication_dose_number, intake.slotIndex + 1),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

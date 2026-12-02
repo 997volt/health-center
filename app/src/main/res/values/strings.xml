@@ -35,6 +35,10 @@
     <!-- Shared actions -->
     <string name="action_log_reading">Log a reading</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="medications_no_active">No active medications.</string>
+    <string name="medications_nothing_scheduled">No doses scheduled today.</string>
+    <string name="medication_last_taken">Last taken %1$s</string>
     <string name="action_delete">Delete</string>
     <string name="nav_back">Back</string>
 
@@ -151,48 +155,115 @@
 
     <!-- Medications -->
     <string name="action_add_medication">Add medication</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_undo">Undo</string>
     <string name="loading_medications">Loading medications…</string>
     <string name="medications_empty_title">No medications yet</string>
-    <string name="medications_empty_hint">Add the medications you take and mark each day you take them.</string>
+    <string name="medications_empty_hint">Add the medications you take and mark each dose as you take it.</string>
     <string name="medications_today_date">Today · %1$s</string>
     <plurals name="medications_summary">
-        <item quantity="one">%1$d of %2$d taken today</item>
-        <item quantity="other">%1$d of %2$d taken today</item>
+        <item quantity="one">%1$d of %2$d dose taken today</item>
+        <item quantity="other">%1$d of %2$d doses taken today</item>
     </plurals>
     <string name="medications_last_30_days">Last 30 days</string>
     <plurals name="medications_strip_description">
         <item quantity="one">Marked on %1$d of the last 30 days.</item>
         <item quantity="other">Marked on %1$d of the last 30 days.</item>
     </plurals>
-    <string name="medication_taken_today">Taken today</string>
+    <plurals name="medication_schedule_daily">
+        <item quantity="one">Once daily</item>
+        <item quantity="other">%1$d× daily</item>
+    </plurals>
+    <plurals name="medication_schedule_weekly">
+        <item quantity="one">Once a week</item>
+        <item quantity="other">%1$d× a week</item>
+    </plurals>
+    <plurals name="medication_schedule_monthly">
+        <item quantity="one">Once a month</item>
+        <item quantity="other">%1$d× a month</item>
+    </plurals>
+    <string name="medication_schedule_with_days">%1$s · %2$s</string>
+    <string name="medication_taken_at">Taken at %1$s</string>
     <string name="medication_mark_taken">Mark as taken</string>
+    <string name="medication_dose_number">Dose %1$d</string>
+    <string name="medication_dose_taken_at">Dose %1$d · %2$s</string>
+    <string name="medication_dose_options">Dose options</string>
+    <string name="medication_change_time">Change time</string>
+    <string name="medication_remove_mark">Remove mark</string>
+    <string name="medication_remove_title">Remove this dose?</string>
+    <string name="medication_remove_body">This removes the mark for %1$s at %2$s. Other doses are not affected.</string>
+    <string name="medication_dose_removed">Dose removed</string>
+    <plurals name="medication_progress_daily">
+        <item quantity="one">Taken %1$d of %2$d today</item>
+        <item quantity="other">Taken %1$d of %2$d today</item>
+    </plurals>
+    <plurals name="medication_progress_weekly">
+        <item quantity="one">Taken %1$d of %2$d this week</item>
+        <item quantity="other">Taken %1$d of %2$d this week</item>
+    </plurals>
+    <plurals name="medication_progress_monthly">
+        <item quantity="one">Taken %1$d of %2$d this month</item>
+        <item quantity="other">Taken %1$d of %2$d this month</item>
+    </plurals>
+    <string name="medication_no_dose_today">No dose today</string>
+    <string name="medication_next_dose">Next: %1$s</string>
+    <string name="medications_archived">Archived</string>
+    <string name="medication_archived_on">Archived %1$s</string>
+    <plurals name="medication_doses_recorded">
+        <item quantity="one">%1$d dose recorded</item>
+        <item quantity="other">%1$d doses recorded</item>
+    </plurals>
+    <string name="medication_never_taken">Never taken</string>
+    <string name="medication_history_title">Medication history</string>
+    <string name="medication_history_empty">No doses recorded.</string>
+    <string name="medication_restore">Restore</string>
     <string name="medication_edit">Edit %1$s</string>
     <string name="medication_new_title">New medication</string>
     <string name="medication_edit_title">Edit medication</string>
     <string name="medication_name">Name</string>
     <string name="medication_dosage">Dose (optional)</string>
     <string name="medication_frequency">How often</string>
-    <string name="medication_frequency_hint">e.g. once daily, twice daily, every other day</string>
+    <string name="medication_times">Times</string>
+    <string name="medication_period_daily">Daily</string>
+    <string name="medication_period_weekly">Weekly</string>
+    <string name="medication_period_monthly">Monthly</string>
+    <string name="medication_days_weekly">Days of the week</string>
+    <string name="medication_days_monthly">Days of the month</string>
     <string name="medication_notes">Notes (optional)</string>
     <string name="medication_save_new">Save medication</string>
     <string name="medication_save_edit">Save changes</string>
     <string name="medication_delete_description">Delete medication</string>
+    <string name="medication_archive_description">Archive medication</string>
     <string name="medication_delete_title">Delete this medication?</string>
-    <string name="medication_delete_body">This removes the medication and its daily taken history.</string>
+    <string name="medication_delete_body">This removes the medication. It has no recorded doses, so nothing is lost.</string>
+    <string name="medication_archive_title">Archive this medication?</string>
+    <plurals name="medication_archive_body">
+        <item quantity="one">Its %1$d recorded dose will be kept and the medication moves to Archived.</item>
+        <item quantity="other">Its %1$d recorded doses will be kept and the medication moves to Archived.</item>
+    </plurals>
     <string name="medication_discard_body">Your changes to this medication will be lost.</string>
     <string name="medication_error_name_required">Enter the medication name.</string>
     <string name="medication_error_name_too_long">Keep the name to 80 characters or fewer.</string>
     <string name="medication_error_dosage_too_long">Keep the dose to 60 characters or fewer.</string>
-    <string name="medication_error_frequency_required">Enter how often you take it.</string>
-    <string name="medication_error_frequency_too_long">Keep the frequency to 80 characters or fewer.</string>
+    <string name="medication_error_times_required">Enter how many times.</string>
+    <string name="medication_error_times_number">Enter a whole number.</string>
+    <string name="medication_error_times_range">Choose a number from 1 to %1$d.</string>
+    <plurals name="medication_error_days">
+        <item quantity="one">Choose one day.</item>
+        <item quantity="other">Choose %1$d days.</item>
+    </plurals>
     <string name="message_medication_saved">Medication saved</string>
     <string name="message_medication_deleted">Medication deleted</string>
+    <string name="message_medication_archived">Medication archived</string>
+    <string name="message_medication_restored">Medication restored</string>
     <string name="message_medication_save_failed">Could not save the medication</string>
     <string name="message_medication_delete_failed">Could not delete the medication</string>
-    <string name="message_medication_toggle_failed">Could not update today’s status</string>
+    <string name="message_medication_archive_failed">Could not archive the medication</string>
+    <string name="message_medication_action_failed">Could not update the medication</string>
     <string name="message_medications_exported">Medications exported</string>
     <string name="message_medications_export_failed">Could not export the medications</string>
-    <string name="message_medications_imported">New medications: %1$d, daily marks: %2$d, skipped rows: %3$d.</string>
+    <string name="message_medications_imported">New medications: %1$d, doses: %2$d, skipped rows: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Language</string>
@@ -240,17 +311,6 @@
         <item quantity="other">This permanently removes all %1$d readings from this device. It cannot be undone.</item>
     </plurals>
     <string name="settings_delete_confirm">Delete all</string>
-    <string name="settings_delete_medications">Delete all medications</string>
-    <string name="settings_delete_medications_hint">Permanently remove every medication and its daily marks.</string>
-    <string name="settings_delete_medications_empty">No medications to delete.</string>
-    <string name="settings_delete_medications_dialog_title">Delete all medications?</string>
-    <plurals name="settings_delete_medications_dialog_body">
-        <item quantity="one">This permanently removes %1$d medication and its daily marks. It cannot be undone.</item>
-        <item quantity="other">This permanently removes all %1$d medications and their daily marks. It cannot be undone.</item>
-    </plurals>
-    <string name="settings_delete_medications_confirm">Delete all</string>
-    <string name="message_all_medications_deleted">All medications deleted</string>
-    <string name="message_clear_medications_failed">Could not delete the medications</string>
     <string name="message_all_readings_deleted">All readings deleted</string>
     <string name="message_clear_failed">Could not delete the readings</string>
     <string name="message_exported">Readings exported</string>
