@@ -431,7 +431,7 @@ site, documentation and CI.
 
 - Read the full `v0.2.0..HEAD` diff plus the surrounding files it touches.
 - Ran the gate fresh: `./gradlew testDebugUnitTest --rerun-tasks lintDebug` → **89 tests at the
-  start of the pass, 0 failures; lint clean** (`warningsAsErrors`). After the fixes: **113 tests,
+  start of the pass, 0 failures; lint clean** (`warningsAsErrors`). After the fixes: **115 tests,
   0 failures; lint clean**.
 - Inspected the generated Room code (`toggleIntake` really is wrapped in
   `performInTransactionSuspending`) and compared `MIGRATION_1_2` with the committed `2.json`
@@ -467,7 +467,9 @@ daily mark with no workaround, and the app gave no hint. Fixed with `MedicationC
 column distinguishes `medication` from `intake` rows; each mark keeps its wall-clock time), an
 export/import section in Settings, merge-by-name import and a skipped-row count. `takenAt` now
 has a consumer (R66). Tests cover the round trip, quoting, skipped rows, merge-by-name and the
-empty-database restore.
+empty-database restore. The name is the only key the format carries, so two medications with an
+identical exact name are indistinguishable on import; that is documented in the format and the
+design note, and the import is re-runnable if it is interrupted.
 
 **R56 — notes were write-only.** `MedicationsScreen` rendered name and `dose · frequency` only.
 Show up to two italic lines under the subtitle; a card-level test pins it.
