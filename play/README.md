@@ -2,9 +2,9 @@
 
 **In a hurry?** The four-step version is in [QUICKSTART.md](QUICKSTART.md).
 
-> **Version note:** this package now describes **0.3.0**, which adds the Medications tab and
-> medication CSV export/import. The checked-in `dist/` artifacts are still 0.2.0: run the
-> release build to produce `health-center-0.3.0.aab` and recapture the screenshots (now seven,
+> **Version note:** this package describes **0.3.0**, which adds the Medications tab and
+> medication CSV export/import. The 0.3.0 AAB is built and attached to the GitHub v0.3.0
+> release; the Play screenshots are still 0.2.0 captures and must be recaptured (now seven,
 > including Meds) before submitting.
 
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet
@@ -12,10 +12,8 @@ published on Google Play** — that requires the owner's Play developer account 
 which are outside this repository. This folder is the hand-off checklist.
 
 - **App:** Health Center (`io.github.volt997.healthcenter`)
-- **Version:** 0.3.0, `versionCode` 3 (build it from this source; the last released artifact
-  is [health-center-0.2.0.aab](https://github.com/997volt/health-center/releases/download/v0.2.0/health-center-0.2.0.aab))
-- **Artifact:** `./gradlew bundleRelease`, then copy `app/build/outputs/bundle/release/app-release.aab`
-  to `dist/health-center-0.3.0.aab` as in [../docs/RELEASING.md](../docs/RELEASING.md)
+- **Version:** 0.3.0, `versionCode` 3 ([GitHub release v0.3.0](https://github.com/997volt/health-center/releases/tag/v0.3.0))
+- **Artifact:** `dist/health-center-0.3.0.aab`, also attached to the v0.3.0 release
 - **Listing language:** English (the app also ships Polish)
 - **Category:** Health & Fitness, free, no ads, no in-app purchases
 - **Privacy policy:** <https://997volt.github.io/health-center/privacy.html>

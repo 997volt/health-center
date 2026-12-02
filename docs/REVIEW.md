@@ -521,5 +521,5 @@ saving lockout, the save-error line, the double-tap guard and the day-at-write-t
 - The Play screenshots in `play/listing/en-US/graphics/screenshots/` are still 0.2.0 (four tabs,
   no Meds). They must be recaptured from a 0.3.0 build before submission; the package README says
   so.
-- The 0.3.0 AAB has not been built into `dist/`; only the source is ready. The release procedure
-  in [RELEASING.md](RELEASING.md) still applies.
+- 0.3.0 was released to GitHub on 2026-12-02: the signed APK, the AAB and the checksums are on
+  the `v0.3.0` release and in `dist/`. Nothing was uploaded to Google Play.

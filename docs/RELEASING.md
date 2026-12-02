@@ -61,24 +61,24 @@ repository is MIT-licensed; see [LICENSE](../LICENSE) and
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Add the release to `CHANGELOG.md`.
 3. Build and verify.
-4. Commit, tag, and create the release (the example uses 0.2.0):
+4. Commit, tag, and create the release (the example uses 0.3.0):
 
 ```bash
-cp app/build/outputs/apk/release/app-release.apk dist/health-center-0.2.0.apk
-cp app/build/outputs/bundle/release/app-release.aab dist/health-center-0.2.0.aab
-(cd dist && sha256sum health-center-0.2.0.apk health-center-0.2.0.aab > SHA256SUMS.txt)
+cp app/build/outputs/apk/release/app-release.apk dist/health-center-0.3.0.apk
+cp app/build/outputs/bundle/release/app-release.aab dist/health-center-0.3.0.aab
+(cd dist && sha256sum health-center-0.3.0.apk health-center-0.3.0.aab > SHA256SUMS.txt)
 
-git tag -a v0.2.0 -m "Health Center 0.2.0"
-git push origin v0.2.0
-gh release create v0.2.0 \
-  --title "Health Center 0.2.0" \
+git tag -a v0.3.0 -m "Health Center 0.3.0"
+git push origin v0.3.0
+gh release create v0.3.0 \
+  --title "Health Center 0.3.0" \
   --notes-file release-notes.md \
-  dist/health-center-0.2.0.apk \
-  dist/health-center-0.2.0.aab \
+  dist/health-center-0.3.0.apk \
+  dist/health-center-0.3.0.aab \
   dist/SHA256SUMS.txt
 ```
 
-0.2.0 is the current release; bump `versionCode`/`versionName` before building, and do not
+0.3.0 is the current release; bump `versionCode`/`versionName` before building, and do not
 reuse an old tag for a new artifact.
 
 The APK is for direct installation. The AAB is for a store such as Google Play; it is not

@@ -7,18 +7,17 @@ A private, local-only Android journal for **blood pressure, blood sugar, weight,
 Health Center is designed as a sibling of [997volt/workout](https://github.com/997volt/workout):
 the same near-black Compose surfaces, soft raised cards, colour-coded icon tiles, tracked-out
 screen titles, and a bottom tab bar with a selected pill. The domain is different — this app is
-about four everyday measurements and the direction they form over time.
+about four everyday measurements, the medications you take, and the direction they form over
+time.
 
-> **Status:** 0.2.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
-> for Android 8.0+. The **0.3.0 development build** adds the Medications tab; it is not yet
-> released or built for Play. See [CHANGELOG.md](CHANGELOG.md) for the 0.2.0 notes and the
-> unreleased medication work.
+> **Status:** 0.3.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> for Android 8.0+. See [CHANGELOG.md](CHANGELOG.md) for the 0.3.0 notes.
 >
-> **Google Play:** the listing copy, health/data-safety answers and submission checklist in
-> [play/README.md](play/README.md) now cover 0.3.0; the four-step minimum path is
-> [play/QUICKSTART.md](play/QUICKSTART.md). The checked-in `dist/` artifacts and Play screenshots
-> are still 0.2.0 and must be rebuilt/recaptured before a 0.3.0 submission. The app is not
-> published on Play yet; that step needs the developer's Play Console account.
+> **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
+> answers and submission checklist in [play/README.md](play/README.md) and
+> [play/QUICKSTART.md](play/QUICKSTART.md) cover 0.3.0; the Play screenshots are still 0.2.0
+> captures and must be recaptured before a submission. That step needs the developer's Play
+> Console account.
 
 <table>
   <tr>
@@ -35,8 +34,8 @@ about four everyday measurements and the direction they form over time.
   </tr>
 </table>
 
-*The four 0.2.0 screenshots use a seeded demo timeline; the Medications tab is shown below
-from the unreleased build, also seeded. The app itself ships with no sample data.*
+*The four body-metric screenshots are 0.2.0 captures; the Medications tab is a 0.3.0 capture.
+All use a seeded demo timeline, and the app itself ships with no sample data.*
 
 The log form starts with the metric choice, keeps the active unit visible, and pins the save
 action above the keyboard. Fixing a reading uses the same screen; closing a changed form asks
@@ -46,7 +45,7 @@ before discarding it, and an existing reading can be deleted from the top bar.
 
 <p align="center"><img src="docs/screenshots/meds.png" alt="Medications tab with daily taken chip and 30-day strip" width="300"></p>
 
-*Medications (unreleased): a daily taken chip, the last 30 days of marks, and the medication list.*
+*Medications: a daily taken chip, the last 30 days of marks, and the medication list.*
 
 ## What works
 
@@ -74,10 +73,11 @@ before discarding it, and an existing reading can be deleted from the top bar.
   so importing it twice is safe.
 - **Delete all** readings, or all medications and their daily marks, each with its own
   confirmation dialog and a count of what will be removed.
-- **Medications** (new, unreleased): keep a list with an optional dose, a free-text “how often”
-  label, and notes. Mark a medication taken once per local day; every card shows the last 30 days
-  of marks, and the top of the tab summarises how many were taken today. Editing and deleting
-  are confirmed, and deleting a medication also removes its daily history.
+- **Medications**: keep a list with an optional dose, a free-text “how often” label, and notes
+  (shown on the card). Mark a medication taken once per local day; every card shows the last 30
+  days of marks, and the top of the tab summarises how many were taken today. The list sorts in
+  the display language, editing and deleting are confirmed, and deleting a medication also
+  removes its daily history.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
 classifications and no target bands. It is a record, not a diagnosis.

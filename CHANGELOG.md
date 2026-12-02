@@ -1,14 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-02
 
 - A **Meds** tab: keep a list of medications with an optional dose, a free-text "how often"
-  label and notes; mark each medication taken once per local day; see the last 30 days of marks
-  in a compact strip beside every medication.
-- Medication CSV export and import through the system file picker, with merge-by-name import
-  and a skipped-row count; the export carries every daily mark and the time it was made.
+  label and notes, and mark each medication taken once per local day. Every card shows the last
+  30 days of marks (filled for a marked day, outlined otherwise) and a "taken today" chip.
+- Medication notes are shown on the card; name, dose and how-often are validated and trimmed,
+  and the list sorts in the app's display language ("Łosoś" before "Mleko" in Polish).
+- The taken day is read when the chip is tapped, so a list left open across midnight cannot
+  mark yesterday.
+- Medication CSV export and import through the system file picker. The export carries every
+  daily mark and the time it was made; import merges by name, counts malformed rows and can be
+  run twice safely.
 - Delete all medications (and their daily marks) from Settings, separately from Delete all
-  readings.
+  readings; each dialog says what it removes.
+- The 30-day strip reports how many of its days are marked to a screen reader, and tab labels
+  stay on one line at large font scales.
 - Room database v2 with a non-destructive v1 → v2 migration. Existing readings survive; the
   migration test covers the upgrade.
 

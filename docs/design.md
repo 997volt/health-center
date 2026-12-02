@@ -4,8 +4,8 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.2.0 released. The Medications tab is in the unreleased 0.3.0 development build;
-> see the [README](../README.md) for build, test and privacy details.
+> **Status:** 0.3.0 released, including the Medications tab. See the [README](../README.md) for
+> build, test and privacy details.
 
 ## Product intent
 
