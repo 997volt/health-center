@@ -15,6 +15,13 @@
 - Deleting a medication with recorded doses archives it instead; an Archived section shows its
   read-only history and can restore it. A medication with no doses can still be deleted.
 - The Settings “Delete all medications” action is removed so no UI path deletes dose history.
+- A dose recorded before a schedule change stays visible as an **Extra** control instead of
+  disappearing; imported doses the schedule does not cover are skipped.
+- The archive section is one clickable control, a taken dose is a proper button, the editor's
+  schedule controls wrap on narrow screens, and the time picker follows the device 24-hour
+  setting.
+- The v2 → v3 migration backs up recorded doses before rebuilding, so history survives even if
+  foreign keys are enabled during the upgrade.
 - Room v3 rebuilds the medication tables (old free-text frequency becomes 1 × daily, every old
   mark becomes dose 1). The medication CSV carries the schedule, archive state, due date and dose
   number; the 0.3.0 free-text medication CSV is rejected.

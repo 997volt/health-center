@@ -163,6 +163,26 @@ class MedicationsScreenTest {
     }
 
     @Test
+    fun changingTheTimeGoesThroughTheMenuAndThePicker() {
+        var changed: MedicationIntake? = null
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(intakes = listOf(intake))),
+            ),
+            onChangeTime = { _, current, _ -> changed = current },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-0"))
+        compose.onNodeWithTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-0").performClick()
+        compose.onNodeWithText(context.getString(R.string.medication_change_time)).performClick()
+        compose.onNodeWithText(context.getString(R.string.action_save)).performClick()
+
+        assertThat(changed).isEqualTo(intake)
+    }
+
+    @Test
     fun anOffDaySaysThereIsNoDoseToday() {
         val weekly = medication.copy(
             times = 1,

@@ -523,3 +523,80 @@ saving lockout, the save-error line, the double-tap guard and the day-at-write-t
   so.
 - 0.3.0 was released to GitHub on 2026-12-02: the signed APK, the AAB and the checksums are on
   the `v0.3.0` release and in `dist/`. Nothing was uploaded to Google Play.
+
+
+---
+
+# Third pass — 2026-12-02 (review of the unreleased 0.4.0 work)
+
+**Scope:** the whole `v0.3.0..HEAD` diff: reordered tabs, new Today, the pulse chart, structured
+medication schedules, per-dose marks, dose times, the archive and history screens, Room v3, the
+medication CSV rewrite, tests, docs and screenshots.
+
+**How this pass was performed**
+
+- Read the full diff and the surrounding screens, ViewModel, repository, DAO, migration and CSV.
+- Ran `testDebugUnitTest` and `lintDebug` fresh and inspected the generated Room schema and the
+  migration fixtures, including a manual migration with `PRAGMA foreign_keys=ON`.
+- Built `assembleRelease` and verified the APK (`versionCode=4`, `versionName=0.4.0`); CI green.
+
+## Third-pass fix status
+
+| Id | Sev | Finding | Status |
+|---|---|---|---|
+| R67 | Medium | System back exited the app from the archived-medication history | fixed |
+| R68 | Medium | Doses outside the current schedule disappeared from the card, strip and progress | fixed |
+| R69 | Medium | The editor's count + period row clipped on 360 dp and at large fonts | fixed |
+| R70 | Low | Weekly/monthly progress was hidden on every off-day | fixed |
+| R71 | Low | The dose time picker forced 24-hour input regardless of the device setting | fixed |
+| R72 | Low | The "choose N days" error always said one day | fixed |
+| R73 | Low | The Archived header only toggled from its chevron and repeated its label in the description | fixed |
+| R74 | Low | A taken dose was a selected chip that opened a menu, so its semantics promised a toggle | fixed |
+| R75 | Low | Medication CSV import trusted `slot_index` and the due day | fixed |
+| R76 | Low | Archiving/deleting a dirty form discarded edits without saying so | fixed |
+| R77 | Low | Undo could silently do nothing while a write was in flight | fixed |
+| R78 | Low | Test gaps around the history screen, Undo, change-time, tab order and zone display | fixed |
+| R79 | Low | `versionCode`/`versionName` still claimed 0.3.0 with a changed schema and UI | fixed |
+| R80 | Low | The Play package still promised a removed bulk medication delete | fixed |
+| R81 | Low | The pulse range was stated twice on the blood-pressure view | fixed |
+| R82 | Low | Today's zero-data state lost its explanatory copy with the Recent section | fixed |
+| R83 | Low | The v2 → v3 rebuild depended on foreign keys being off during the upgrade | fixed |
+| R84 | Low | Dead DAO/repository queries and unused imports | fixed |
+
+## Third-pass details
+
+**R67** adds a `BackHandler` to `MedicationHistoryScreen` and a test that presses the activity's
+back dispatcher.
+
+**R68** renders doses beyond the current schedule as **Extra** controls, lets the strip show any
+recorded mark (partial day) and keeps period progress on off-days. Import now validates each mark
+against the medication's schedule and counts rejected rows as skipped (R75).
+
+**R69** replaces the schedule `Row` with `FlowRow`; **R72** uses the typed count for the day
+error instead of the null validation result; **R76** adds an unsaved-changes line to the
+archive/delete dialog. Tests cover the 360 dp layout, the day count and the warning.
+
+**R70–R74** keep the period progress visible, follow the device 24-hour setting, make the
+Archived header one labelled control, turn a taken dose into a real button with a labelled
+options action, and remove the duplicated pulse range.
+
+**R77** reports a refused Undo instead of dropping it; the Undo path has a real ViewModel test
+that idles the main looper for the Room continuation.
+
+**R83** copies the old intake rows into a temporary backup before the parent table is dropped, so
+the rebuild is safe even when foreign keys are enabled; a test runs the migration with that
+pragma on.
+
+**R79, R80, R81, R82, R84** bump to 0.4.0, bring the Play data-deletion answers in line with the
+archive model, restore a one-line Today hint, and remove the dead queries/imports.
+
+## Third-pass gate
+
+- **141 tests, 0 failures**; lint clean; `assembleRelease` produces 0.4.0 / code 4.
+- CI green on the pushed commits.
+
+## Third-pass follow-ups
+
+- Recapture the Play screenshots and rewrite the 0.4.0 listing copy before any Play submission;
+  the package README lists what changes.
+- Cut the 0.4.0 tag/release when requested; the changelog section is ready to be renamed.

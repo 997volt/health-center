@@ -1,5 +1,6 @@
 package io.github.volt997.healthcenter.ui
 
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.HealthCenterApplication
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -58,6 +60,37 @@ class HealthViewModelTest {
         assertThat(intake.dueDate).isEqualTo(expectedDay)
         assertThat(intake.slotIndex).isEqualTo(2)
         assertThat(intake.takenAt).isEqualTo(tapInstant)
+    }
+
+    @Test
+    fun aRemovedDoseCanBeRestoredWithItsTime() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 2),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        application.medications.mark(id, 20_000L, 1, Instant.ofEpochMilli(5_000L))
+        val intake = application.medications.intakes.first { rows ->
+            rows.any { it.medicationId == id }
+        }.first { it.medicationId == id }
+
+        var removed: io.github.volt997.healthcenter.domain.MedicationIntake? = null
+        viewModel.removeDose(medication, intake) { removed = it }
+        application.medications.intakes.first { rows -> rows.none { it.medicationId == id } }
+        // The write finishes on Room's executor; its continuation is queued for the main looper.
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(removed).isNotNull()
+        assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+
+        viewModel.restoreRemovedDose(requireNotNull(removed))
+        val restored = application.medications.intakes.first { rows ->
+            rows.any { it.medicationId == id }
+        }.first { it.medicationId == id }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(restored.dueDate).isEqualTo(intake.dueDate)
+        assertThat(restored.slotIndex).isEqualTo(1)
+        assertThat(restored.takenAt).isEqualTo(intake.takenAt)
     }
 
     @Test

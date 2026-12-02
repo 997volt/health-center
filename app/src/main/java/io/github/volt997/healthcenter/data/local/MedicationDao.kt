@@ -37,13 +37,6 @@ interface MedicationDao {
     @Query("SELECT COUNT(*) FROM medication_intakes WHERE medicationId = :medicationId")
     suspend fun countIntakes(medicationId: Long): Int
 
-    @Query(
-        "SELECT * FROM medication_intakes " +
-            "WHERE medicationId = :medicationId AND dueDate = :dueDate " +
-            "AND slotIndex = :slotIndex LIMIT 1",
-    )
-    suspend fun intakeOn(medicationId: Long, dueDate: Long, slotIndex: Int): MedicationIntakeEntity?
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIntake(intake: MedicationIntakeEntity): Long
 

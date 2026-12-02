@@ -13,7 +13,7 @@ in the app's private storage.
 | Data types collected | None |
 | Data types shared | None |
 | Is data encrypted in transit? | Not applicable — no data is transmitted |
-| Do you provide a way for users to request data deletion? | No account or server-side data exists. The app has **Delete all readings** and **Delete all medications** (including their daily marks) in Settings; uninstalling removes the local database. If the form requires a URL only for account-based apps, this app does not qualify. |
+| Do you provide a way for users to request data deletion? | No account or server-side data exists. The app has **Delete all readings** in Settings. A medication with no recorded doses can be deleted from its editor; a medication with recorded doses is archived, keeping its dose history, and that history is removed only by clearing the app data or uninstalling. If the form requires a URL only for account-based apps, this app does not qualify. |
 | Does the app contain ads? | No |
 | Does the app use analytics? | No |
 | Does the app collect health and fitness data? | Not off-device. Readings, medication names/doses/frequencies/notes and daily taken marks are entered and kept locally. |
@@ -37,6 +37,7 @@ chooses. The privacy policy describes this.
 
 If Play insists that on-device health storage counts as collection, the accurate fallback is:
 health and fitness data **collected**, **not shared**, used for app functionality only, and
-deleted in app (Delete all readings and Delete all medications / uninstall). Do not mark it as
+deleted in app (Delete all readings; archived medications keep their history until app data is
+cleared or the app is uninstalled). Do not mark it as
 shared or advertised; that would be false. The privacy policy covers readings, medications and
 export.

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.navigation.HealthTabBar
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
@@ -44,6 +45,17 @@ class HealthTabBarTest {
         AppTab.entries.forEach { tab ->
             compose.onNodeWithText(context.getString(tab.labelRes)).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun theBarOrderIsHistoryTrendsTodayMedsSettings() {
+        assertThat(AppTab.entries.map { it.name }).containsExactly(
+            "HISTORY",
+            "TRENDS",
+            "TODAY",
+            "MEDICATIONS",
+            "SETTINGS",
+        ).inOrder()
     }
 
     @Test

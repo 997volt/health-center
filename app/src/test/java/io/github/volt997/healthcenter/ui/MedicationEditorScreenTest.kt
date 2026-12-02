@@ -145,6 +145,28 @@ class MedicationEditorScreenTest {
     }
 
     @Test
+    fun choosingAMonthlyDayUpdatesTheCount() {
+        var saved: Medication? = null
+        editor(onSave = { saved = it })
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput("Metformin")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_TIMES).performTextReplacement("2")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST).performScrollToNode(
+            hasTestTag(TestTags.MEDS_EDITOR_PERIOD_PREFIX + FrequencyPeriod.MONTHLY.name),
+        )
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_PERIOD_PREFIX + FrequencyPeriod.MONTHLY.name)
+            .performClick()
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST)
+            .performScrollToNode(hasTestTag(TestTags.MEDS_EDITOR_DAY_PREFIX + 2))
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_DAY_PREFIX + 2).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        assertThat(saved?.period).isEqualTo(FrequencyPeriod.MONTHLY)
+        assertThat(saved?.times).isEqualTo(3)
+        assertThat(saved?.days).containsExactly(1, 2, 15).inOrder()
+    }
+
+    @Test
     fun closingADirtyFormAsksBeforeDiscarding() {
         var backed = false
         editor(onBack = { backed = true })

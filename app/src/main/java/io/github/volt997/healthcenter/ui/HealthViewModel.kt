@@ -287,7 +287,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Puts a removed dose back exactly as it was, including its time. */
     fun restoreRemovedDose(intake: MedicationIntake) {
-        if (!claimMedicationWrite(intake.medicationId)) return
+        if (!claimMedicationWrite(intake.medicationId)) {
+            // Never leave Undo looking like it worked when the write was refused.
+            _medicationActionFailed.value = true
+            return
+        }
         viewModelScope.launch {
             try {
                 app.medications.mark(

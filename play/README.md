@@ -3,9 +3,11 @@
 **In a hurry?** The four-step version is in [QUICKSTART.md](QUICKSTART.md).
 
 > **Version note:** this package describes **0.3.0**, which adds the Medications tab and
-> medication CSV export/import. The 0.3.0 AAB is built and attached to the GitHub v0.3.0
-> release; the Play screenshots are still 0.2.0 captures and must be recaptured (now seven,
-> including Meds) before submitting.
+> medication CSV export/import. The 0.3.0 AAB is attached to the GitHub v0.3.0 release. The
+> in-development **0.4.0** replaces medication deletion with an archive (history is never
+> deleted from the UI) and removes the Settings bulk delete; the data-deletion answers below
+> already reflect that, and the listing copy, release notes and screenshots must be revisited
+> before a 0.4.0 submission.
 
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet
 published on Google Play** — that requires the owner's Play developer account and Play Console,
@@ -86,8 +88,9 @@ Use the files in this folder:
 - **Health apps:** use `health-declaration.md`. The app is a personal record, not a medical
   device, and gives no diagnosis or treatment advice.
 - **Government apps:** No. **Financial features:** No. **News app:** No. **COVID-19 apps:** No.
-- **Data deletion:** there is no account to delete. The app has **Delete all readings** and
-  **Delete all medications** in Settings and uninstalling removes the local database. If Play
+- **Data deletion:** there is no account to delete. The app has **Delete all readings** in
+  Settings; a medication with recorded doses is archived rather than deleted, and its history is
+  removed only by clearing app data or uninstalling. If Play
   asks for a deletion URL, note that no account or server-side data exists.
 - **EU DSA:** choose trader/non-trader according to how you distribute; the app is a free
   personal project.

@@ -46,8 +46,6 @@ class MedicationRepository(private val dao: MedicationDao) {
         dao.deleteMedication(id)
     }
 
-    suspend fun intakeCount(id: Long): Int = dao.countIntakes(id)
-
     /** Records one dose; false when that dose was already marked. */
     suspend fun mark(
         medicationId: Long,

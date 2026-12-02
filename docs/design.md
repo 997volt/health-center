@@ -4,8 +4,8 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.3.0 released, including the Medications tab. See the [README](../README.md) for
-> build, test and privacy details. The requested changes for the next release are specified in
+> **Status:** 0.3.0 released, including the Medications tab; the 0.4.0 changes described here are
+> in development on `main`. See the [README](../README.md) for build, test and privacy details. The requested changes for the next release are specified in
 > [PLANNED_CHANGES.md](PLANNED_CHANGES.md) and are **not** implemented yet.
 
 ## Product intent
@@ -120,14 +120,19 @@ button, borrowing the flow shape of the workout measurement editor.
 - **A dose is the unit of record.** A 3 × daily medication shows three controls today; marking
   one leaves the others open. Weekly and monthly medications show a control only on an assigned
   day; other days read “No dose today · Next Mon, 25 May”.
-- Marking a dose asks for its time, prefilled with now; the stored instant is shown in the current
-  time zone. A marked control opens a menu with **Change time** and **Remove mark**; removal always
-  confirms and a snackbar offers **Undo**. Tapping a marked control never removes anything.
+- Marking a dose asks for its time, prefilled with now; the picker follows the device 12/24-hour
+  setting and the stored instant is shown in the current time zone. A marked control is a button
+  that opens a menu with **Change time** and **Remove mark**; removal always confirms and a
+  snackbar offers **Undo**. Tapping a marked control never removes anything.
+- A dose recorded before the schedule changed (fewer doses, a removed day, an import) stays
+  visible as an **Extra** control, and the strip shows any day with a recorded mark. Imported
+  doses the schedule does not cover are skipped.
 - **Last 30 days** strip: filled when every scheduled dose was taken, a smaller filled centre when
   some were, an outline when none, and fainter still for unscheduled or pre-creation days. Today
   has a ring, and the description reports how many days are marked.
-- **Archived (N)** section at the bottom: read-only cards with the schedule, archived date, dose
-  count and last taken, opening a full read-only dose history with **Restore**.
+- **Archived (N)** section at the bottom: one clickable header with expand/collapse labels and
+  read-only cards showing the schedule, archived date, dose count and last taken, opening a full
+  read-only dose history with **Restore**.
 - Empty state: “No medications yet” with **Add medication**.
 - The editor asks for name (required), dose (optional), count + period, the assigned days for
   weekly/monthly, and notes (optional). Saving validates and trims; closing a dirty form asks
@@ -204,9 +209,10 @@ Validation for readings is a form guard, not medical classification:
 - Colour is reinforced by icons, labels, and values.
 - `FLAG_SECURE` keeps readings and medication records out of the recents thumbnail and screen
   recordings.
-- The medication chip carries a selected state and a check glyph; the 30-day strip encodes
-  taken days with a filled dot and reports the marked count in its description, so it never
-  relies on colour alone; the card's edit action names the medication.
+- Each dose control is a real button; a taken dose has a check glyph and a labelled options
+  action instead of pretending to be a toggle. The 30-day strip encodes taken days by fill and
+  reports the marked count in its description, so it never relies on colour alone; the card's
+  edit action names the medication.
 
 ## Non-goals for the first release
 

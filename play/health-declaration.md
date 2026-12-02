@@ -23,8 +23,9 @@ Use these notes for Play Console's Health apps declaration and the store listing
   user-selected file. The app does not upload either.
 - Android cloud backup and device-to-device transfer are excluded by `allowBackup="false"` and
   the data-extraction rules.
-- The user can delete one reading, all readings, one medication, or all medications and their
-  daily marks in the app; uninstalling removes the local database.
+- The user can delete one reading or all readings. A medication with no recorded doses can be
+  deleted; one with recorded doses is archived and its dose history is kept until the app's data
+  is cleared or the app is uninstalled.
 
 ## Claims and safety
 

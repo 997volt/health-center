@@ -11,7 +11,7 @@ about four everyday measurements, the medications you take, and the direction th
 time.
 
 > **Status:** 0.3.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
-> for Android 8.0+. The next release is in development on `main`: reordered tabs, the new Today
+> for Android 8.0+. The **0.4.0** development build on `main` adds reordered tabs, the new Today
 > layout, a pulse chart, structured medication schedules, one mark per dose, and the medication
 > archive. See the CHANGELOG's Unreleased section.
 >
@@ -158,7 +158,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 127 tests plus one instrumentation smoke test; the migration tests
+The unit suite currently has 141 tests plus one instrumentation smoke test; the migration tests
 run in the unit suite against real v1 and v2 database files. `./gradlew testDebugUnitTest`
 reports the exact count.
 
