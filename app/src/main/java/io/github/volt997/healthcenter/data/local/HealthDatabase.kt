@@ -65,9 +65,25 @@ abstract class HealthDatabase : RoomDatabase() {
          * the primary shape in place. Every existing mark becomes dose 1 on its recorded day, and
          * every existing free-text frequency becomes 1 × daily, because there are no released
          * users whose text would need parsing. The readings table is untouched.
+         *
+         * The old marks are copied into a temporary backup before the parent table is dropped.
+         * Room disables foreign keys until after migrations, but the copy makes the rebuild safe
+         * even if a connection has them on, where dropping `medications` would cascade the old
+         * marks away before they could be copied.
          */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TEMP TABLE IF NOT EXISTS `medication_intakes_backup` (" +
+                        "`id` INTEGER NOT NULL, `medicationId` INTEGER NOT NULL, " +
+                        "`epochDay` INTEGER NOT NULL, `takenAt` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO `medication_intakes_backup` " +
+                        "(`id`, `medicationId`, `epochDay`, `takenAt`) " +
+                        "SELECT `id`, `medicationId`, `epochDay`, `takenAt` " +
+                        "FROM `medication_intakes`",
+                )
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `medications_new` (" +
                         "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -104,7 +120,7 @@ abstract class HealthDatabase : RoomDatabase() {
                     "INSERT INTO `medication_intakes_new` " +
                         "(`id`, `medicationId`, `dueDate`, `slotIndex`, `takenAt`) " +
                         "SELECT `id`, `medicationId`, `epochDay`, 0, `takenAt` " +
-                        "FROM `medication_intakes`",
+                        "FROM `medication_intakes_backup`",
                 )
                 db.execSQL("DROP TABLE `medication_intakes`")
                 db.execSQL(
@@ -119,6 +135,7 @@ abstract class HealthDatabase : RoomDatabase() {
                         "`index_medication_intakes_medicationId_dueDate_slotIndex` " +
                         "ON `medication_intakes` (`medicationId`, `dueDate`, `slotIndex`)",
                 )
+                db.execSQL("DROP TABLE IF EXISTS `medication_intakes_backup`")
             }
         }
 

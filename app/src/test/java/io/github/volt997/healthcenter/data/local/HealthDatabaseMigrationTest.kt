@@ -3,6 +3,9 @@ package io.github.volt997.healthcenter.data.local
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import java.io.File
@@ -87,6 +90,46 @@ class HealthDatabaseMigrationTest {
             assertThat(database.medicationDao().observeIntakes().first()).hasSize(1)
         } finally {
             database.close()
+        }
+    }
+
+    /**
+     * Room keeps foreign keys disabled until after a migration, but a connection that enables
+     * them must not turn `DROP TABLE medications` into a cascade that eats the old doses. The
+     * temporary backup makes the rebuild safe either way.
+     */
+    @Test
+    fun theVersion2MigrationKeepsDosesEvenWhenForeignKeysAreOn() {
+        createVersion2Database()
+        val configuration = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(databaseName)
+            .callback(
+                object : SupportSQLiteOpenHelper.Callback(2) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                },
+            )
+            .build()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(configuration)
+        try {
+            val db = helper.writableDatabase
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.query("PRAGMA foreign_keys").use { cursor ->
+                cursor.moveToFirst()
+                assertThat(cursor.getInt(0)).isEqualTo(1)
+            }
+
+            HealthDatabase.MIGRATION_2_3.migrate(db)
+
+            db.query("SELECT `dueDate`, `slotIndex`, `takenAt` FROM `medication_intakes`").use { cursor ->
+                assertThat(cursor.count).isEqualTo(1)
+                cursor.moveToFirst()
+                assertThat(cursor.getLong(0)).isEqualTo(20_000L)
+                assertThat(cursor.getInt(1)).isEqualTo(0)
+                assertThat(cursor.getLong(2)).isEqualTo(2_000L)
+            }
+        } finally {
+            helper.close()
         }
     }
 
