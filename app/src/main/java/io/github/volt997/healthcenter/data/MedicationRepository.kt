@@ -8,6 +8,7 @@ import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationCsv
 import io.github.volt997.healthcenter.domain.MedicationIntake
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -108,24 +109,38 @@ class MedicationRepository(private val dao: MedicationDao) {
      * A partially failed import can be re-run safely.
      */
     suspend fun import(decoded: MedicationCsv.Decoded): MedicationCsv.ImportCounts {
-        val byName = linkedMapOf<String, Long>()
-        dao.allMedications().sortedBy { it.id }.forEach { byName.putIfAbsent(it.name, it.id) }
+        val byName = linkedMapOf<String, Medication>()
+        dao.allMedications().sortedBy { it.id }.forEach { entity ->
+            byName.putIfAbsent(entity.name, entity.toDomain())
+        }
 
         var medications = 0
         decoded.medications.forEach { medication ->
             if (byName.containsKey(medication.name)) return@forEach
             val id = dao.insertMedication(medication.toEntity())
             check(id != -1L) { "Could not insert ${medication.name}" }
-            byName[medication.name] = id
+            byName[medication.name] = medication.copy(id = id)
             medications++
         }
 
         var marks = 0
+        var skipped = decoded.skipped
         decoded.marks.forEach { mark ->
-            val medicationId = byName[mark.medicationName] ?: return@forEach
+            val medication = byName[mark.medicationName]
+            if (medication == null) {
+                skipped++
+                return@forEach
+            }
+            // A dose only exists on a day and slot the schedule actually covers. A hand-edited
+            // or stale file must not create an invisible mark the card can never show.
+            val slotsThatDay = medication.dosesOn(LocalDate.ofEpochDay(mark.dueDate))
+            if (mark.slotIndex !in 0 until slotsThatDay) {
+                skipped++
+                return@forEach
+            }
             val inserted = dao.insertIntake(
                 MedicationIntakeEntity(
-                    medicationId = medicationId,
+                    medicationId = medication.id,
                     dueDate = mark.dueDate,
                     slotIndex = mark.slotIndex,
                     takenAt = mark.takenAt.toEpochMilli(),
@@ -137,7 +152,7 @@ class MedicationRepository(private val dao: MedicationDao) {
         return MedicationCsv.ImportCounts(
             medications = medications,
             marks = marks,
-            skipped = decoded.skipped,
+            skipped = skipped,
         )
     }
 }

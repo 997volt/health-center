@@ -188,6 +188,7 @@
     <string name="medication_mark_taken">Mark as taken</string>
     <string name="medication_dose_number">Dose %1$d</string>
     <string name="medication_dose_taken_at">Dose %1$d · %2$s</string>
+    <string name="medication_dose_extra">Extra dose %1$d · %2$s</string>
     <string name="medication_dose_options">Dose options</string>
     <string name="medication_change_time">Change time</string>
     <string name="medication_remove_mark">Remove mark</string>

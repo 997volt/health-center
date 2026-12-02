@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -193,6 +194,58 @@ class MedicationsScreenTest {
         compose.onNodeWithTag(TestTags.MEDS_ARCHIVED_PREFIX + archived.id).performClick()
 
         assertThat(opened).isEqualTo(archived)
+    }
+
+    @Test
+    fun aDoseAboveTheCurrentScheduleStaysVisibleAsExtra() {
+        val extra = MedicationIntake(
+            id = 3L,
+            medicationId = medication.id,
+            dueDate = todayEpochDay,
+            slotIndex = 2,
+            takenAt = now.minusSeconds(120),
+        )
+        content(
+            MedicationsUiState(
+                isLoading = false,
+                active = listOf(
+                    item(
+                        medication = medication.copy(times = 2),
+                        intakes = listOf(extra),
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-2"))
+        compose.onNodeWithTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-2")
+            .assertTextContains("Extra dose 3", substring = true)
+    }
+
+    @Test
+    fun offDayProgressStillShowsThePeriodCount() {
+        val monday = today.with(java.time.DayOfWeek.MONDAY)
+        val weekly = medication.copy(
+            times = 1,
+            period = FrequencyPeriod.WEEKLY,
+            days = listOf(1),
+        )
+        val earlier = MedicationIntake(
+            id = 4L,
+            medicationId = weekly.id,
+            dueDate = monday.toEpochDay(),
+            slotIndex = 0,
+            takenAt = now.minusSeconds(86_400),
+        )
+        content(
+            MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(medication = weekly, intakes = listOf(earlier))),
+            ),
+        )
+
+        compose.onNodeWithText("Taken 1 of 1 this week").assertIsDisplayed()
     }
 
     @Test

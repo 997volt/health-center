@@ -192,7 +192,8 @@ class MedicationRepositoryTest {
 
         assertThat(counts.medications).isEqualTo(0)
         assertThat(counts.marks).isEqualTo(1)
-        assertThat(counts.skipped).isEqualTo(1)
+        // One row was already counted as skipped by the decoder, and "Missing" is skipped here.
+        assertThat(counts.skipped).isEqualTo(2)
         assertThat(repository.medications.first()).hasSize(1)
         assertThat(repository.intakes.first().map { it.slotIndex }).containsExactly(0, 1)
     }

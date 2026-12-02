@@ -449,7 +449,15 @@ private fun MedicationCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
+        }
+
+        // A dose recorded before a schedule change (fewer doses, a removed day, an import) must
+        // stay visible: it is history, not an orphan to hide.
+        val extras = item.intakesOn(today.toEpochDay())
+            .filter { it.slotIndex >= dosesToday }
+            .sortedBy { it.slotIndex }
+        if (dosesToday > 0 || extras.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -467,16 +475,32 @@ private fun MedicationCard(
                         onChangeTime = onChangeTime,
                         onRemove = onRemove,
                         showDoseNumber = dosesToday > 1,
+                        isExtra = false,
+                    )
+                }
+                extras.forEach { intake ->
+                    DoseControl(
+                        medication = medication,
+                        slotIndex = intake.slotIndex,
+                        intake = intake,
+                        enabled = !isPending,
+                        zone = zone,
+                        locale = locale,
+                        onMark = {},
+                        onChangeTime = onChangeTime,
+                        onRemove = onRemove,
+                        showDoseNumber = false,
+                        isExtra = true,
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = progressLabel(medication, item, today),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = progressLabel(medication, item, today),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         Spacer(Modifier.height(14.dp))
         Text(
@@ -516,6 +540,7 @@ private fun DoseControl(
     onChangeTime: (MedicationIntake) -> Unit,
     onRemove: (MedicationIntake) -> Unit,
     showDoseNumber: Boolean,
+    isExtra: Boolean,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val testTag = "${TestTags.MEDS_DOSE_PREFIX}${medication.id}-$slotIndex"
@@ -548,18 +573,22 @@ private fun DoseControl(
                 onClick = { menuOpen = true },
                 enabled = enabled,
                 label = {
+                    val time = timeLabel(intake.takenAt, zone, locale)
                     Text(
                         text = when {
+                            isExtra -> stringResource(
+                                R.string.medication_dose_extra,
+                                slotIndex + 1,
+                                time,
+                            )
+
                             showDoseNumber -> stringResource(
                                 R.string.medication_dose_taken_at,
                                 slotIndex + 1,
-                                timeLabel(intake.takenAt, zone, locale),
+                                time,
                             )
 
-                            else -> stringResource(
-                                R.string.medication_taken_at,
-                                timeLabel(intake.takenAt, zone, locale),
-                            )
+                            else -> stringResource(R.string.medication_taken_at, time)
                         },
                     )
                 },
@@ -719,24 +748,20 @@ private fun MedicationStrip(
         val centerY = size.height / 2f
         days.forEachIndexed { index, day ->
             val scheduled = medication.dosesOn(day)
-            val marked = item.intakesOn(day.toEpochDay()).count { it.slotIndex in 0 until scheduled }
+            val marks = item.intakesOn(day.toEpochDay())
+            val inRange = if (scheduled > 0) {
+                marks.count { it.slotIndex in 0 until scheduled }
+            } else {
+                0
+            }
             val beforeStart = day < startedOn
             val center = Offset(slotWidth * (index + 0.5f), centerY)
             when {
-                scheduled == 0 || beforeStart -> {
-                    drawCircle(
-                        color = beforeStartColor,
-                        radius = radius * 0.85f,
-                        center = center,
-                        style = Stroke(width = 1.dp.toPx()),
-                    )
-                }
-
-                marked >= scheduled -> {
+                scheduled > 0 && inRange >= scheduled -> {
                     drawCircle(color = takenColor, radius = radius, center = center)
                 }
 
-                marked > 0 -> {
+                marks.isNotEmpty() -> {
                     drawCircle(
                         color = untakenColor,
                         radius = radius,
@@ -744,6 +769,15 @@ private fun MedicationStrip(
                         style = Stroke(width = 1.dp.toPx()),
                     )
                     drawCircle(color = takenColor, radius = radius * 0.45f, center = center)
+                }
+
+                scheduled == 0 || beforeStart -> {
+                    drawCircle(
+                        color = beforeStartColor,
+                        radius = radius * 0.85f,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
                 }
 
                 else -> {

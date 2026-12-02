@@ -200,6 +200,7 @@
     <string name="medication_mark_taken">Oznacz jako przyjęty</string>
     <string name="medication_dose_number">Dawka %1$d</string>
     <string name="medication_dose_taken_at">Dawka %1$d · %2$s</string>
+    <string name="medication_dose_extra">Dodatkowa dawka %1$d · %2$s</string>
     <string name="medication_dose_options">Opcje dawki</string>
     <string name="medication_change_time">Zmień godzinę</string>
     <string name="medication_remove_mark">Usuń oznaczenie</string>
