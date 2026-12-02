@@ -46,12 +46,15 @@ Indigo remains the app colour for primary actions and selection.
 
 Five tabs:
 
-1. **Today** — latest snapshot, log action, recent readings.
-2. **History** — all readings, filterable by metric, grouped by day.
-3. **Trends** — one metric at a time, with a date range and line chart.
-4. **Meds** — medication list, today's taken chips, and a 30-day mark strip per medication.
+1. **History** — all readings, filterable by metric, grouped by day.
+2. **Trends** — one metric at a time, with a date range and line chart.
+3. **Today** — latest readings, log action, then the snapshot date line.
+4. **Meds** — medication list, today's doses, and a 30-day mark strip per medication.
 5. **Settings** — language, units, export/import for readings and medications, data ownership,
    delete-all readings and medications.
+
+Today is still the tab the app opens on and the one system back returns to; only its position
+in the bar changed.
 
 The log/edit form opens as a full screen with its own top bar and a pinned primary Save
 button, borrowing the flow shape of the workout measurement editor.
@@ -61,13 +64,11 @@ button, borrowing the flow shape of the workout measurement editor.
 ### Today
 
 - Top bar: `TODAY`, centred and tracked.
-- A **Snapshot** eyebrow with the current date; the cards show the latest value per metric,
-  not necessarily a reading from today.
 - A two-column grid of latest-reading cards with a chevron affordance; empty metrics say
   "Not logged yet".
-- A full-width primary action: **Log a reading**.
-- Section **Recent** listing the newest readings, with the note previewed on each row and a
-  **View all readings** action when there are more than four.
+- A full-width primary action: **Log a reading**, below the cards.
+- A **Snapshot** line with the current date, below the action; it moves nothing else. The full
+  timeline lives on History, so Today no longer repeats the newest readings.
 
 ### Log reading
 
@@ -100,7 +101,9 @@ button, borrowing the flow shape of the workout measurement editor.
   meal contexts; weight and body fat show the signed change over the window.
 - Line chart drawn with Compose Canvas on the same surface as the cards, never anchored at zero
   just to make a slope visible, and never showing a negative tick for a non-negative metric.
-- Blood pressure plots systolic and diastolic as two series.
+- Blood pressure plots systolic and diastolic as two series, with a **separate pulse chart**
+  underneath in its own card. Pulse has its own bpm scale, gaps where a reading has no pulse,
+  and an empty-state line when the range contains no pulse at all.
 - A day with no reading is simply absent from the x-axis; no zero is invented.
 
 ### Meds

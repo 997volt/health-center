@@ -45,12 +45,10 @@
 
     <!-- Today -->
     <string name="today_latest_readings">Latest readings</string>
-    <string name="today_recent">Recent</string>
     <string name="today_not_logged">Not logged yet</string>
     <string name="today_privacy">Stored on this device only</string>
     <string name="today_open_trend">Open %1$s trend</string>
     <string name="today_edit_reading">Edit %1$s reading</string>
-    <string name="today_see_all">View all readings</string>
     <string name="today_snapshot">Snapshot · %1$s</string>
 
 
@@ -72,6 +70,13 @@
     <string name="trends_average">Average</string>
     <string name="trends_change">Change</string>
     <string name="trends_readings_label">Readings</string>
+    <string name="trends_pulse_title">Pulse</string>
+    <string name="trends_pulse_empty">No pulse recorded in this range.</string>
+    <plurals name="trends_pulse_description">
+        <item quantity="one">Pulse over the last %1$d day, between %2$d and %3$d bpm.</item>
+        <item quantity="other">Pulse over the last %1$d days, between %2$d and %3$d bpm.</item>
+    </plurals>
+    <string name="trends_pulse_range">Range %1$d–%2$d bpm.</string>
     <string name="trends_title_label">Trend</string>
     <string name="trends_recent">Readings in range</string>
     <string name="trends_empty_hint">Log a reading to start this trend.</string>

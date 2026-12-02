@@ -53,8 +53,6 @@ private fun TodayPreview() {
             state = previewState,
             onLog = {},
             onOpenTrend = {},
-            onOpenReading = {},
-            onOpenHistory = {},
         )
     }
 }

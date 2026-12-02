@@ -29,9 +29,9 @@ enum class AppTab(
     val icon: ImageVector,
     val testTag: String,
 ) {
-    TODAY(R.string.tab_today, Icons.Filled.Home, TestTags.TAB_TODAY),
     HISTORY(R.string.tab_history, Icons.Filled.History, TestTags.TAB_HISTORY),
     TRENDS(R.string.tab_trends, Icons.Filled.Insights, TestTags.TAB_TRENDS),
+    TODAY(R.string.tab_today, Icons.Filled.Home, TestTags.TAB_TODAY),
     MEDICATIONS(R.string.tab_medications, Icons.Filled.Medication, TestTags.TAB_MEDICATIONS),
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings, TestTags.TAB_SETTINGS),
 }

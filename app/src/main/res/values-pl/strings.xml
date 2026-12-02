@@ -40,12 +40,10 @@
 
     <!-- Today -->
     <string name="today_latest_readings">Najnowsze pomiary</string>
-    <string name="today_recent">Ostatnie</string>
     <string name="today_not_logged">Jeszcze nie zapisano</string>
     <string name="today_privacy">Dane tylko na tym urządzeniu</string>
     <string name="today_open_trend">Otwórz trend: %1$s</string>
     <string name="today_edit_reading">Edytuj pomiar: %1$s</string>
-    <string name="today_see_all">Zobacz wszystkie pomiary</string>
     <string name="today_snapshot">Przegląd · %1$s</string>
 
     <!-- History -->
@@ -67,6 +65,15 @@
     <string name="trends_average">Średnia</string>
     <string name="trends_change">Zmiana</string>
     <string name="trends_readings_label">Pomiary</string>
+    <string name="trends_pulse_title">Tętno</string>
+    <string name="trends_pulse_empty">Brak tętna w tym zakresie.</string>
+    <plurals name="trends_pulse_description">
+        <item quantity="one">Tętno z ostatniego %1$d dnia: od %2$d do %3$d bpm.</item>
+        <item quantity="few">Tętno z ostatnich %1$d dni: od %2$d do %3$d bpm.</item>
+        <item quantity="many">Tętno z ostatnich %1$d dni: od %2$d do %3$d bpm.</item>
+        <item quantity="other">Tętno z ostatnich %1$d dni: od %2$d do %3$d bpm.</item>
+    </plurals>
+    <string name="trends_pulse_range">Zakres %1$d–%2$d bpm.</string>
     <string name="trends_title_label">Trend</string>
     <string name="trends_recent">Pomiary w zakresie</string>
     <string name="trends_empty_hint">Zapisz pomiar, aby rozpocząć trend.</string>

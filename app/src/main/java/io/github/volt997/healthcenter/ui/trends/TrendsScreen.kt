@@ -66,8 +66,10 @@ import io.github.volt997.healthcenter.ui.theme.EyebrowStyle
 import io.github.volt997.healthcenter.ui.theme.MetricValueStyle
 import io.github.volt997.healthcenter.ui.theme.Sky
 import io.github.volt997.healthcenter.ui.theme.color
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -236,6 +238,20 @@ fun TrendsScreen(
                     }
                 }
 
+                if (selectedMetric == MetricType.BLOOD_PRESSURE) {
+                    item(key = "pulse_chart") {
+                        PulseChartCard(
+                            readings = readings,
+                            days = range.days,
+                            from = from,
+                            now = now,
+                            startLabel = startLabel,
+                            endLabel = endLabel,
+                            locale = locale,
+                        )
+                    }
+                }
+
                 item(key = "recent_header") {
                     SectionHeader(text = stringResource(R.string.trends_recent))
                 }
@@ -322,6 +338,85 @@ private fun StatColumn(label: String, value: String, modifier: Modifier = Modifi
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * Pulse gets its own chart rather than a third line on the blood-pressure chart: the scales
+ * differ, and a pulse-less reading must be a gap, not a zero.
+ */
+@Composable
+private fun PulseChartCard(
+    readings: List<HealthReading>,
+    days: Long,
+    from: Instant,
+    now: Instant,
+    startLabel: String,
+    endLabel: String,
+    locale: Locale,
+) {
+    val pulses = readings.mapNotNull { reading ->
+        reading.pulse?.let { pulse -> ChartPoint(reading.recordedAt, pulse.toDouble()) }
+    }
+    AppCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.trends_pulse_title).uppercase(locale),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.unit_bpm),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (pulses.isEmpty()) {
+            Text(
+                text = stringResource(R.string.trends_pulse_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            return@AppCard
+        }
+        val lowest = pulses.minOf { it.value }.roundToInt()
+        val highest = pulses.maxOf { it.value }.roundToInt()
+        TrendChart(
+            series = listOf(
+                ChartSeries(
+                    label = stringResource(R.string.trends_pulse_title),
+                    color = MaterialTheme.colorScheme.secondary,
+                    points = pulses,
+                ),
+            ),
+            start = from,
+            end = now,
+            startLabel = startLabel,
+            endLabel = endLabel,
+            valueLabel = { it.roundToInt().toString() },
+            chartDescription = pluralStringResource(
+                R.plurals.trends_pulse_description,
+                days.toInt(),
+                days,
+                lowest,
+                highest,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .testTag(TestTags.TREND_PULSE_CHART),
+        )
+        Text(
+            text = stringResource(R.string.trends_pulse_range, lowest, highest),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }

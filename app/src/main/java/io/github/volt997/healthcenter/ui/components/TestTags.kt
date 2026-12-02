@@ -11,7 +11,6 @@ object TestTags {
 
     const val TODAY_LIST = "today-list"
     const val TODAY_LOG = "today-log"
-    const val TODAY_RECENT = "today-recent"
 
     const val MEDS_LIST = "meds-list"
     const val MEDS_ADD = "meds-add"
@@ -42,6 +41,7 @@ object TestTags {
     const val HISTORY_FILTER_ALL = "history-filter-all"
     const val HISTORY_FILTER_PREFIX = "history-filter-"
     const val TREND_CHART = "trend-chart"
+    const val TREND_PULSE_CHART = "trend-pulse-chart"
     const val TRENDS_LIST = "trends-list"
     const val SETTINGS_LIST = "settings-list"
     const val SETTINGS_CLEAR = "settings-clear"

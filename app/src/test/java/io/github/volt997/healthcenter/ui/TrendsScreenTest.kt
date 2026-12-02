@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,8 +23,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
 class TrendsScreenTest {
     private val originalLocale: Locale = Locale.getDefault()
 
@@ -57,6 +60,73 @@ class TrendsScreenTest {
             mealContext = MealContext.AFTER_MEAL,
         ),
     )
+
+    private fun bloodPressure(pulse: Int? = 72) = listOf(
+        HealthReading(
+            id = 10,
+            metric = MetricType.BLOOD_PRESSURE,
+            recordedAt = now.minusSeconds(86_400),
+            systolic = 118,
+            diastolic = 76,
+            pulse = pulse,
+        ),
+        HealthReading(
+            id = 11,
+            metric = MetricType.BLOOD_PRESSURE,
+            recordedAt = now.minusSeconds(172_800),
+            systolic = 126,
+            diastolic = 82,
+            pulse = pulse?.let { it + 6 },
+        ),
+    )
+
+    private fun trends(state: HealthUiState, metric: MetricType) {
+        compose.setContent {
+            HealthCenterTheme {
+                CompositionLocalProvider(LocalNow provides now) {
+                    TrendsScreen(
+                        state = state,
+                        selectedMetric = metric,
+                        onSelectMetric = {},
+                        onOpenReading = {},
+                        onLog = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun bloodPressureGetsASeparatePulseChart() {
+        trends(HealthUiState(isLoading = false, readings = bloodPressure()), MetricType.BLOOD_PRESSURE)
+
+        compose.onNodeWithTag(TestTags.TRENDS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.TREND_PULSE_CHART))
+        compose.onNodeWithTag(TestTags.TREND_PULSE_CHART).assertIsDisplayed()
+        compose.onNodeWithText("Range 72–78 bpm.").assertIsDisplayed()
+    }
+
+    @Test
+    fun bloodPressureWithoutPulseSaysSo() {
+        trends(
+            HealthUiState(isLoading = false, readings = bloodPressure(pulse = null)),
+            MetricType.BLOOD_PRESSURE,
+        )
+
+        compose.onNodeWithTag(TestTags.TRENDS_LIST)
+            .performScrollToNode(hasText("No pulse recorded in this range."))
+        compose.onNodeWithText("No pulse recorded in this range.").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.TREND_PULSE_CHART).assertDoesNotExist()
+    }
+
+    @Test
+    fun otherMetricsHaveNoPulseChart() {
+        trends(HealthUiState(isLoading = false, readings = readings), MetricType.BLOOD_GLUCOSE)
+
+        compose.onNodeWithTag(TestTags.TRENDS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.TREND_CHART))
+        compose.onNodeWithTag(TestTags.TREND_PULSE_CHART).assertDoesNotExist()
+    }
 
     @Test
     fun glucoseShowsItsRangeAndASeparateAverageAcrossContexts() {

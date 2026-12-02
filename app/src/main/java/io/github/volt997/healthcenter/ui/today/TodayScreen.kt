@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,11 +34,9 @@ import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
-import io.github.volt997.healthcenter.ui.components.AppTextButton
 import io.github.volt997.healthcenter.ui.components.CenteredMessage
 import io.github.volt997.healthcenter.ui.components.IconTile
 import io.github.volt997.healthcenter.ui.components.PrimaryActionButton
-import io.github.volt997.healthcenter.ui.components.ReadingRow
 import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.format.accent
@@ -56,18 +53,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * The first screen: the latest value for each metric, then the newest readings.
+ * The first screen: the latest value for each metric, the log action, then the date line.
  *
- * It is intentionally a snapshot rather than an analysis screen. One number per metric and the
- * recent timeline answer "where am I now"; charts and filters have their own tabs.
+ * It is intentionally a snapshot rather than an analysis screen. One number per metric answers
+ * "where am I now"; the full timeline, filters and charts have their own tabs, so Today no
+ * longer repeats the newest readings.
  */
 @Composable
 fun TodayScreen(
     state: HealthUiState,
     onLog: () -> Unit,
     onOpenTrend: (MetricType) -> Unit,
-    onOpenReading: (HealthReading) -> Unit,
-    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -97,26 +93,6 @@ fun TodayScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "date") {
-            Text(
-                text = date,
-                style = EyebrowStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-            )
-        }
-
-        item(key = "log") {
-            PrimaryActionButton(
-                text = stringResource(R.string.action_log_reading),
-                icon = Icons.Filled.Add,
-                onClick = onLog,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(TestTags.TODAY_LOG),
-            )
-        }
-
         item(key = "latest") {
             SectionHeader(
                 text = stringResource(R.string.today_latest_readings),
@@ -143,47 +119,25 @@ fun TodayScreen(
             )
         }
 
-        item(key = "recent_header") {
-            SectionHeader(text = stringResource(R.string.today_recent))
+        item(key = "log") {
+            PrimaryActionButton(
+                text = stringResource(R.string.action_log_reading),
+                icon = Icons.Filled.Add,
+                onClick = onLog,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .testTag(TestTags.TODAY_LOG),
+            )
         }
 
-        if (state.readings.isEmpty()) {
-            item(key = "empty") {
-                AppCard {
-                    Text(
-                        text = stringResource(R.string.empty_readings_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.empty_readings_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-            }
-        } else {
-            items(
-                items = state.readings.take(4),
-                key = { it.id },
-            ) { reading ->
-                ReadingRow(
-                    reading = reading,
-                    units = state.units,
-                    onClick = onOpenReading,
-                    testTag = TestTags.TODAY_RECENT,
-                )
-            }
-            if (state.readings.size > 4) {
-                item(key = "see_all") {
-                    AppTextButton(
-                        onClick = onOpenHistory,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.today_see_all))
-                    }
-                }
-            }
+        item(key = "date") {
+            Text(
+                text = date,
+                style = EyebrowStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+            )
         }
 
         item(key = "privacy") {

@@ -328,8 +328,6 @@ fun HealthCenterApp(
                         trendMetricName = it.name
                         selectedTabName = AppTab.TRENDS.name
                     },
-                    onOpenReading = { openReading(it) },
-                    onOpenHistory = { selectedTabName = AppTab.HISTORY.name },
                 )
                 AppTab.HISTORY -> HistoryScreen(
                     state = state,

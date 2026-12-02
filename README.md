@@ -55,8 +55,8 @@ before discarding it, and an existing reading can be deleted from the top bar.
   the reading rows, not only in the editor.
 - **Edit or delete** any saved reading. Closing an edited form with unsaved changes asks first;
   deletions use a confirmation dialog, and both save and delete report failures.
-- **Today** shows the latest value for all four metrics, the newest readings, and a “view all”
-  link when there are more than four. Metric cards open the matching trend.
+- **Today** opens with the four latest-reading cards, then the log action and the snapshot date
+  line. Metric cards open the matching trend; the newest readings live on History.
 - **History** groups readings by local day and filters by metric.
 - **Trends** shows 7, 30, or 90 days for one metric, with a custom Compose-canvas chart,
   latest value, summary and recent readings. Blood pressure has systolic and diastolic series
