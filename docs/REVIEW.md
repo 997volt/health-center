@@ -562,6 +562,7 @@ medication CSV rewrite, tests, docs and screenshots.
 | R82 | Low | Today's zero-data state lost its explanatory copy with the Recent section | fixed |
 | R83 | Low | The v2 → v3 rebuild depended on foreign keys being off during the upgrade | fixed |
 | R84 | Low | Dead DAO/repository queries and unused imports | fixed |
+| R85 | Low | The instrumentation smoke test assumed the Today log action was above the fold | fixed |
 
 ## Third-pass details
 
@@ -590,10 +591,17 @@ pragma on.
 **R79, R80, R81, R82, R84** bump to 0.4.0, bring the Play data-deletion answers in line with the
 archive model, restore a one-line Today hint, and remove the dead queries/imports.
 
+**R85** surfaced in CI: on the instrumentation emulator's 360 × 640 dp screen, the new empty
+hint pushed the **Log a reading** action below the fold, so the smoke test's
+`assertIsDisplayed` failed. The hint moved below the action (the requested card → action →
+snapshot order is unchanged) and the smoke test now scrolls to the action instead of assuming
+its position. Because the fix lives in the same commit that introduced the hint, every commit
+on `main` has a green CI run.
+
 ## Third-pass gate
 
 - **141 tests, 0 failures**; lint clean; `assembleRelease` produces 0.4.0 / code 4.
-- CI green on the pushed commits.
+- CI green on the final commits (quality and instrumentation).
 
 ## Third-pass follow-ups
 
