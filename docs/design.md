@@ -51,7 +51,7 @@ Five tabs:
 3. **Today** — latest readings, log action, then the snapshot date line.
 4. **Meds** — medication list, today's doses, and a 30-day mark strip per medication.
 5. **Settings** — language, units, export/import for readings and medications, data ownership,
-   delete-all readings and medications.
+   and delete-all readings.
 
 Today is still the tab the app opens on and the one system back returns to; only its position
 in the bar changed.
@@ -109,24 +109,32 @@ button, borrowing the flow shape of the workout measurement editor.
 ### Meds
 
 - Top bar: `MEDS`, with a plus action that opens the medication editor.
-- A date eyebrow and a short summary: “N of M taken today”. All active medications are listed
-  alphabetically in the display language (a Polish “Łosoś” sorts before “Mleko”, which SQLite's
-  ASCII-only `NOCASE` cannot do); the app does not decide which ones are “due” because the
-  how-often field is free text, not a schedule.
-- Each card: a medication icon tile, name, optional dose and how-often label, an optional note
-  line, edit action, and a single chip that reads **Mark as taken** or **Taken today**. There is one mark per local
-  calendar day per medication; tapping a taken chip removes the mark for that day. The day is
-  read at write time, so a list left open across midnight cannot mark yesterday.
-- Under the chip, **Last 30 days** is a compact strip: a marked day is a filled dot, every other
-  day is an outline, so the state survives colour blindness. Days before the medication was
-  created are fainter still, so a new medication does not look like thirty failures. Today has a
-  subtle ring, and the strip's description reports how many of the 30 days are marked.
+- A date eyebrow and a dose summary (“2 of 5 doses taken today”), or “No doses scheduled today”
+  when the day has none. Active medications are listed alphabetically in the display language.
+- Every medication has a schedule: a count plus **Daily**, **Weekly** or **Monthly**. Daily counts
+  are doses per day; weekly and monthly schedules assign specific days, spread evenly by default
+  (2 × weekly → Mon, Thu) and editable day by day.
+- Each active card: icon, name, optional dose, schedule label (“2× weekly · Mon, Thu”), optional
+  note line, edit action, today's dose controls, a progress line (“Taken 1 of 3 today”, “Taken 1 of
+  2 this week”), and the 30-day strip.
+- **A dose is the unit of record.** A 3 × daily medication shows three controls today; marking
+  one leaves the others open. Weekly and monthly medications show a control only on an assigned
+  day; other days read “No dose today · Next Mon, 25 May”.
+- Marking a dose asks for its time, prefilled with now; the stored instant is shown in the current
+  time zone. A marked control opens a menu with **Change time** and **Remove mark**; removal always
+  confirms and a snackbar offers **Undo**. Tapping a marked control never removes anything.
+- **Last 30 days** strip: filled when every scheduled dose was taken, a smaller filled centre when
+  some were, an outline when none, and fainter still for unscheduled or pre-creation days. Today
+  has a ring, and the description reports how many days are marked.
+- **Archived (N)** section at the bottom: read-only cards with the schedule, archived date, dose
+  count and last taken, opening a full read-only dose history with **Restore**.
 - Empty state: “No medications yet” with **Add medication**.
-- The full-screen editor asks for name (required), dose (optional), how often (required,
-  free text with examples), and notes (optional). Saving validates and trims; closing a dirty
-  form asks before discarding. Deleting is confirmed and also deletes the medication's daily
-  marks.
-- There are no reminders, notifications, or per-dose scheduling in this release.
+- The editor asks for name (required), dose (optional), count + period, the assigned days for
+  weekly/monthly, and notes (optional). Saving validates and trims; closing a dirty form asks
+  before discarding. A medication with recorded doses can only be **archived**; a medication with
+  no doses can be deleted. Deleting history is not offered anywhere: only clearing the app's data
+  removes it.
+- There are no reminders or notifications.
 
 ### Settings
 

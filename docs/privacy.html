@@ -56,7 +56,7 @@
   <ul>
     <li>Readings you enter: metric, value, date and time, optional meal context, and an optional note.</li>
     <li>Your medication list: name, optional dose, how-often label, optional notes and creation time.</li>
-    <li>One daily taken mark per medication, stored as a local calendar day plus the time you marked it.</li>
+    <li>Recorded doses: one entry per scheduled day and dose number, with the time you took it.</li>
     <li>Your glucose and weight unit choices, and your language choice.</li>
   </ul>
   <p>Readings and medication records are stored in a Room (SQLite) database inside the app's
@@ -93,11 +93,12 @@
   need a portable copy, export the readings and medications CSVs and store them securely.</p>
 
   <h2>Retention and deletion</h2>
-  <p>Data remains on the device until you delete it. You can delete one reading from its editor,
-  delete all readings in Settings, or delete all medications and their daily marks in Settings;
-  each action asks for confirmation. Uninstalling the app removes its
-  private database. Because there is no server or account, there is no server-side copy to delete.
-  Export before uninstalling if you want to keep the journal.</p>
+  <p>Data remains on the device until you delete it. You can delete one reading from its editor or
+  all readings in Settings. A medication with no recorded doses can be deleted; a medication with
+  recorded doses is archived instead, which keeps every dose and can be restored from its
+  history. History is never deleted from within the app: clearing the app's data or uninstalling
+  removes the private database. Because there is no server or account, there is no server-side
+  copy to delete. Export before uninstalling if you want to keep the journal.</p>
 
   <h2>Children</h2>
   <p>The app is a personal record and is not directed at children. Its store listing targets an

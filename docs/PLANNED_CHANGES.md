@@ -1,7 +1,10 @@
 # Planned app changes — next release
 
-**Status:** specification updated with the owner's decisions of 2026-12-02. **Not implemented.**
-The app still behaves as 0.3.0. Treat this as the next release's scope (0.4.0).
+**Status: implemented on `main` on 2026-12-02**, as an unreleased build on top of 0.3.0. This
+file is kept as the specification the implementation was checked against; see the CHANGELOG's
+Unreleased section for the user-facing summary. The decisions below are the ones that shipped;
+D1–D5 shipped with the recommended defaults (daily cap 1–12, monthly days 1–28, a filled/half/
+empty strip, extra marks kept, Undo offered, time-zone display shifts only).
 
 **Baseline:** `v0.3.0` (`4c4534e`), Room schema v2, 115 unit tests.
 

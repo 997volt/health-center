@@ -8,16 +8,16 @@ network permission.
 
 - Readings, in a Room (SQLite) database inside the app's private storage.
 - Your medication list: name, optional dose, how-often label, optional notes and creation time.
-- Daily medication marks: one row per medication and local calendar day, with the wall-clock
-  time you marked it.
+- Recorded medication doses: one row per scheduled day and dose number, with the wall-clock
+  time you took it.
 - The glucose/weight unit choices and the language choice, in app-private preferences.
 
 ## What leaves the device
 
 Nothing, unless you choose **Settings → Export readings** or **Export medications**. Each opens
 Android's file picker; the CSV is written to the location you pick, and from then on it is your
-file, outside the app. The medication export contains the medication list and every daily mark,
-including the time it was marked. There is no automatic upload, sync, or crash report.
+file, outside the app. The medication export contains the medication list, its schedule and archive
+state, and every recorded dose with its day and time. There is no automatic upload, sync, or crash report.
 
 **Import readings** and **Import medications** read a file you explicitly pick and add its rows
 to this device. A medication import matches existing medications by name and never removes or
@@ -33,9 +33,11 @@ especially `android.permission.INTERNET`, appears in a built APK.
 
 ## Deleting your data
 
-Readings can be deleted one at a time or all at once from Settings. Medications can be deleted
-one at a time from the medication editor, or all at once (with their daily marks) from Settings.
-Each action asks for confirmation. Uninstalling the app removes the database.
+Readings can be deleted one at a time or all at once from Settings. A medication with no
+recorded doses can be deleted from its editor. A medication with recorded doses is archived
+instead: it leaves the active list but keeps every dose, and can be restored from its history.
+History is never deleted from within the app; clearing the app's data or uninstalling removes the
+database. Each deletion or archive asks for confirmation.
 
 ## Backup and transfer
 

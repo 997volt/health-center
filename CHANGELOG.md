@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Bottom tabs are now History, Trends, Today, Meds, Settings; Today is still the tab the app
+  opens on and the one system back returns to.
+- Today shows the four latest-reading cards first, then the log action, then the snapshot date
+  line; the Recent list is gone.
+- Trends gives blood pressure a separate pulse chart under the systolic/diastolic chart.
+- Medication schedules are structured: a count plus Daily, Weekly or Monthly, with weekly and
+  monthly days assigned automatically and editable.
+- A dose is recorded separately: a 3 × daily medication has three marks a day, each with its own
+  time. Marking asks for the time, times follow the current zone, and a marked dose offers Change
+  time and a confirmed Remove mark with Undo.
+- Deleting a medication with recorded doses archives it instead; an Archived section shows its
+  read-only history and can restore it. A medication with no doses can still be deleted.
+- The Settings “Delete all medications” action is removed so no UI path deletes dose history.
+- Room v3 rebuilds the medication tables (old free-text frequency becomes 1 × daily, every old
+  mark becomes dose 1). The medication CSV carries the schedule, archive state, due date and dose
+  number; the 0.3.0 free-text medication CSV is rejected.
+
 ## 0.3.0 — 2026-12-02
 
 - A **Meds** tab: keep a list of medications with an optional dose, a free-text "how often"

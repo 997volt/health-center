@@ -11,7 +11,9 @@ about four everyday measurements, the medications you take, and the direction th
 time.
 
 > **Status:** 0.3.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
-> for Android 8.0+. See [CHANGELOG.md](CHANGELOG.md) for the 0.3.0 notes.
+> for Android 8.0+. The next release is in development on `main`: reordered tabs, the new Today
+> layout, a pulse chart, structured medication schedules, one mark per dose, and the medication
+> archive. See the CHANGELOG's Unreleased section.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -67,17 +69,19 @@ before discarding it, and an existing reading can be deleted from the top bar.
   and Polski in Settings. Changing it reloads the app in the new language; both languages are
   declared in `res/xml/locales_config.xml` for Android's per-app language settings.
 - **Export and import** readings and medications as CSV through Android's file picker. The
-  readings export uses canonical units and quoted notes; the medication export carries the list
-  and every daily mark with the time it was made. Imports add the file's valid rows and report
-  how many malformed rows were skipped; a medication file merges by name instead of replacing,
-  so importing it twice is safe.
-- **Delete all** readings, or all medications and their daily marks, each with its own
-  confirmation dialog and a count of what will be removed.
-- **Medications**: keep a list with an optional dose, a free-text “how often” label, and notes
-  (shown on the card). Mark a medication taken once per local day; every card shows the last 30
-  days of marks, and the top of the tab summarises how many were taken today. The list sorts in
-  the display language, editing and deleting are confirmed, and deleting a medication also
-  removes its daily history.
+  readings export uses canonical units and quoted notes; the medication export carries the
+  schedule, the archive state and every recorded dose with its date and time. Imports add the
+  file's valid rows and report how many malformed rows were skipped; a medication file merges by
+  name instead of replacing, so importing it twice is safe.
+- **Delete all** readings with a confirmation dialog and a count of what will be removed.
+- **Medications**: each medication has a schedule — a count plus Daily, Weekly or Monthly, with
+  weekly/monthly days assigned automatically and editable. A dose is the unit of record: a
+  3 × daily medication shows three controls a day, each with its own time, and marking one leaves
+  the others open. Marking asks for the time; a marked dose can be given a new time or removed
+  only through its menu and a confirmation, with Undo. Every card shows the last 30 days of
+  doses, and the top of the tab summarises doses taken today. Deleting a medication with doses
+  archives it instead: an Archived section keeps its full read-only history and can restore it.
+  Only a medication with no doses can be deleted, and no UI path deletes dose history.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
 classifications and no target bands. It is a record, not a diagnosis.
@@ -92,14 +96,16 @@ classifications and no target bands. It is a record, not a diagnosis.
   especially `INTERNET`, appears in an APK.
 - Android backup and device-to-device transfer are excluded in
   `data_extraction_rules.xml` and `backup_rules.xml`.
-- Readings, medication names/doses/frequencies/notes, and daily taken marks live in
-  app-private, unencrypted Room storage; unit and language choices live in app-private
-  preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
+- Readings, medication names/doses/schedules/notes, and recorded doses live in app-private,
+  unencrypted Room storage; unit and language choices live in app-private preferences.
+  `FLAG_SECURE` blocks screenshots and the recents thumbnail.
 - Export/import is user-initiated: a file leaves the app only where the user points the system
   picker, and the app never uploads it.
 - Export is user-initiated for both stores: **Export readings** and **Export medications**
   write a file only where the user points the picker.
-- Deleting one reading or all of them is irreversible and confirmed by a dialog.
+- Deleting one reading or all of them is irreversible and confirmed by a dialog. A medication
+  with recorded doses is archived, not deleted; its history is removed only by clearing the
+  app's data or uninstalling.
 
 `ManifestPrivacyTest` checks the source manifest and, when the build output exists, the merged
 manifest. The final APK is checked in CI by `tools/verify-release-permissions.sh`. The full
@@ -153,30 +159,31 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 115 tests plus one instrumentation smoke test; the migration test
-runs in the unit suite with a real v1 database file. `./gradlew testDebugUnitTest` reports the
-exact count.
+The unit suite currently has 127 tests plus one instrumentation smoke test; the migration tests
+run in the unit suite against real v1 and v2 database files. `./gradlew testDebugUnitTest`
+reports the exact count.
 
 ## Architecture
 
 ```
 MainActivity
   └─ HealthCenterApp        one activity, five tab roots, modal editor routes
-       ├─ TodayScreen       snapshot + recent
        ├─ HistoryScreen     filter + day-grouped record
-       ├─ TrendsScreen      metric/range + Canvas chart
-       ├─ MedicationsScreen medication list, daily taken mark, 30-day strip
-       ├─ SettingsScreen    units, language, export/import, delete-all readings and medications
+       ├─ TrendsScreen      metric/range + charts (pulse has its own)
+       ├─ TodayScreen       latest readings, log action, snapshot
+       ├─ MedicationsScreen schedules, dose controls, 30-day strip, archive
+       ├─ SettingsScreen    units, language, export/import, delete-all readings
        ├─ ReadingEditorScreen
        │    ├─ EditorFields  metric selector + numeric fields
        │    └─ EditorChrome  date/time card + save bar
-       └─ MedicationEditorScreen  name, dose, how-often, notes; delete confirmation
+       ├─ MedicationEditorScreen   name, dose, schedule + days, notes; archive/delete
+       └─ MedicationHistoryScreen  archived medication, every dose, Restore
 HealthViewModel
   ├─ ReadingRepository    Flow<List<HealthReading>>
-  ├─ MedicationRepository Flow<List<Medication>> + taken-day map
+  ├─ MedicationRepository Flow<List<Medication>> + recorded doses
   ├─ ReadingCsv           canonical-units CSV encode/decode
-  ├─ MedicationCsv        medication list + daily marks encode/decode
-  ├─ HealthDatabase       Room, version 2, v1 → v2 migration, schemas committed
+  ├─ MedicationCsv        schedules, archive state + doses encode/decode
+  ├─ HealthDatabase       Room, version 3, v1 → v2 → v3 migrations, schemas committed
   └─ HealthPreferences    unit and language choices
 ```
 
