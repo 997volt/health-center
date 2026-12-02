@@ -877,20 +877,36 @@ private fun DoseTimeDialog(
 
 @Composable
 private fun progressLabel(medication: Medication, item: MedicationUiItem, today: LocalDate): String {
+    // Only scheduled, in-range doses count toward the target. An Extra dose is visible in the
+    // card but must not pretend that one of the scheduled doses was taken.
     val taken = when (medication.period) {
-        FrequencyPeriod.DAILY -> item.intakesOn(today.toEpochDay()).size
+        FrequencyPeriod.DAILY -> item.intakesOn(today.toEpochDay())
+            .count { it.slotIndex in 0 until medication.times }
+
         FrequencyPeriod.WEEKLY -> {
             val monday = today.with(DayOfWeek.MONDAY)
             val sunday = monday.plusDays(6)
-            item.intakesByDay.keys.count { day ->
-                LocalDate.ofEpochDay(day) in monday..sunday
+            item.intakesByDay.entries.sumOf { (day, intakes) ->
+                val date = LocalDate.ofEpochDay(day)
+                val scheduled = medication.dosesOn(date)
+                if (date in monday..sunday) {
+                    intakes.count { it.slotIndex in 0 until scheduled }
+                } else {
+                    0
+                }
             }
         }
 
         FrequencyPeriod.MONTHLY -> {
             val month = YearMonth.from(today)
-            item.intakesByDay.keys.count { day ->
-                YearMonth.from(LocalDate.ofEpochDay(day)) == month
+            item.intakesByDay.entries.sumOf { (day, intakes) ->
+                val date = LocalDate.ofEpochDay(day)
+                val scheduled = medication.dosesOn(date)
+                if (YearMonth.from(date) == month) {
+                    intakes.count { it.slotIndex in 0 until scheduled }
+                } else {
+                    0
+                }
             }
         }
     }

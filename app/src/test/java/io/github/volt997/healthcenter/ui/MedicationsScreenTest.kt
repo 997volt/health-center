@@ -239,6 +239,7 @@ class MedicationsScreenTest {
             .performScrollToNode(hasTestTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-2"))
         compose.onNodeWithTag("${TestTags.MEDS_DOSE_PREFIX}${medication.id}-2")
             .assertTextContains("Extra dose 3", substring = true)
+        compose.onNodeWithText("Taken 0 of 2 today").assertIsDisplayed()
     }
 
     @Test
