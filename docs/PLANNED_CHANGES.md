@@ -14,7 +14,7 @@ The app still behaves as 0.3.0. Treat this as the next release's scope (0.4.0).
 | Pulse chart | A **new, separate chart in the Trends blood-pressure view, under the existing blood-pressure chart** — not a third line on that chart. |
 | Existing free-text frequency | **Removed.** There are no users to migrate, so no legacy text is preserved. |
 | Weekly / monthly schedules | The app **assigns the days automatically** and the user **can change the assigned days**. |
-| Deleting a medication | **History is kept.** A deleted medication is archived; only a full database wipe removes its marks. |
+| Deleting a medication | **No doses → true delete. Any doses → archive.** Archived medications move to an **Archived** section on Meds with their full history, restorable. History is removed only by a database wipe. |
 | Time zones | The time of a dose is stored as an instant and **displayed in the current time zone**, so changing zones changes the displayed time. |
 
 ---
@@ -206,7 +206,7 @@ undo restores; TalkBack route works.
 - Dismissing the dialog changes nothing.
 - Undo restores the exact mark, including its time and slot.
 
-**Open:** confirm that undo is wanted ([D5](#open-decisions)).
+**Open:** confirm that undo is wanted ([D4](#open-decisions)).
 
 ---
 
@@ -229,7 +229,7 @@ change too.
 - Dose marks are ordered by time within a day.
 - The mark's **scheduled day** (which slot it fills) stays as the day it was marked for; only
   the displayed clock time shifts with the zone. Whether the slot itself may move is
-  [D6](#open-decisions).
+  [D5](#open-decisions).
 - CSV carries the instant per dose (as it already carries `taken_at`).
 
 **Impact:** time-picker sheet and flow; card/rows show `HH:mm`; zone-aware formatting through
@@ -259,7 +259,7 @@ alters the displayed time; CSV round-trip.
   progress is shown per period on the Meds tab (“1 of 2 this week”).
 - The card shows the open count (“1 of 3 taken”) and each slot separately.
 - The 30-day strip needs a partial-day rule: filled when all of the day's scheduled doses are
-  marked, partly filled when some are, outline when none — exact rendering [D3](#open-decisions).
+  marked, partly filled when some are, outline when none — exact rendering [D2](#open-decisions).
 
 **Database (Room v3)**
 
@@ -269,14 +269,12 @@ alters the displayed time; CSV round-trip.
 - The table is rebuilt in the migration: copy every existing row as `slotIndex = 1`, preserving
   `takenAt`, then recreate indices. A real v2 database-file test is required.
 
-**Deleting and editing a medication**
+**Editing a medication**
 
-- **Delete = archive.** Add `archivedAt` to medications; the active list hides archived rows, but
-  every intake row is kept. Only a full database wipe (clear data / uninstall) removes history.
 - Editing the schedule keeps history. If today already has more marks than the new schedule has
-  slots, those marks stay visible as extra and are never deleted ([D4](#open-decisions)).
-- Where archived medications and their history are shown is [D2](#open-decisions); the current
-  “Delete all medications” action must not destroy history, so it is redefined there too.
+  slots, those marks stay visible as extra and are never deleted ([D3](#open-decisions)).
+- Archiving, restoring and deleting are specified in
+  [section 8](#8-archived-medications-and-deleting-a-medication).
 
 **CSV**
 
@@ -293,10 +291,74 @@ piece and depends on item 4.
 - Each slot has its own time and its own confirmed removal.
 - A second attempt at an already-marked slot is ignored, never duplicated.
 - The v2 → v3 migration keeps every existing mark as slot 1 and leaves readings untouched.
-- Deleting a medication hides it from the active list but keeps its marks; only clearing the
-  database removes them.
+- Archiving hides a medication from the active list but keeps its marks; a medication with no
+  marks can be deleted (section 8).
 - Summary, strip, export and import agree on what a dose is.
 - Weekly/monthly medications never fabricate slots on unassigned days.
+
+---
+
+## 8. Archived medications and deleting a medication
+
+**Decided behaviour (the owner accepted this recommendation).**
+
+### Archive vs delete
+
+- **A medication with no recorded doses can be truly deleted.** The editor's destructive action
+  reads **Delete medication**, the row disappears, and the confirmation says it cannot be undone.
+  Nothing is lost because there is no history. This is the typo/duplicate case and it leaves no
+  empty archived entry behind.
+- **A medication with at least one dose is archived, never deleted.** The action reads **Archive
+  medication** and the confirmation states how many recorded doses will be kept.
+- Archiving sets `archivedAt`; every intake row is kept. Only clearing the app's data or
+  uninstalling removes history. There is no UI path that deletes a recorded dose.
+- Restoring returns the medication to the active list with its schedule and every mark intact.
+  The schedule resumes from the current day; no past marks are created or changed.
+
+### The Archived section
+
+- A collapsible **Archived (N)** section at the bottom of the Meds tab, below the active list.
+  Hidden entirely when N = 0; collapsed by default.
+- Each archived card is read-only: name, dose, schedule (`2× weekly · Mon, Thu`), “Archived
+  <date>”, “N doses · last taken <date>”, and **no** marking controls. It does not appear in
+  Today's summary or the active strip.
+- Tapping a card opens that medication's **read-only history**: the schedule summary, the total
+  number of doses, and every dose grouped by month and then day with its time and dose number,
+  newest first.
+- **Restore** in the history screen (and in the card's overflow) returns it to the active list.
+
+### No bulk history deletion
+
+- **Remove “Delete all medications” from Settings**, including its dialog, strings and test.
+- Remove the now-unused `MedicationRepository.clear()` / DAO `deleteAllMedications()` path and its
+  repository test; nothing else calls it.
+- If a bulk convenience is wanted later, add **Archive all medications** to the Meds tab's
+  overflow menu — never a bulk delete, and not in Settings' destructive section.
+
+### Data and exchange
+
+- `medications.archivedAt INTEGER` (nullable). Active queries filter `archivedAt IS NULL`;
+  the archive section queries `IS NOT NULL`; the history screen reads marks by medication.
+- No foreign-key cascade change is needed: a medication with marks is never hard-deleted.
+- Medication CSV rows carry `archived_at`; import restores the archived state, doses included.
+
+**Impact:** medication editor action and dialogs; Meds list archive section and its collapsed
+state; a read-only history screen; repository/DAO queries for active vs archived and per-dose
+history; Settings row removal; strings and plurals in both locales; export/import; the migration
+adds `archivedAt`; tests for the conditional action, archive/restore, history completeness and the
+absence of a delete-all.
+
+**Acceptance criteria**
+
+- Archiving removes a medication from the active list and Today, and keeps every mark.
+- The Archived section appears only when at least one medication is archived, and expands to
+  read-only cards.
+- An archived medication's history lists every recorded dose with date, time and dose number.
+- Restore returns it to the active list with its schedule and all marks.
+- Deleting a medication with no doses removes it completely; the same action on a medication with
+  doses is Archive and the confirmation says the doses are kept.
+- Settings no longer offers a medication delete-all, and no UI path removes medication history.
+- Export/import preserves the archived state and every dose.
 
 ---
 
@@ -313,9 +375,10 @@ piece and depends on item 4.
   chart description, no colour-only meaning.
 - **Docs and assets:** design/README/Play updates for the tab order, Today layout, schedule model,
   archived history and dose marks; every screenshot shows the tab bar, so all need recapture.
-- **Privacy:** unchanged — local-only, no new permissions. Archive behaviour means deleted
-  medications' marks still exist; PRIVACY/`docs/privacy.html` must say history survives a
-  medication delete and is removed by clearing app data.
+- **Privacy:** unchanged — local-only, no new permissions. The archive model means a removed
+  medication keeps its marks; PRIVACY/`docs/privacy.html` must say archiving keeps history,
+  deleting a medication with no doses removes it, and recorded doses are removed only by
+  clearing app data or uninstalling.
 - **Tests:** coverage for every acceptance criterion; keep `testDebugUnitTest`, `lintDebug` and
   `assembleRelease` green.
 
@@ -326,8 +389,7 @@ piece and depends on item 4.
 | Id | Question | Recommendation |
 |---|---|---|
 | D1 | Daily dose cap (proposal 1–12), and the monthly rule for days 29–31 that some months lack | Daily 1–12; monthly days limited to 1–28 |
-| D2 | Where are archived medications and their history shown, and what should “Delete all medications” do now that history must survive? | An “Archived” section on Meds; the bulk action archives rather than wipes, or is removed |
-| D3 | How does the 30-day strip show a day with only some of its scheduled doses marked? | Filled = all, half = some, outline = none |
-| D4 | What happens to marks that no longer fit after the schedule is reduced? | Keep them for that day, visibly marked “extra”, never delete |
-| D5 | Is the post-removal Undo wanted? | Yes |
-| D6 | After a time-zone change, does only the displayed time shift, or can a dose move to another day? | Only the time shifts; the scheduled day is stable |
+| D2 | How does the 30-day strip show a day with only some of its scheduled doses marked? | Filled = all, half = some, outline = none |
+| D3 | What happens to marks that no longer fit after the schedule is reduced? | Keep them for that day, visibly marked “extra”, never delete |
+| D4 | Is the post-removal Undo wanted? | Yes |
+| D5 | After a time-zone change, does only the displayed time shift, or can a dose move to another day? | Only the time shifts; the scheduled day is stable |
