@@ -5,7 +5,8 @@ you take. It is designed to feel like a sibling of `997volt/workout`, not a gene
 fitness template.
 
 > **Status:** 0.3.0 released, including the Medications tab. See the [README](../README.md) for
-> build, test and privacy details.
+> build, test and privacy details. The requested changes for the next release are specified in
+> [PLANNED_CHANGES.md](PLANNED_CHANGES.md) and are **not** implemented yet.
 
 ## Product intent
 
