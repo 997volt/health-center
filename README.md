@@ -36,8 +36,7 @@ time.
   </tr>
 </table>
 
-*The four body-metric screenshots are 0.2.0 captures; the Medications tab is a 0.3.0 capture.
-All use a seeded demo timeline, and the app itself ships with no sample data.*
+*Screenshots use a seeded demo timeline; the app itself ships with no sample data.*
 
 The log form starts with the metric choice, keeps the active unit visible, and pins the save
 action above the keyboard. Fixing a reading uses the same screen; closing a changed form asks
@@ -47,7 +46,7 @@ before discarding it, and an existing reading can be deleted from the top bar.
 
 <p align="center"><img src="docs/screenshots/meds.png" alt="Medications tab with daily taken chip and 30-day strip" width="300"></p>
 
-*Medications: a daily taken chip, the last 30 days of marks, and the medication list.*
+*Medications: separate dose controls with their times, schedules, the 30-day strip and the archive.*
 
 ## What works
 
