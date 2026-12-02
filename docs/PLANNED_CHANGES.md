@@ -10,8 +10,8 @@ The app still behaves as 0.3.0. Treat this as the next release's scope (0.4.0).
 | Topic | Decision |
 |---|---|
 | Landing tab | **Today opens by default** and remains the tab system back returns to. |
-| Today layout | Recent is removed; the snapshot moves below the latest readings. What “snapshot” means is still open — see [D1](#open-decisions). |
-| Pulse chart | A **new, separate chart**, not a third line on the blood-pressure chart. Placement is still open — see [D2](#open-decisions). |
+| Today layout | Order is **1. Latest readings, 2. Log button, 3. Snapshot**; Recent is removed. |
+| Pulse chart | A **new, separate chart**, not a third line on the blood-pressure chart. Placement is still open — see [D1](#open-decisions). |
 | Existing free-text frequency | **Removed.** There are no users to migrate, so no legacy text is preserved. |
 | Weekly / monthly schedules | The app **assigns the days automatically** and the user **can change the assigned days**. |
 | Deleting a medication | **History is kept.** A deleted medication is archived; only a full database wipe removes its marks. |
@@ -41,40 +41,45 @@ Tests address tabs by tag, so they keep working; `HealthTabBarTest` renders the 
 
 ---
 
-## 2. Today: snapshot below the latest readings, no Recent
+## 2. Today: latest readings, log button, snapshot — no Recent
 
-**Request:** move the snapshot below the latest readings and remove Recent.
+**Request (as clarified):** the order is
 
-**Current Today, top to bottom**
+1. **Latest readings**
+2. **Log a reading** button
+3. **Snapshot**
 
-1. `Snapshot · <date>` eyebrow (`today_snapshot`) — the **only** element labelled “Snapshot”.
-2. **Log a reading** button.
-3. **Latest readings** — four metric cards with the latest value and time.
-4. **Recent** — up to four rows plus **View all readings**.
-5. Privacy footer.
+and the Recent section is removed.
+
+**Current Today, top to bottom:** snapshot eyebrow → log button → latest readings cards →
+Recent (four rows + View all) → privacy footer.
 
 **New Today, top to bottom**
 
-1. **Log a reading** button.
-2. **Latest readings** — the four metric cards, unchanged content.
-3. **Snapshot · \<date\>** line, below the cards.
+1. **Latest readings** — the four metric cards (BP, blood sugar, weight, body fat), unchanged
+   content, directly under the top bar.
+2. **Log a reading** button.
+3. **Snapshot · \<date\>** line — today's only “Snapshot” element, moved to the bottom.
 4. Privacy footer.
-5. **Recent**, its rows and **View all readings** are deleted.
 
-**Impact:** Today item order; remove `today_recent`/`today_see_all` if unused; rewrite the
-`TodayScreenTest` cases that assert recent rows and “view all”; possibly drop the
+**Removed:** the Recent section, its rows and the “View all readings” action.
+
+If “Snapshot” is later meant to be a compact all-metric summary rather than the date line, that
+is a content change that keeps this same position (3) — the order above is the decision.
+
+**Impact:** reorder the Today items; remove `today_recent` / `today_see_all` if unused; rewrite
+the `TodayScreenTest` cases that assert recent rows and “view all”; possibly drop the
 `onOpenReading` wiring if nothing on Today uses it.
 
 **Acceptance criteria**
 
-- Order: log action → four cards → snapshot line → privacy footer.
-- No Recent header, rows or “View all readings” anywhere.
-- Cards still open the matching Trends view and show notes/units exactly as today.
+- The first content under the top bar is the **Latest readings** header and its four cards.
+- The **Log a reading** button follows the cards.
+- The **Snapshot · \<date\>** line follows the log button.
+- No Recent header, rows or “View all readings” action remain anywhere.
+- Privacy footer stays last.
 - With no readings the cards show “Not logged yet”; the old empty block is gone with Recent.
-
-**Open:** what “snapshot” is meant to be after the move — see [D1](#open-decisions).
-
----
+- Cards still open the matching Trends view and keep their notes/units behaviour.
 
 ## 3. Pulse chart for blood pressure history
 
@@ -99,7 +104,7 @@ range (“pulse 62–78 bpm”) in the summary. History is a day-grouped list wi
 title strings in both locales; tests for gaps, one point, no pulse.
 
 **Open:** where the new chart lives — Trends under the blood-pressure chart, or the History tab
-when the Blood pressure filter is active — see [D2](#open-decisions).
+when the Blood pressure filter is active — see [D1](#open-decisions).
 
 **Acceptance criteria**
 
@@ -139,8 +144,8 @@ them.
 **Validation**
 
 - Count is a whole number, required, at least 1.
-- Upper bounds: **1–7 weekly**, **1–31 monthly**, daily to be confirmed ([D3](#open-decisions)).
-- Monthly days 29–31 do not exist in every month; the chosen rule is [D3](#open-decisions).
+- Upper bounds: **1–7 weekly**, **1–31 monthly**, daily to be confirmed ([D2](#open-decisions)).
+- Monthly days 29–31 do not exist in every month; the chosen rule is [D2](#open-decisions).
 - Duplicate assigned days are not allowed.
 
 **Display**
@@ -201,7 +206,7 @@ undo restores; TalkBack route works.
 - Dismissing the dialog changes nothing.
 - Undo restores the exact mark, including its time and slot.
 
-**Open:** confirm that undo is wanted ([D7](#open-decisions)).
+**Open:** confirm that undo is wanted ([D6](#open-decisions)).
 
 ---
 
@@ -224,7 +229,7 @@ change too.
 - Dose marks are ordered by time within a day.
 - The mark's **scheduled day** (which slot it fills) stays as the day it was marked for; only
   the displayed clock time shifts with the zone. Whether the slot itself may move is
-  [D8](#open-decisions).
+  [D7](#open-decisions).
 - CSV carries the instant per dose (as it already carries `taken_at`).
 
 **Impact:** time-picker sheet and flow; card/rows show `HH:mm`; zone-aware formatting through
@@ -254,7 +259,7 @@ alters the displayed time; CSV round-trip.
   progress is shown per period on the Meds tab (“1 of 2 this week”).
 - The card shows the open count (“1 of 3 taken”) and each slot separately.
 - The 30-day strip needs a partial-day rule: filled when all of the day's scheduled doses are
-  marked, partly filled when some are, outline when none — exact rendering [D5](#open-decisions).
+  marked, partly filled when some are, outline when none — exact rendering [D4](#open-decisions).
 
 **Database (Room v3)**
 
@@ -269,8 +274,8 @@ alters the displayed time; CSV round-trip.
 - **Delete = archive.** Add `archivedAt` to medications; the active list hides archived rows, but
   every intake row is kept. Only a full database wipe (clear data / uninstall) removes history.
 - Editing the schedule keeps history. If today already has more marks than the new schedule has
-  slots, those marks stay visible as extra and are never deleted ([D6](#open-decisions)).
-- Where archived medications and their history are shown is [D4](#open-decisions); the current
+  slots, those marks stay visible as extra and are never deleted ([D5](#open-decisions)).
+- Where archived medications and their history are shown is [D3](#open-decisions); the current
   “Delete all medications” action must not destroy history, so it is redefined there too.
 
 **CSV**
@@ -320,11 +325,10 @@ piece and depends on item 4.
 
 | Id | Question | Recommendation |
 |---|---|---|
-| D1 | What is the “snapshot” that should move below the latest readings? The only element currently labelled Snapshot is the `Snapshot · <date>` eyebrow; there is no separate summary block. Is the date line meant, or a new compact all-metric summary? | Move the date line literally; do not invent a new component |
-| D2 | Where does the new, separate pulse chart live? | Under the blood-pressure chart on Trends |
-| D3 | Daily dose cap (proposal 1–12), and the monthly rule for days 29–31 that some months lack | Daily 1–12; monthly days limited to 1–28 |
-| D4 | Where are archived medications and their history shown, and what should “Delete all medications” do now that history must survive? | An “Archived” section on Meds; the bulk action archives rather than wipes, or is removed |
-| D5 | How does the 30-day strip show a day with only some of its scheduled doses marked? | Filled = all, half = some, outline = none |
-| D6 | What happens to marks that no longer fit after the schedule is reduced? | Keep them for that day, visibly marked “extra”, never delete |
-| D7 | Is the post-removal Undo wanted? | Yes |
-| D8 | After a time-zone change, does only the displayed time shift, or can a dose move to another day? | Only the time shifts; the scheduled day is stable |
+| D1 | Where does the new, separate pulse chart live? | Under the blood-pressure chart on Trends |
+| D2 | Daily dose cap (proposal 1–12), and the monthly rule for days 29–31 that some months lack | Daily 1–12; monthly days limited to 1–28 |
+| D3 | Where are archived medications and their history shown, and what should “Delete all medications” do now that history must survive? | An “Archived” section on Meds; the bulk action archives rather than wipes, or is removed |
+| D4 | How does the 30-day strip show a day with only some of its scheduled doses marked? | Filled = all, half = some, outline = none |
+| D5 | What happens to marks that no longer fit after the schedule is reduced? | Keep them for that day, visibly marked “extra”, never delete |
+| D6 | Is the post-removal Undo wanted? | Yes |
+| D7 | After a time-zone change, does only the displayed time shift, or can a dose move to another day? | Only the time shifts; the scheduled day is stable |
