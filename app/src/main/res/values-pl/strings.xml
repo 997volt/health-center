@@ -77,7 +77,6 @@
         <item quantity="many">Tętno z ostatnich %1$d dni: od %2$d do %3$d bpm.</item>
         <item quantity="other">Tętno z ostatnich %1$d dni: od %2$d do %3$d bpm.</item>
     </plurals>
-    <string name="trends_pulse_range">Zakres %1$d–%2$d bpm.</string>
     <string name="trends_title_label">Trend</string>
     <string name="trends_recent">Pomiary w zakresie</string>
     <string name="trends_empty_hint">Zapisz pomiar, aby rozpocząć trend.</string>
@@ -227,6 +226,8 @@
     </plurals>
     <string name="medication_no_dose_today">Dziś nie ma dawki</string>
     <string name="medication_next_dose">Następna: %1$s</string>
+    <string name="medications_archived_expand">Rozwiń zarchiwizowane leki</string>
+    <string name="medications_archived_collapse">Zwiń zarchiwizowane leki</string>
     <string name="medications_archived">Zarchiwizowane</string>
     <string name="medication_archived_on">Zarchiwizowano %1$s</string>
     <plurals name="medication_doses_recorded">

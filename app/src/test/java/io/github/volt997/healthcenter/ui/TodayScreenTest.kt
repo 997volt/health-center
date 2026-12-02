@@ -71,6 +71,8 @@ class TodayScreenTest {
             .assertIsDisplayed()
         compose.onAllNodesWithText(context.getString(R.string.today_not_logged))
             .assertCountEquals(4)
+        compose.onNodeWithText(context.getString(R.string.empty_readings_hint))
+            .assertIsDisplayed()
         compose.onNodeWithTag(TestTags.TODAY_LOG).assertIsDisplayed()
     }
 

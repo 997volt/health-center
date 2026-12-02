@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.ui.medications
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -51,9 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -288,7 +292,17 @@ fun MedicationsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(TestTags.MEDS_ARCHIVED_TOGGLE)
-                        .padding(top = 12.dp),
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(
+                                if (archivedExpanded) {
+                                    R.string.medications_archived_collapse
+                                } else {
+                                    R.string.medications_archived_expand
+                                },
+                            ),
+                        ) { archivedExpanded = !archivedExpanded }
+                        .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -302,16 +316,17 @@ fun MedicationsScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    IconButton(onClick = { archivedExpanded = !archivedExpanded }) {
-                        Icon(
-                            imageVector = if (archivedExpanded) {
-                                Icons.Filled.ExpandLess
-                            } else {
-                                Icons.Filled.ExpandMore
-                            },
-                            contentDescription = stringResource(R.string.medications_archived),
-                        )
-                    }
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = if (archivedExpanded) {
+                            Icons.Filled.ExpandLess
+                        } else {
+                            Icons.Filled.ExpandMore
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
             }
             if (archivedExpanded) {
@@ -568,49 +583,49 @@ private fun DoseControl(
                     .testTag(testTag),
             )
         } else {
-            FilterChip(
-                selected = true,
-                onClick = { menuOpen = true },
-                enabled = enabled,
-                label = {
-                    val time = timeLabel(intake.takenAt, zone, locale)
-                    Text(
-                        text = when {
-                            isExtra -> stringResource(
-                                R.string.medication_dose_extra,
-                                slotIndex + 1,
-                                time,
-                            )
+            val time = timeLabel(intake.takenAt, zone, locale)
+            val label = when {
+                isExtra -> stringResource(R.string.medication_dose_extra, slotIndex + 1, time)
+                showDoseNumber -> stringResource(
+                    R.string.medication_dose_taken_at,
+                    slotIndex + 1,
+                    time,
+                )
 
-                            showDoseNumber -> stringResource(
-                                R.string.medication_dose_taken_at,
-                                slotIndex + 1,
-                                time,
-                            )
-
-                            else -> stringResource(R.string.medication_taken_at, time)
-                        },
-                    )
-                },
-                leadingIcon = {
+                else -> stringResource(R.string.medication_taken_at, time)
+            }
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.medication_dose_options),
+                    ) { menuOpen = true }
+                    .testTag(testTag),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                },
-                trailingIcon = {
+                    Spacer(Modifier.width(8.dp))
+                    Text(text = label, style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.medication_dose_options),
+                        contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                },
-                colors = doseChipColors(),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag(testTag),
-            )
+                }
+            }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.medication_change_time)) },
@@ -813,10 +828,11 @@ private fun DoseTimeDialog(
 ) {
     val zone = ZoneId.systemDefault()
     val initialLocal = (initial ?: now).atZone(zone).toLocalTime()
+    val context = LocalContext.current
     val state = rememberTimePickerState(
         initialHour = initialLocal.hour,
         initialMinute = initialLocal.minute,
-        is24Hour = true,
+        is24Hour = android.text.format.DateFormat.is24HourFormat(context),
     )
     var error by remember { mutableStateOf(false) }
 

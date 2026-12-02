@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -189,8 +188,7 @@ class MedicationsScreenTest {
             onOpenArchived = { opened = it },
         )
 
-        compose.onNodeWithContentDescription(context.getString(R.string.medications_archived))
-            .performClick()
+        compose.onNodeWithTag(TestTags.MEDS_ARCHIVED_TOGGLE).performClick()
         compose.onNodeWithTag(TestTags.MEDS_ARCHIVED_PREFIX + archived.id).performClick()
 
         assertThat(opened).isEqualTo(archived)

@@ -1,6 +1,8 @@
 package io.github.volt997.healthcenter
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +27,9 @@ class SmokeTest {
         // The selected tab is saved across process death, so a previous run may have left the
         // app on another tab. Start from Today explicitly.
         compose.onNodeWithTag(TestTags.TAB_TODAY).performClick()
+        // The cards come first by design, so on a short screen the action is below the fold.
+        compose.onNodeWithTag(TestTags.TODAY_LIST)
+            .performScrollToNode(hasTestTag(TestTags.TODAY_LOG))
         compose.onNodeWithText("Log a reading").assertIsDisplayed()
     }
 }

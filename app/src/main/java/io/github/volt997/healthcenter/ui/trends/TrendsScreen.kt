@@ -412,12 +412,6 @@ private fun PulseChartCard(
                 .padding(top = 8.dp)
                 .testTag(TestTags.TREND_PULSE_CHART),
         )
-        Text(
-            text = stringResource(R.string.trends_pulse_range, lowest, highest),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
     }
 }
 

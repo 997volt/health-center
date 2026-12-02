@@ -1,7 +1,6 @@
 package io.github.volt997.healthcenter.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -129,6 +128,17 @@ fun TodayScreen(
                     .padding(top = 8.dp)
                     .testTag(TestTags.TODAY_LOG),
             )
+        }
+
+        if (state.readings.isEmpty()) {
+            item(key = "empty_hint") {
+                Text(
+                    text = stringResource(R.string.empty_readings_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
 
         item(key = "date") {

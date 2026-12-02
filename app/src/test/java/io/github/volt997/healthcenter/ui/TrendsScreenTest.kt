@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -102,8 +103,9 @@ class TrendsScreenTest {
 
         compose.onNodeWithTag(TestTags.TRENDS_LIST)
             .performScrollToNode(hasTestTag(TestTags.TREND_PULSE_CHART))
-        compose.onNodeWithTag(TestTags.TREND_PULSE_CHART).assertIsDisplayed()
-        compose.onNodeWithText("Range 72–78 bpm.").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.TREND_PULSE_CHART)
+            .assertIsDisplayed()
+            .assertContentDescriptionContains("Pulse over the last 30 days", substring = true)
     }
 
     @Test
