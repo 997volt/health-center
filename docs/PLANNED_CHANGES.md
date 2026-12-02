@@ -1,366 +1,330 @@
 # Planned app changes — next release
 
-**Status:** requested, **not implemented**. This file is the specification for the next release;
-the app code still behaves as 0.3.0 until these changes are built. Nothing here is committed to a
-version number; treat it as the 0.4.0 scope.
+**Status:** specification updated with the owner's decisions of 2026-12-02. **Not implemented.**
+The app still behaves as 0.3.0. Treat this as the next release's scope (0.4.0).
 
 **Baseline:** `v0.3.0` (`4c4534e`), Room schema v2, 115 unit tests.
 
-Each item has the request as given, the intended behaviour, the data/UI impact, acceptance
-criteria, and anything that needs a decision before implementation. Decisions are collected in
-[Open decisions](#open-decisions) at the end.
+## Decisions applied
+
+| Topic | Decision |
+|---|---|
+| Landing tab | **Today opens by default** and remains the tab system back returns to. |
+| Today layout | Recent is removed; the snapshot moves below the latest readings. What “snapshot” means is still open — see [D1](#open-decisions). |
+| Pulse chart | A **new, separate chart**, not a third line on the blood-pressure chart. Placement is still open — see [D2](#open-decisions). |
+| Existing free-text frequency | **Removed.** There are no users to migrate, so no legacy text is preserved. |
+| Weekly / monthly schedules | The app **assigns the days automatically** and the user **can change the assigned days**. |
+| Deleting a medication | **History is kept.** A deleted medication is archived; only a full database wipe removes its marks. |
+| Time zones | The time of a dose is stored as an instant and **displayed in the current time zone**, so changing zones changes the displayed time. |
 
 ---
 
 ## 1. Bottom-tab order
 
-**Request:** move the bottom tabs to **History, Trends, Today, Meds, Settings**.
+**Request:** History, Trends, Today, Meds, Settings.
 
-**Current:** Today, History, Trends, Meds, Settings (`AppTab` enum order drives the bar).
+**Decided behaviour**
 
-**Intended behaviour**
+- The bar renders in that order; icons, labels, selected pill and 48 dp targets are unchanged.
+- **Today still opens by default** on a cold start, and system back from History, Trends, Meds or
+  Settings returns to Today; back from Today leaves the app.
+- Selected tab still survives rotation and process death.
 
-- The bottom bar renders in exactly this order: History, Trends, Today, Meds, Settings.
-- Today remains the **landing tab** on a cold start and the tab that system back returns to from
-  any other tab; back from Today still leaves the app. This is only a bar-order change, not a
-  change to navigation semantics — unless the owner says otherwise.
-- Icons and labels are unchanged; the selected-pill treatment and 48 dp targets stay.
-
-**Impact**
-
-- `AppTab` entry order; screenshots and docs that show the bar.
-- No database or behaviour change. Existing tests address tabs by tag, not index, so they keep
-  working; `HealthTabBarTest` will render the new order.
+**Impact:** `AppTab` entry order; screenshots and docs that show the bar. No database change.
+Tests address tabs by tag, so they keep working; `HealthTabBarTest` renders the new order.
 
 **Acceptance criteria**
 
-- Order is History, Trends, Today, Meds, Settings on every screen.
-- Cold start still opens Today; back from History/Trends/Meds/Settings goes to Today; back from
-  Today exits.
-- Selected tab survives rotation and process death, as today.
-
-**Decision:** keep Today as the landing/back-home tab? (Assumed **yes**.)
+- The order is History, Trends, Today, Meds, Settings everywhere.
+- Cold start opens Today; back behaves as above.
+- All five tabs remain reachable and selected state survives rotation/process death.
 
 ---
 
-## 2. Today: snapshot below the latest readings, no Recent section
+## 2. Today: snapshot below the latest readings, no Recent
 
-**Request:** in Today, move the snapshot below the latest readings and remove Recent.
+**Request:** move the snapshot below the latest readings and remove Recent.
 
 **Current Today, top to bottom**
 
-1. `Snapshot · <date>` eyebrow (`today_snapshot`).
+1. `Snapshot · <date>` eyebrow (`today_snapshot`) — the **only** element labelled “Snapshot”.
 2. **Log a reading** button.
-3. **Latest readings** — the four metric cards with the latest value and time.
-4. **Recent** — up to four recent rows plus **View all readings**.
+3. **Latest readings** — four metric cards with the latest value and time.
+4. **Recent** — up to four rows plus **View all readings**.
 5. Privacy footer.
-
-Note: the only element currently labelled "Snapshot" is the date eyebrow; the four cards are
-labelled "Latest readings". The requested order therefore reads as:
 
 **New Today, top to bottom**
 
 1. **Log a reading** button.
-2. **Latest readings** — the four metric cards (unchanged content).
-3. **Snapshot · \<date\>** line, now below the cards.
+2. **Latest readings** — the four metric cards, unchanged content.
+3. **Snapshot · \<date\>** line, below the cards.
 4. Privacy footer.
-5. **Recent**, its four-row list and **View all readings** are deleted.
+5. **Recent**, its rows and **View all readings** are deleted.
 
-**Impact**
-
-- `TodayScreen` item order; delete the Recent section and the `today_recent` /
-  `today_see_all` strings if nothing else uses them; `TodayScreenTest` cases that assert recent
-  rows/“view all” are removed or rewritten.
-- `TodayScreen` still receives `onOpenReading` if the cards or a future history affordance need
-  it; otherwise the parameter and its wiring in `HealthCenterApp` can be dropped.
-- History still covers the full timeline, so no data becomes unreachable.
+**Impact:** Today item order; remove `today_recent`/`today_see_all` if unused; rewrite the
+`TodayScreenTest` cases that assert recent rows and “view all”; possibly drop the
+`onOpenReading` wiring if nothing on Today uses it.
 
 **Acceptance criteria**
 
-- Today shows the log action, the four metric cards, then the snapshot line, then the privacy
-  footer — in that order.
-- No “Recent” header, rows, or “View all readings” action remain anywhere.
-- The four cards still open the matching Trends view and still show notes/units as today.
-- Empty state: with no readings, the cards show “Not logged yet”; the old “No readings yet”
-  empty block is gone with Recent.
+- Order: log action → four cards → snapshot line → privacy footer.
+- No Recent header, rows or “View all readings” anywhere.
+- Cards still open the matching Trends view and show notes/units exactly as today.
+- With no readings the cards show “Not logged yet”; the old empty block is gone with Recent.
 
-**Decision:** is the snapshot line meant to stay a date eyebrow, or should it become a compact
-all-metric summary (for example one line per metric with value and time)? The request only moves
-the existing label; see [Open decisions](#open-decisions).
+**Open:** what “snapshot” is meant to be after the move — see [D1](#open-decisions).
 
 ---
 
 ## 3. Pulse chart for blood pressure history
 
-**Request:** add a pulse chart to blood pressure history.
+**Request (as decided):** a **new, separate chart** for pulse in the blood-pressure history, not
+a third line on the existing blood-pressure chart.
 
-**Current:** Trends → Blood pressure plots systolic and diastolic as two lines and shows the
-pulse **range as text** (“pulse 62–78 bpm”) in the summary. The History tab is a day-grouped list
-with no chart at all. Pulse is optional on a blood-pressure reading.
-
-**Interpretation (recommended):** wherever blood pressure over time is charted, pulse is a
-visible **third series** on the same chart, with its own axis scaling, legend entry and
-accessibility description. That is the Trends → Blood pressure chart, which is the app's
-blood-pressure history view.
+**Current:** Trends → Blood pressure plots systolic and diastolic; pulse appears only as a text
+range (“pulse 62–78 bpm”) in the summary. History is a day-grouped list with no chart.
 
 **Intended behaviour**
 
-- Pulse points come from readings that actually carry a pulse; readings without one are gaps,
-  never zeros.
-- The pulse line is visually distinct from systolic/diastolic (colour **and** dash/marker, not
-  colour alone) and is listed in the chart legend.
-- The y-axis covers all three series without making the blood-pressure lines unreadable; pulse
-  is shown in bpm and named as such.
+- A dedicated pulse chart with its own y-axis (bpm), title and accessibility description,
+  covering the same date range as the blood-pressure chart beside it.
+- Pulse points come only from readings that carry a pulse; readings without one are gaps, never
+  zeros.
+- One point per reading, ordered by recorded time; a single point still renders.
+- If the range has no pulse values, the chart shows an empty state instead of an empty grid.
 - The existing pulse range summary stays.
-- If a range has no pulse values at all, no series is drawn and the chart reads exactly as it
-  does today.
+- Colour is not the only distinction (markers/line pattern), and TalkBack reads a summary.
 
-**Impact**
+**Impact:** a new chart composable usage around `TrendChart`; pulse series construction; legend/
+title strings in both locales; tests for gaps, one point, no pulse.
 
-- `chartSeries` for `BLOOD_PRESSURE`; `TrendChart`'s y-axis/legend; string for the legend and
-  the chart's content description in both locales.
-- Tests: series with gaps, one point, no pulse; legend labels.
+**Open:** where the new chart lives — Trends under the blood-pressure chart, or the History tab
+when the Blood pressure filter is active — see [D2](#open-decisions).
 
 **Acceptance criteria**
 
-- A 30-day blood-pressure chart with pulse values shows three lines and a legend naming all
-  three; the pulse line has a non-colour distinction.
+- A blood-pressure range with pulse values shows a separate pulse chart with its own scale.
 - Readings without pulse create gaps, not drops to zero.
-- A range with no pulse renders exactly as 0.3.0 does.
-- TalkBack reads a summary that includes pulse.
-
-**Alternative to decide:** if “history” means the **History tab** rather than Trends, the same
-pulse series needs a compact chart at the top of the History screen when the Blood pressure
-filter is active. That is a larger layout change; see [Open decisions](#open-decisions).
+- A range with no pulse shows an empty state, and nothing else on the screen changes.
+- The chart is described, not just drawn.
 
 ---
 
-## 4. Medication frequency becomes a number plus a period
+## 4. Medication frequency: number + period, with assigned days
 
-**Request:** “how often” becomes a numeric input plus a marker for daily, weekly or monthly. For
-example, `2` + weekly means twice a week.
+**Request:** “how often” becomes a number plus **Daily / Weekly / Monthly** (`2` + weekly means
+twice a week). The app assigns the days automatically for weekly/monthly, and the user can change
+them.
 
-**Current:** free-text `frequency` (`TEXT NOT NULL`), required, up to 80 characters, with a hint
-(“e.g. once daily, twice daily, every other day”).
+**Model**
 
-**Intended behaviour**
+- `times: Int` — number of doses in the period (1..N).
+- `period: DAILY | WEEKLY | MONTHLY`.
+- `days: List<Int>` — **only for weekly/monthly**: weekdays (Mon..Sun) or days of the month. The
+  app assigns defaults; the user can change any assigned day.
+- Daily schedules have no day list: the count is doses **per day**, each with its own slot
+  (item 7), e.g. 3 × daily = three slots today.
+- Weekly/monthly schedules have **one dose per assigned day**: 2 × weekly = two assigned
+  weekdays, one dose each; 2 × monthly = two assigned dates, one dose each.
 
-- The editor replaces the free-text field with:
-  - a numeric field for the count (whole numbers only), and
-  - a single-choice period: **Daily**, **Weekly**, or **Monthly**.
-- The card subtitle reads `2× weekly` (Polish: `2 razy w tygodniu`), using plural rules for the
-  count and period in both languages; `1× daily` reads “once daily” / “raz dziennie”.
-- Validation: the count is required and must be an integer in `1..MAX` for the chosen period.
-  Proposed caps: 24 per day, 21 per week, 31 per month; the exact caps are a decision.
-- The number is the number of doses **in that period**, not a schedule the app guesses days
-  from. A weekly count of 2 means two doses across the week; the app does not pick which days.
-- Existing free-text values must not be silently destroyed by the migration (see below).
+**Default assignment**
 
-**Impact**
+- Weekly N: evenly spread across the week (N=1 → Monday; N=2 → Mon, Thu; N=3 → Mon, Wed, Fri;
+  …), then editable.
+- Monthly N: evenly spread across the month (N=1 → 1st; N=2 → 1st, 16th; N=3 → 1st, 11th, 21st;
+  …), then editable.
+- Changing the count re-assigns the missing days and drops surplus ones; logged history is never
+  deleted (item 7).
 
-- Domain: `times: Int` + `period: Daily|Weekly|Monthly`; validation and trimming; a display
-  formatter with plurals.
-- Room **v3**: new columns and a migration. Because the old value is free text, choose one:
-  1. **Keep it:** keep `legacyFrequency TEXT` and show that text for rows that have no structured
-     value until the user edits the medication. No information is lost; the editor requires a
-     count+period before the next save.
-  2. **Parse what is known** (“once/twice/three times daily”, “weekly”, “monthly”) into
-     structured values and put anything else into notes.
-  3. **Default** every old row to `1 × daily`.
+**Validation**
 
-  Recommend **1** (no loss, no guessing). The migration test must prove old rows keep a readable
-  label.
-- CSV: the medication format's `frequency` column becomes `times` + `period`. Old files must
-  still import: an old-header file maps its free text to the legacy label (or a best-effort
-  parse) and marks the medication as needing a structured value. A format version marker is the
-  clean way to do this.
-- Editor UI, card subtitle, delete/discard copy, tests.
+- Count is a whole number, required, at least 1.
+- Upper bounds: **1–7 weekly**, **1–31 monthly**, daily to be confirmed ([D3](#open-decisions)).
+- Monthly days 29–31 do not exist in every month; the chosen rule is [D3](#open-decisions).
+- Duplicate assigned days are not allowed.
+
+**Display**
+
+- Card subtitle: `2× weekly · Mon, Thu`; Polish `2 razy w tygodniu · pon., czw.`; `1× daily`
+  reads “once daily” / “raz dziennie”. Counts and period use plural resources, not concatenation.
+
+**Old free-text values: removed**
+
+- The `frequency` column is dropped in schema v3. Existing rows become **1 × daily**; no legacy
+  text is kept and no parsing of it is attempted (there are no users to migrate).
+- The 0.3.0 medication CSV is **not** a compatibility target: the new format carries the
+  structured fields, and an old medication file is rejected with a clear message rather than
+  guessed at.
+- The frequency hint copy is replaced by the number field and the Daily/Weekly/Monthly choices.
+
+**Impact:** domain model + validation + formatter; Room v3 columns (`times`, `period`, `days` as a
+stored list — one row per assigned day or an encoded column); editor UI (number field + period
+chips + day picker); card subtitle; CSV columns; strings and plurals; migration test proving old
+rows become 1 × daily.
 
 **Acceptance criteria**
 
-- A new medication cannot be saved without a count and a period; `0`, negatives, decimals and
-  non-numeric input are rejected with a field error.
-- The card and editor show the same structured value in English and Polish, using correct plural
-  forms for 1, 2, 5, 21 and 22.
-- Old medications still show a sensible frequency after the migration and can be given a
-  structured value by editing them.
-- Export/import round-trips the structured value; a 0.3.0 medication CSV still imports.
-
-**Decision:** the count caps; the legacy-row strategy; the Polish wording (`2 razy w tygodniu`
-vs `2×/tydz.`); and whether “monthly” is calendar-month based or a rolling 30 days.
+- A new medication cannot be saved without a valid count and a period.
+- `0`, negatives, decimals and non-numeric input show a field error.
+- Weekly/monthly show the auto-assigned days and every assigned day can be changed.
+- Counts above the period's capacity are rejected with a clear error.
+- English and Polish display the same schedule with correct plural forms for 1, 2, 5, 21, 22.
+- Existing medications show “1× daily” after the migration and can be edited to a real schedule.
+- Export/import round-trips the full schedule; a 0.3.0 medication file is refused with a message.
 
 ---
 
 ## 5. Unmarking a taken dose must be hard to do by accident
 
-**Request:** make unmarking “taken” difficult so nobody does it by accident.
-
-**Current:** the chip toggles in one tap; a second tap removes today's mark immediately.
+**Request:** make unmarking difficult so nobody does it by accident.
 
 **Intended behaviour**
 
-- **Tap marks only.** Tapping an already-taken dose does nothing (or opens a details action),
-  it never removes the mark.
-- **Removal requires a deliberate gesture**: long-press on the dose, or a **Remove mark** action
-  in the dose's overflow/context menu, followed by a confirmation dialog (“Remove today's mark
-  for Metformin at 08:15?”). Confirm is destructive-styled; cancel is the default.
-- Haptic feedback on long-press and on removal.
-- **Accessibility is not optional**: long-press must not be the only route. A TalkBack user
-  needs a custom action or a visible overflow menu item that reaches the same confirmation. The
-  dose's content description states the state and the available action.
-- Removal is per dose (see item 7), not per day.
-- Optional, recommended: after removal, a snackbar offers **Undo**; undo is the only one-tap
-  way back and exists for mistakes made *after* the confirmation.
+- **Tap marks only.** Tapping a taken dose never removes the mark.
+- **Removal is deliberate:** long-press the dose or use its overflow **Remove mark** action, then
+  confirm a destructive dialog naming the medication and time.
+- Haptics on long-press and on removal.
+- **Accessibility:** the overflow action (or a custom accessibility action) is a non-long-press
+  route; the dose description states the state and how to remove it.
+- Removal is per dose, never per day.
+- After a confirmed removal, a snackbar offers **Undo** (the only one-tap way back).
 
-**Impact**
-
-- `MedicationsScreen` dose interaction; a confirmation dialog; snackbar/undo wiring; strings in
-  both locales; tests for tap-on-taken doing nothing, long-press/overflow opening the dialog,
-  cancel leaving the mark, confirm removing it, undo restoring it.
-- The ViewModel's single-flight guard still applies to removal as well as marking.
+**Impact:** dose interaction, confirmation dialog, snackbar/undo, strings, tests: tap-on-taken
+does nothing; long-press/overflow opens the dialog; cancel changes nothing; confirm removes;
+undo restores; TalkBack route works.
 
 **Acceptance criteria**
 
 - A single tap on a taken dose never removes the mark.
-- Removal is reachable in at most two deliberate steps from the card and always shows a
-  confirmation naming the medication and time.
-- The removal route is reachable with TalkBack without a long-press gesture.
-- Accidentally opening and dismissing the dialog changes nothing.
+- Removal takes at least two deliberate steps and always confirms.
+- The dialog names the dose and time and defaults to Cancel.
+- Dismissing the dialog changes nothing.
+- Undo restores the exact mark, including its time and slot.
+
+**Open:** confirm that undo is wanted ([D7](#open-decisions)).
 
 ---
 
-## 6. Record the hour a dose was taken
+## 6. Record the hour of a dose, and time-zone changes
 
-**Request:** give an option to put the hour of taking.
-
-**Current:** a mark stores `takenAt` (epoch millis) and the medication CSV already exports it,
-but the UI always records “now” and never shows or edits the time.
+**Request:** give an option to put the hour of taking; if the time zone changes, the time should
+change too.
 
 **Intended behaviour**
 
-- Marking a dose asks for a time, prefilled with now: a compact sheet with a time picker and a
-  **Now** shortcut. Confirm stores the chosen instant with the mark.
-- The time is editable afterwards through the dose's details, using the same confirmation rules
-  as removal where it changes a recorded value.
-- Times are local wall-clock for display (`HH:mm`), stored as epoch millis; the local calendar
-  day of the mark stays the day it belongs to.
-- Validation matches readings: a time in the future is rejected; a time that falls on a
-  different local day than the dose's day is either rejected or moves the mark to that day —
-  decide (see below).
+- Marking a dose asks for a time, prefilled with now, with a **Now** shortcut. Confirm stores the
+  chosen instant.
+- A stored time is always rendered as local wall-clock time in the **current** time zone. If the
+  device moves from UTC+1 to UTC-4, an 08:00 mark displays as the corresponding local time
+  (e.g. 01:00) — the instant is unchanged, the displayed time changes.
+- The chosen time cannot be in the future. A time whose local date differs from the dose's
+  scheduled day is rejected with “Choose a time on this day”.
+- The time is editable later through the dose's details, using the same confirmation rules as
+  removal.
 - Dose marks are ordered by time within a day.
-- The 30-day strip and summary keep using the day; a time is never used to decide “today”.
-- CSV export/import keeps carrying `taken_at` per dose.
+- The mark's **scheduled day** (which slot it fills) stays as the day it was marked for; only
+  the displayed clock time shifts with the zone. Whether the slot itself may move is
+  [D8](#open-decisions).
+- CSV carries the instant per dose (as it already carries `taken_at`).
 
-**Impact**
-
-- Mark flow in `MedicationsScreen`; a time-picker sheet; display of times on the card/rows;
-  tests for the chosen time persisting, future time rejected, timezone/day boundary, and CSV
-  round-trip of the time.
+**Impact:** time-picker sheet and flow; card/rows show `HH:mm`; zone-aware formatting through
+the existing local-zone helpers; tests: chosen time persists; future time rejected; zone change
+alters the displayed time; CSV round-trip.
 
 **Acceptance criteria**
 
-- Marking at 08:15 while the clock says 10:00 records 08:15 and shows it.
+- Marking at 08:15 while the clock says 10:00 records and shows 08:15.
 - A future time cannot be saved.
-- Reopening the app shows the stored time, not the time of the last view.
-- Exporting and importing preserves each mark's time.
-
-**Decision:** what happens when the chosen time's local date differs from the dose's day
-(reject vs move)? Recommend reject with “Choose a time on this day”.
+- Changing the device time zone changes the displayed time of existing doses.
+- Reopening the app shows the stored time, not the last-view time.
+- Export/import preserves each dose's instant.
 
 ---
 
 ## 7. One mark per dose, not per medication per day
 
-**Request:** for something taken 3 times a day, each dose gets its own mark: mark the first and
-two doses remain to take.
+**Request:** a 3-times-a-day medication has three separate marks; marking one leaves two to take.
 
-**Current:** the database allows exactly **one** mark per medication per local day (unique index
-on `medicationId, epochDay`), and the card shows a single chip. That model cannot represent two
-remaining doses.
+**Model**
 
-**Intended behaviour**
+- **Daily × N:** N slots on every day, each markable with its own time and removal route.
+- **Weekly × N / Monthly × N:** one slot on each **assigned day** (item 4). Off-schedule days show
+  the next assigned day and no slot for today.
+- The Today summary counts **doses**, not medications: “2 of 3 doses taken today”. Weekly/monthly
+  progress is shown per period on the Meds tab (“1 of 2 this week”).
+- The card shows the open count (“1 of 3 taken”) and each slot separately.
+- The 30-day strip needs a partial-day rule: filled when all of the day's scheduled doses are
+  marked, partly filled when some are, outline when none — exact rendering [D5](#open-decisions).
 
-- The schedule from item 4 determines the doses:
-  - **Daily × N**: the card shows **N dose slots for today**, each independently markable with
-    its own time (item 6) and its own removal route (item 5).
-  - **Weekly × N / Monthly × N**: the app does not assign doses to particular days. The card
-    shows a **log a dose** action and a period counter (“1 of 2 this week”), and each logged
-    dose is a separate row with its own time. Which days they fall on is the user's choice.
-- The Today summary counts **doses**, not medications: “2 of 3 doses taken today” for daily
-  medications, with weekly/monthly progress shown separately on the Meds tab.
-- Marking one dose leaves the others open; the card shows the open count (“1 of 3 taken”).
-- The 30-day strip needs a rule for partial days: proposed — filled when every scheduled dose
-  for that day is marked, half/outlined-with-fill when some are, outline when none. For
-  weekly/monthly medications the strip marks days on which at least one dose was logged.
-- Editing a medication's count/period keeps its history: existing marks stay, and the card
-  reflects the current schedule. Editing a daily 3× medication down to 2× must not delete the
-  third dose already logged today — decide what the UI shows for the extra mark (see below).
+**Database (Room v3)**
 
-**Impact — this is the largest change**
+- Intake rows gain `slotIndex` and are unique per `(medicationId, dueDate, slotIndex)`; the old
+  `(medicationId, epochDay)` unique index is dropped.
+- `dueDate` is the scheduled local day the slot belongs to. `takenAt` stays an instant (item 6).
+- The table is rebuilt in the migration: copy every existing row as `slotIndex = 1`, preserving
+  `takenAt`, then recreate indices. A real v2 database-file test is required.
 
-- **Room v3** intake table: add `doseIndex` (or an explicit ordinal) and replace the unique
-  index `(medicationId, epochDay)` with `(medicationId, epochDay, doseIndex)`. The migration
-  must rebuild the table (create new, copy every existing row as dose 1, drop old, rename,
-  recreate indices) and preserve `takenAt`. A real v2 database-file migration test is required,
-  not just a schema check.
-- Repository/DAO: toggle by dose, “marks for medication and day”, “dose count in period”,
-  summary aggregation; the in-memory `takenDays` map is no longer sufficient for dose counts
-  (it loses how many marks a day has).
-- UI: card with N dose slots; per-dose time; per-dose removal; the summary; the strip rule;
-  editor count/period; strings and plurals.
-- CSV: `intake` rows gain a `dose_index`; old files map to dose 1; import merges per dose.
-- Tests: multiple marks in one day, uniqueness per dose, migration with marks, independent
-  toggles, summary counts, CSV round-trip and old-file import.
+**Deleting and editing a medication**
+
+- **Delete = archive.** Add `archivedAt` to medications; the active list hides archived rows, but
+  every intake row is kept. Only a full database wipe (clear data / uninstall) removes history.
+- Editing the schedule keeps history. If today already has more marks than the new schedule has
+  slots, those marks stay visible as extra and are never deleted ([D6](#open-decisions)).
+- Where archived medications and their history are shown is [D4](#open-decisions); the current
+  “Delete all medications” action must not destroy history, so it is redefined there too.
+
+**CSV**
+
+- Intake rows gain `slot_index` and `due_date`; medication rows gain `times`, `period` and the
+  assigned days. The 0.3.0 medication format is not a compatibility target (item 4).
+
+**Impact:** DAO/repository (per-slot toggle, period counters, archive-aware queries), the card and
+summary, the editor schedule UI, the strip, CSV, and all medication tests. This is the largest
+piece and depends on item 4.
 
 **Acceptance criteria**
 
-- A 3× daily medication shows three slots today; marking one shows 1 of 3 and leaves two open;
-  each has its own time and its own removal confirmation.
-- Two marks on the same day for the same medication are stored as two rows; a third attempt at
-  an already-marked slot is rejected/ignored, not duplicated.
-- The v2→v3 migration keeps every existing mark as dose 1 and the reading journal untouched.
-- The summary, strip, export and import all agree on what “a dose” is.
-- Weekly/monthly medications show a period counter and never fabricate daily slots.
-
-**Decisions:** the strip's partial-day rendering; what happens to a logged dose above the new
-count after an edit; whether weekly/monthly doses can be logged on any day and how the period
-counter resets (calendar week/month vs rolling); whether a dose slot can be pre-assigned a
-time-of-day (e.g., 08:00 / 14:00 / 20:00). See [Open decisions](#open-decisions).
+- A 3 × daily medication shows three slots today; marking one shows 1 of 3 and leaves two open.
+- Each slot has its own time and its own confirmed removal.
+- A second attempt at an already-marked slot is ignored, never duplicated.
+- The v2 → v3 migration keeps every existing mark as slot 1 and leaves readings untouched.
+- Deleting a medication hides it from the active list but keeps its marks; only clearing the
+  database removes them.
+- Summary, strip, export and import agree on what a dose is.
+- Weekly/monthly medications never fabricate slots on unassigned days.
 
 ---
 
 ## Cross-cutting work
 
 - **Version:** 0.4.0, `versionCode` 4.
-- **Database:** Room **v3** with a real `2.json` → v3 migration and a real v2-file test (the
-  existing pattern in `HealthDatabaseMigrationTest`).
-- **CSV:** medication format gains `times`, `period` and `dose_index` and a version marker; a
-  0.3.0 medication CSV must still import (legacy frequency label, one dose per day).
-- **Strings:** all new copy in English and Polish, including plurals for counts and periods;
-  `TranslationCompletenessTest` must stay green.
-- **Accessibility:** long-press alternatives, dose state descriptions, time-picker labels, the
-  pulse series distinction, and no information conveyed by colour alone.
-- **Docs and assets:** design/README/Play package updates for the new tab order, Today layout,
-  frequency model and dose marks; recapture the affected screenshots (all of them show the tab
-  bar).
-- **Privacy:** unchanged — still local-only, no new permissions; the medication CSV grows but
-  stays user-initiated. Update PRIVACY/`docs/privacy.html` only to describe dose marks and times.
-- **Tests:** new coverage for every acceptance criterion above; keep the release gate
-  (`testDebugUnitTest`, `lintDebug`, `assembleRelease`) green.
+- **Database:** Room **v3**, real migration from a v2 file, with marks preserved as slot 1 and
+  readings untouched; `2.json` stays committed as history.
+- **CSV:** new medication format (`times`, `period`, assigned days, `slot_index`, `due_date`);
+  old medication CSVs are rejected with a clear message. The readings CSV is unchanged.
+- **Strings:** all new copy in English and Polish, including plurals for counts, periods and day
+  lists; `TranslationCompletenessTest` stays green.
+- **Accessibility:** schedule day picker labels, dose state, removal without long-press, pulse
+  chart description, no colour-only meaning.
+- **Docs and assets:** design/README/Play updates for the tab order, Today layout, schedule model,
+  archived history and dose marks; every screenshot shows the tab bar, so all need recapture.
+- **Privacy:** unchanged — local-only, no new permissions. Archive behaviour means deleted
+  medications' marks still exist; PRIVACY/`docs/privacy.html` must say history survives a
+  medication delete and is removed by clearing app data.
+- **Tests:** coverage for every acceptance criterion; keep `testDebugUnitTest`, `lintDebug` and
+  `assembleRelease` green.
 
 ---
 
 ## Open decisions
 
-| # | Decision | Recommendation |
+| Id | Question | Recommendation |
 |---|---|---|
-| 1 | Does Today stay the landing/back-home tab with the new bar order? | Yes |
-| 2 | Is “snapshot” the date eyebrow, or a new compact all-metric summary under the cards? | Move the eyebrow literally; confirm before building a new component |
-| 3 | Pulse chart on Trends (one chart) or on the History tab (new chart)? | Trends, as a third series |
-| 4 | Count caps per period (day/week/month) | 24 / 21 / 31 |
-| 5 | What to do with existing free-text frequency values | Keep and display them until edited; no guessing |
-| 6 | Weekly/monthly dose semantics | Log doses freely within the period; counter per calendar period |
-| 7 | 30-day strip for partial days | Filled = all scheduled doses, half = some, outline = none |
-| 8 | Logged dose above a reduced count after editing | Keep it visible for that day, mark it as “extra”, never delete silently |
-| 9 | Chosen time on a different local day | Reject with “Choose a time on this day” |
-| 10 | Undo after a confirmed removal | Offer it; it cannot fire without the confirmation first |
+| D1 | What is the “snapshot” that should move below the latest readings? The only element currently labelled Snapshot is the `Snapshot · <date>` eyebrow; there is no separate summary block. Is the date line meant, or a new compact all-metric summary? | Move the date line literally; do not invent a new component |
+| D2 | Where does the new, separate pulse chart live? | Under the blood-pressure chart on Trends |
+| D3 | Daily dose cap (proposal 1–12), and the monthly rule for days 29–31 that some months lack | Daily 1–12; monthly days limited to 1–28 |
+| D4 | Where are archived medications and their history shown, and what should “Delete all medications” do now that history must survive? | An “Archived” section on Meds; the bulk action archives rather than wipes, or is removed |
+| D5 | How does the 30-day strip show a day with only some of its scheduled doses marked? | Filled = all, half = some, outline = none |
+| D6 | What happens to marks that no longer fit after the schedule is reduced? | Keep them for that day, visibly marked “extra”, never delete |
+| D7 | Is the post-removal Undo wanted? | Yes |
+| D8 | After a time-zone change, does only the displayed time shift, or can a dose move to another day? | Only the time shifts; the scheduled day is stable |
