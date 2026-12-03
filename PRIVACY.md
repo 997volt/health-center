@@ -12,6 +12,7 @@ network permission.
 - Recorded medication doses: one row per scheduled day and dose number, with the instant you took
   it and its time in the current time zone.
 - The glucose/weight unit choices and the language choice, in app-private preferences.
+- Optional reminder settings: a per-medication flag and local wall-clock times.
 
 ## Encryption at rest
 
@@ -42,13 +43,27 @@ and metric), medications (matched by name) and doses (matched by day and dose nu
 deletes or overwrites what is already on the device. The old separate readings/medications CSV
 files from 0.4.0 are rejected. There is no automatic upload, sync, or crash report.
 
+## Reminders
+
+Dose reminders are optional and off by default. When you enable them for a medication, the app
+asks for the notification permission (Android 13+) and schedules one local notification per
+scheduled dose. The app can show the medication name, dose and time on the unlocked device; the
+lock-screen version is deliberately generic. Tapping a reminder opens the Meds tab.
+
+Reminders are scheduled with Android's inexact alarms, so the system may deliver them a few
+minutes late (for example in Doze or battery-saver mode). `RECEIVE_BOOT_COMPLETED` is used only to
+rebuild the alarms after a reboot; a wall-clock or time-zone change rebuilds them too. There is no
+reminder server, no push service and no network request. Taking a dose or turning reminders off
+cancels the relevant alarm and notification.
+
 ## Permissions
 
-The source manifest declares no permissions. The built package contains one signature-level
-permission, `io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which
-AndroidX defines for its own dynamically registered receiver. It is not a system permission and
-grants no access to data. `tools/verify-release-permissions.sh` fails CI if any other permission,
-especially `android.permission.INTERNET`, appears in a built APK.
+The source manifest declares `POST_NOTIFICATIONS` (runtime, requested only when you enable
+reminders) and `RECEIVE_BOOT_COMPLETED` (normal, used only to rebuild reminder alarms). It does not
+declare the network permission. The built package also contains the signature-level
+`io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX defines
+for its own dynamically registered receiver. `tools/verify-release-permissions.sh` fails CI if any
+other permission, especially `android.permission.INTERNET`, appears in a built APK.
 
 ## Deleting your data
 
@@ -74,7 +89,8 @@ Readings and medication records live in app-private storage and are encrypted at
 SQLCipher. The database key is protected by the Android Keystore. Backups are only as safe as the
 choice made at export: a passphrase-protected file is encrypted; an unprotected file is not.
 Screenshots and screen recordings are blocked with `FLAG_SECURE`, so health data does not appear
-in the recents thumbnail.
+in the recents thumbnail or the app switcher. A reminder notification shows its content only on an
+unlocked device; the lock-screen public version says only that a medication reminder exists.
 
 No protection can defend against a rooted or unlocked device, malware running as the app, or a
 backup file that you share or store insecurely.

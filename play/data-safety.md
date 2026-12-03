@@ -14,6 +14,7 @@ in the app's private storage.
 | Data types shared | None |
 | Is data encrypted in transit? | Not applicable — no data is transmitted |
 | Do you provide a way for users to request data deletion? | No account or server-side data exists. The app has **Delete all readings** in Settings. A medication with no recorded doses can be deleted from its editor; a medication with recorded doses is archived, keeping its dose history, and that history is removed only by clearing the app data or uninstalling. If the form requires a URL only for account-based apps, this app does not qualify. |
+| Does the app request permissions? | Optional notifications (only when the user enables dose reminders) and reboot rescheduling; no network, location, contacts or storage permission. |
 | Does the app contain ads? | No |
 | Does the app use analytics? | No |
 | Does the app collect health and fitness data? | Not off-device. Readings, medication names/doses/schedules/notes and recorded doses are entered and kept locally in an encrypted database. |

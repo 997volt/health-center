@@ -58,6 +58,7 @@
     <li>Your medication list: name, optional dose, schedule (count, period and assigned days), optional notes and creation time.</li>
     <li>Recorded doses: one entry per scheduled day and dose number, with the time you took it.</li>
     <li>Your glucose and weight unit choices, and your language choice.</li>
+    <li>Optional per-medication reminder times and whether reminders are enabled.</li>
   </ul>
   <p>Readings and medication records are stored in a SQLCipher-encrypted Room (SQLite) database
   inside the app's private sandbox. A random database key is wrapped by the Android Keystore and
@@ -70,12 +71,16 @@
     <li>The app declares no network permission. It cannot send data off the device.</li>
     <li>No data is sold or shared with third parties.</li>
     <li>No Android backup or device-to-device transfer is allowed for the app's data.</li>
+    <li>Notifications are requested only when you enable dose reminders; they are local and never
+    sent anywhere.</li>
   </ul>
-  <p>The built package contains one signature-level permission,
-  <code>io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>, which
-  AndroidX defines for its own dynamically registered receiver. It is not a system permission and
-  gives no access to data. The release pipeline fails if any other permission, especially
-  <code>android.permission.INTERNET</code>, appears in an APK.</p>
+  <p>The app declares <code>POST_NOTIFICATIONS</code> (runtime, requested only when you enable
+  reminders) and <code>RECEIVE_BOOT_COMPLETED</code> (normal, used only to rebuild reminder
+  alarms). It does not declare the network permission. The built package also contains the
+  signature-level <code>io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>,
+  which AndroidX defines for its own dynamically registered receiver. The release pipeline fails
+  if any other permission, especially <code>android.permission.INTERNET</code>, appears in an
+  APK.</p>
 
   <h2>Export and import</h2>
   <p>Settings → <strong>Export data</strong> opens Android's Storage Access Framework and writes
@@ -90,10 +95,20 @@
   medication CSV files from 0.4.0 are rejected. The app does not copy the selected file anywhere
   else.</p>
 
+  <h2>Reminders</h2>
+  <p>Dose reminders are optional and off by default. Enabling them asks for the notification
+  permission on Android 13+ and schedules a local notification for each scheduled dose. The
+  unlocked notification names the medication and time; the lock-screen version is generic.
+  Reminders use Android's inexact alarms and may be delayed by battery optimisation. The boot
+  permission only rebuilds alarms after a reboot; a time or time-zone change does too. Taking a
+  dose or disabling reminders cancels the affected alarm. There is no reminder server and no
+  network request.</p>
+
   <h2>Security</h2>
   <p>Readings and medication records live in app-private storage and are encrypted at rest with
   SQLCipher; the database key is protected by the Android Keystore. The app keeps the database out
-  of cloud backup and device transfer and exposes no network path. Backups are only as safe as the
+  of cloud backup and device transfer and exposes no network path. Reminder notifications show
+  their content only on an unlocked device. Backups are only as safe as the
   choice made at export: a passphrase-protected file is encrypted, an unprotected one is not.
   Screenshots and screen recordings are blocked with <code>FLAG_SECURE</code>, so health data does
   not appear in the recent-apps thumbnail. No protection can defend against a rooted or unlocked

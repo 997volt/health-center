@@ -17,6 +17,9 @@ Use these notes for Play Console's Health apps declaration and the store listing
   entered by the user and stored in the app's private SQLCipher-encrypted Room database. The
   database key is protected by the Android Keystore. There is no account and no server.
 - The app has **no network permission** and makes no network requests. It cannot transmit data.
+- Optional dose reminders are local device notifications; the notification permission is
+  requested only when reminders are enabled, and the boot permission only rebuilds those alarms.
+  There is no reminder server.
 - No data is sold, shared with advertisers, or shared with third parties.
 - Export is initiated by the user through Android's file picker and writes one local `.hcb`
   backup (readings, medications and doses) to the location the user chooses. The backup is
@@ -34,7 +37,8 @@ Use these notes for Play Console's Health apps declaration and the store listing
 - The store listing and About card state that the app is **a record, not a diagnosis** and does
   not give emergency guidance.
 - The app has no target ranges, "normal/high" classifications, risk scores or medical advice.
-- Medication tracking is a log: no reminders and no interaction checking.
+- Medication tracking is a log: reminders are local scheduling notifications, not medical
+  advice, and there is no interaction checking.
 - There are no medical claims and no implied clinical benefit.
 - The privacy policy is at <https://997volt.github.io/health-center/privacy.html>.
 

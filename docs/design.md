@@ -201,6 +201,26 @@ Validation for readings is a form guard, not medical classification:
 - Weight: 20–400 kg (44.1–881.8 lb).
 - Body fat: 3–70%.
 
+## Reminders
+
+A medication can opt into local dose reminders. Daily schedules show one editable reminder time per
+dose; weekly and monthly schedules show one time, applied to each assigned day. Times are distinct
+for daily schedules and validated with the rest of the form. Enabling reminders requests the
+notification permission on Android 13+; a denied permission leaves a visible note and does not
+block saving.
+
+The scheduler computes the next occurrence per active slot, skipping doses that are already taken,
+and installs one inexact `AlarmManager` alarm per slot. Inexact alarms avoid the exact-alarm
+permission and Play restriction; Android may deliver a reminder a few minutes late, which is
+documented in the app. A fired alarm re-checks the current medication, schedule and recorded dose
+before notifying, then schedules the next occurrence. Boot, wall-clock and time-zone changes
+reschedule every medication.
+
+Notifications are private: the lock-screen public version is generic, while the unlocked content
+names the medication and time. Tapping opens Meds. Marking a dose, editing or archiving a
+medication, and disabling reminders cancel the affected alarms and notifications. There is no
+reminder server, no network path and no exact-alarm permission.
+
 ## Accessibility
 
 - Every field has a visible label, not just a placeholder.

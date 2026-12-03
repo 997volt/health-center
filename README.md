@@ -13,7 +13,8 @@ time.
 > **Status:** 0.5.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
 > for Android 8.0+. The database is encrypted at rest, and Settings now exports one passphrase-
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
-> The separate readings/medications CSV actions are gone. See the CHANGELOG for details.
+> The separate readings/medications CSV actions are gone. **Unreleased on `main`:** optional local
+> dose reminders (Room v4), pending a future release.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -89,15 +90,17 @@ classifications and no target bands. It is a record, not a diagnosis.
 
 - No account, no cloud sync, no analytics.
 - **No network permission** is declared. There is nowhere for the data to go.
-- The only permission in the built package is the signature-level
-  `io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` AndroidX defines for
-  its own receiver. `tools/verify-release-permissions.sh` fails CI if any other permission,
-  especially `INTERNET`, appears in an APK.
+- The only runtime permission is **notifications**, requested only when you enable dose reminders;
+  `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. The built package also carries
+  the signature-level AndroidX receiver permission. `tools/verify-release-permissions.sh` fails
+  CI if any other permission, especially `INTERNET`, appears in an APK.
+- Dose reminders are local notifications. They are scheduled with Android's inexact alarms, may
+  be delayed by battery optimisation, and never leave the device.
 - Android backup and device-to-device transfer are excluded in
   `data_extraction_rules.xml` and `backup_rules.xml`.
-- Readings, medication names/doses/schedules/notes, and recorded doses live in app-private,
-  unencrypted Room storage; unit and language choices live in app-private preferences.
-  `FLAG_SECURE` blocks screenshots and the recents thumbnail.
+- Readings, medication names/doses/schedules/reminder times/notes, and recorded doses live in
+  app-private SQLCipher-encrypted Room storage; unit and language choices live in app-private
+  preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
 - Export/import is user-initiated: a file leaves the app only where the user points the system
   picker, and the app never uploads it.
 - Export is user-initiated for both stores: **Export readings** and **Export medications**
@@ -155,12 +158,13 @@ machine can supply a normal JDK/SDK instead.
 | Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, medication list/taken toggle/editor/delete, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
 | Localisation | Every translatable resource has Polish copy, placeholders match, Polish genitive dates |
 | Locale | `MainActivity` applies the persisted language before content; `FLAG_SECURE` is set |
-| Manifest | Source and merged no-permission facts, backup/transfer wiring |
+| Manifest | Source/merged reminder permissions, no network, backup/transfer wiring |
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 151 tests plus an instrumentation suite for launch, encryption, migration and backup; the migration tests
-run in the unit suite against real v1 and v2 database files. `./gradlew testDebugUnitTest`
+The unit suite currently has 164 tests plus an instrumentation suite for launch, encryption,
+migration and backup; the migration tests run in the unit suite against real v1 and v2 database
+files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
 reports the exact count.
 
 ## Architecture

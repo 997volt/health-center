@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Optional local dose reminders per medication. Daily schedules get one reminder time per dose;
+  weekly/monthly schedules get one time on each assigned day. Reminder times are editable and
+  validated as distinct.
+- Reminders run through Android alarms and notifications, are skipped for doses already taken,
+  survive reboot/time-zone/time changes, and open the Meds tab when tapped. The notification is
+  private on the lock screen.
+- The notification permission is requested only when reminders are enabled. No network permission
+  is added; reminders never leave the device and may be delayed by Android battery optimisation.
+- Room v4 adds the reminder columns non-destructively. Older 0.5.0 backups still import because
+  the medication CSV decodes the previous header with reminders off.
+
 ## 0.5.0 — 2026-12-03
 
 - The database is now encrypted at rest with SQLCipher. A random 256-bit key is wrapped by a
