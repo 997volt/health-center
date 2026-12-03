@@ -299,6 +299,15 @@
     <string name="settings_backup_export_failed">Could not export the backup.</string>
     <string name="settings_backup_imported">Backup imported. Readings: %1$d; medications: %2$d; doses: %3$d.</string>
     <string name="settings_backup_import_failed">Could not import the backup. Check the passphrase and the file.</string>
+    <string name="database_unavailable_title">Can’t open your data</string>
+    <string name="database_unavailable_key">The key that opens this database is missing from this device, so the database cannot be opened.</string>
+    <string name="database_unavailable_corrupt">Health Center could not open its database. Retrying may help; erasing will remove the data.</string>
+    <string name="database_unavailable_migration">Health Center could not finish encrypting its database. Your previous data has not been deleted.</string>
+    <string name="database_unavailable_retry">Try again</string>
+    <string name="database_unavailable_erase">Erase app data</string>
+    <string name="database_unavailable_erase_title">Erase app data?</string>
+    <string name="database_unavailable_erase_body">This permanently deletes every reading and medication on this device. It cannot be undone.</string>
+    <string name="database_unavailable_erase_confirm">Erase</string>
     <string name="settings_on_device">On this device only</string>
     <string name="settings_on_device_hint">There is no account, no cloud copy, and no network permission.</string>
     <plurals name="settings_saved_count">

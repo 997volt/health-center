@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
     entities = [
@@ -139,13 +140,25 @@ abstract class HealthDatabase : RoomDatabase() {
             }
         }
 
-        fun create(context: Context): HealthDatabase =
-            Room.databaseBuilder(
+        /**
+         * Opens the database. A null [passphrase] is the plaintext path used by unit tests and by
+         * the one-time encryption migration; the app always passes a SQLCipher passphrase.
+         */
+        fun create(
+            context: Context,
+            passphrase: ByteArray? = null,
+            databaseName: String = "health-center.db",
+        ): HealthDatabase {
+            val builder = Room.databaseBuilder(
                 context.applicationContext,
                 HealthDatabase::class.java,
-                "health-center.db",
-            )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-                .build()
+                databaseName,
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            if (passphrase != null) {
+                System.loadLibrary("sqlcipher")
+                builder.openHelperFactory(SupportOpenHelperFactory(passphrase))
+            }
+            return builder.build()
+        }
     }
 }

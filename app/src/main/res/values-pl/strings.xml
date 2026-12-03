@@ -321,6 +321,15 @@
     <string name="settings_backup_export_failed">Nie udało się wyeksportować kopii zapasowej.</string>
     <string name="settings_backup_imported">Zaimportowano kopię. Odczyty: %1$d; leki: %2$d; dawki: %3$d.</string>
     <string name="settings_backup_import_failed">Nie udało się zaimportować kopii. Sprawdź hasło i plik.</string>
+    <string name="database_unavailable_title">Nie można otworzyć danych</string>
+    <string name="database_unavailable_key">Brakuje klucza, który otwiera tę bazę danych na tym urządzeniu, więc nie można jej otworzyć.</string>
+    <string name="database_unavailable_corrupt">Nie udało się otworzyć bazy danych. Ponowna próba może pomóc; usunięcie danych jest nieodwracalne.</string>
+    <string name="database_unavailable_migration">Nie udało się dokończyć szyfrowania bazy danych. Poprzednie dane nie zostały usunięte.</string>
+    <string name="database_unavailable_retry">Spróbuj ponownie</string>
+    <string name="database_unavailable_erase">Usuń dane aplikacji</string>
+    <string name="database_unavailable_erase_title">Usunąć dane aplikacji?</string>
+    <string name="database_unavailable_erase_body">Spowoduje to trwałe usunięcie wszystkich odczytów i leków na tym urządzeniu. Nie można tego cofnąć.</string>
+    <string name="database_unavailable_erase_confirm">Usuń</string>
     <string name="settings_on_device">Tylko na tym urządzeniu</string>
     <string name="settings_on_device_hint">Brak konta, kopii w chmurze i uprawnień do sieci.</string>
     <plurals name="settings_saved_count">

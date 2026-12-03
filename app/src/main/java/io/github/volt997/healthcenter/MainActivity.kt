@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import io.github.volt997.healthcenter.data.HealthPreferences
+import io.github.volt997.healthcenter.data.crypto.DatabaseState
+import io.github.volt997.healthcenter.ui.DatabaseUnavailableScreen
 import io.github.volt997.healthcenter.ui.HealthCenterApp
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.util.Locale
@@ -61,12 +63,33 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
         )
+        val app = application as HealthCenterApplication
         setContent {
             HealthCenterTheme {
-                // Exposes Compose test tags as resource ids so adb can address a control by
-                // identity rather than by a coordinate that moves when a value grows.
-                Box(modifier = Modifier.semantics { testTagsAsResourceId = BuildConfig.DEBUG }) {
-                    HealthCenterApp(onLanguageChanged = ::recreate)
+                when (val state = app.databaseState()) {
+                    is DatabaseState.Ready -> {
+                        // Exposes Compose test tags as resource ids so adb can address a control by
+                        // identity rather than by a coordinate that moves when a value grows.
+                        Box(
+                            modifier = Modifier.semantics {
+                                testTagsAsResourceId = BuildConfig.DEBUG
+                            },
+                        ) {
+                            HealthCenterApp(onLanguageChanged = ::recreate)
+                        }
+                    }
+
+                    is DatabaseState.Failed -> DatabaseUnavailableScreen(
+                        issue = state.issue,
+                        onRetry = {
+                            app.retryDatabase()
+                            recreate()
+                        },
+                        onErase = {
+                            app.eraseDatabase()
+                            recreate()
+                        },
+                    )
                 }
             }
         }
