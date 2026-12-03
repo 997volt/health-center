@@ -51,10 +51,11 @@ plaintext export path.
 | Keystore failure | **Fail closed**: no silent plaintext fallback; blocking recovery screen with retry/export/erase |
 | Plaintext upgrade | Upgrade the plaintext DB to v3 with Room, then export it to a temp encrypted DB, verify, atomic swap, open encrypted, delete the plaintext copy |
 | Backup file | **`.hcb`** — magic/versioned header + AES-256-GCM ciphertext of a ZIP containing `manifest.json`, `readings.csv`, `medications.csv` |
-| Backup key | **Mandatory user passphrase**, PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt), AES-256-GCM (12-byte IV, 128-bit tag); no recovery |
+| Backup key | **Optional user passphrase**, on by default. Protected backups use PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt) + AES-256-GCM (12-byte IV, 128-bit tag); an unprotected export is a plaintext `.hcb` after an explicit warning |
 | Import semantics | **Merge only** — add missing data, never delete or overwrite what is on the device; a fresh install is a full restore |
 | Reading duplicates | Skip a reading whose `(recorded_at, metric)` already exists |
 | Medication conflicts | Match by exact name; keep the existing medication (schedule/archive state) and add only missing doses by `(dueDate, slotIndex)` |
+| Plaintext backup | **Allowed when the user turns protection off**, with a confirmation that anyone with the file can read it |
 | Old 0.4.0 CSVs | **Rejected** with a clear message; no split import remains |
 | App settings | **Not included** in the backup (language/units remain device choices) |
 | UI | One **Export data** and one **Import data** action; passphrase dialogs; one confirmation |
@@ -155,16 +156,20 @@ There is no silent fallback to plaintext.
 ```
 magic          4 bytes   "HCB1"
 formatVersion  1 byte    1
-kdf            1 byte    1 = PBKDF2-HMAC-SHA256, 600,000 iterations, 32-byte key
-cipher         1 byte    1 = AES-256-GCM, 12-byte IV, 128-bit tag
+flags          1 byte    bit 0 = payload is encrypted; all other bits 0
+kdf            1 byte    0 = none, 1 = PBKDF2-HMAC-SHA256, 600,000 iterations, 32-byte key
+cipher         1 byte    0 = none, 1 = AES-256-GCM, 12-byte IV, 128-bit tag
 reserved       1 byte    0
-salt          16 bytes
-iv            12 bytes
-ciphertext    …         AES-GCM(ZIP payload), tag appended by GCM
+salt          16 bytes  zero when unencrypted
+iv            12 bytes  zero when unencrypted
+payload        …         ZIP payload (AES-GCM ciphertext + tag when encrypted)
 ```
 
-- The first 36 header bytes are the GCM **AAD**, so version/KDF/cipher/salt/IV cannot be changed
-  without failing authentication.
+- For an encrypted backup the first 38 header bytes are the GCM **AAD**, so version/flags/KDF/
+  cipher/salt/IV cannot be changed without failing authentication. An unencrypted payload is the
+  ZIP itself, validated by its own ZIP structure and the manifest.
+- Flags/KDF/cipher must agree: `flags=1` requires KDF 1 and cipher 1; `flags=0` requires both 0.
+  Any other combination is rejected.
 - KDF parameters are fixed for format 1. This avoids a malicious file choosing an expensive KDF
   (denial of service) and keeps the format simple. A future format version may add a parameter
   block.
@@ -178,37 +183,47 @@ ciphertext    …         AES-GCM(ZIP payload), tag appended by GCM
   more than three entries, and decompressed data above the cap (64 MB) or row counts above the
   existing CSV limits.
 
-### Passphrase
+### Passphrase (optional)
 
-- Mandatory. Minimum 10 characters; no maximum beyond input-field sanity; Unicode allowed.
-- Entered twice on export (with show/hide), once on import. Never stored, never logged; clear the
-  field state after use.
-- Copy: “This passphrase cannot be recovered. Without it this backup cannot be imported.”
-- Wrong passphrase, wrong key, tampered header/ciphertext and truncation all produce one
-  non-oracle message: “The passphrase is wrong or the file is damaged.”
+- Backup protection is a **switch, on by default**. Turning it off exports an unencrypted file
+  only after an explicit confirmation: “Anyone who gets this file can read your readings and
+  medications.”
+- When protection is on: minimum 10 characters, entered twice with show/hide. When off: no
+  passphrase is requested on export or import.
+- A passphrase is never stored or logged; clear the field state after use.
+- Copy for the protected mode: “This passphrase cannot be recovered. Without it this backup
+  cannot be imported.”
+- Wrong passphrase, tampered header/ciphertext and truncation produce one non-oracle message for
+  encrypted files: “The passphrase is wrong or the file is damaged.” A damaged unencrypted file
+  fails manifest/ZIP validation with “This is not a valid Health Center backup.”
 
 ### Export flow
 
 1. Settings → **Export data** (disabled with “Nothing to export yet” when both datasets are
    empty).
-2. Passphrase dialog (choose + confirm).
+2. Protection dialog: the passphrase switch is on by default; protected exports take a passphrase
+   + confirmation, unprotected exports take the explicit warning.
 3. Read a consistent snapshot: `ReadingDao.all()` (new suspend query) and
    `MedicationRepository.exportSnapshot()`.
-4. Build the ZIP **streaming** into the SAF output through the cipher, with a progress state;
-   no plaintext temp file. Write the header, then `ZipOutputStream(CipherOutputStream(...))`.
-5. Delete nothing and change nothing in the database. Success shows the file name and counts.
+4. Build the ZIP **streaming** into the SAF output; when protected, write the header and stream
+   through `CipherOutputStream` (no plaintext temp file); when unprotected, write the header and
+   the ZIP directly. Show a progress state.
+5. Delete nothing and change nothing in the database. Success shows the file name, counts and
+   whether it is protected.
 
 ### Import flow
 
 1. Settings → **Import data** → SAF picker (`.hcb`, `application/octet-stream`; accept `*/*` so a
    file manager cannot hide it).
-2. Read the header; reject unknown magic/version/KDF/cipher before asking for a passphrase.
-3. Prompt for the passphrase; derive and decrypt **streaming** `CipherInputStream` →
-   `ZipInputStream`; keep entry bytes in memory only (bounded) and never write plaintext to disk.
-4. Verify the GCM tag, manifest, entry names and CSV headers. Reject a newer `format`; reject an
-   old split CSV with a specific message pointing at the 0.5.0 backup.
-5. Show a confirmation with the counts: “This backup contains N readings, M medications and K
-   doses. Importing adds missing data; nothing on this device is deleted.”
+2. Read the header; reject unknown magic/version/KDF/cipher/flag combinations. If the payload is
+   encrypted, prompt for the passphrase and decrypt **streaming** `CipherInputStream` →
+   `ZipInputStream`; if it is unencrypted, read the ZIP directly and say so in the confirmation.
+   Keep entry bytes in memory only (bounded) and never write plaintext to disk.
+3. Verify the GCM tag when encrypted, the manifest, entry names and CSV headers. Reject a newer
+   `format`; reject an old split CSV with a specific message pointing at the 0.5.0 backup.
+4. Show a confirmation with the counts: “This backup contains N readings, M medications and K
+   doses. Importing adds missing data; nothing on this device is deleted.” For an unencrypted
+   backup, add: “This file is not protected by a passphrase.”
 6. Import in one `database.withTransaction { ... }`:
    - Insert missing readings (dedupe by `(recordedAt, metric)`).
    - Reuse `MedicationRepository.import(decoded)` for medications/doses; wrap it in the same
@@ -249,8 +264,10 @@ ciphertext    …         AES-GCM(ZIP payload), tag appended by GCM
 ### Settings
 
 - Replace the two sections' four rows with one **Backup** section:
-  - **Export data** — “One encrypted file with every reading and medication.”
+  - **Export data** — “One file with every reading and medication; protect it with a passphrase.”
   - **Import data** — “Merge a backup into this device. Nothing is deleted.”
+- Export dialog: protection on by default; if turned off, an explicit warning and confirm before
+  the file is written. Import detects the header and only asks for a passphrase when needed.
 - Remove `onExportMedications`, `onImportMedications`, `medicationCount`, the four launchers, the
   two existing confirmation dialogs and the four test tags. Repurpose/add
   `SETTINGS_EXPORT_DATA` and `SETTINGS_IMPORT_DATA`.
@@ -283,8 +300,9 @@ ciphertext    …         AES-GCM(ZIP payload), tag appended by GCM
 ## 4. Privacy, docs and release
 
 - `PRIVACY.md` and `docs/privacy.html`: the database **is** encrypted with SQLCipher; the key is
-  protected by Android Keystore; backups are encrypted with a user passphrase; auto-backup is
-  still disabled; the passphrase is unrecoverable; no network.
+  protected by Android Keystore; backups are **encrypted only when the user sets a passphrase**
+  (the default), and an unprotected backup is readable by anyone with the file; auto-backup is
+  still disabled; a set passphrase is unrecoverable; no network.
 - `README.md`: one data/backup path; no split actions; mention `allowBackup=false` and `.hcb`.
 - `docs/design.md`: encryption, backup format, merge rules, recovery screen.
 - `play/data-safety.md` and `play/health-declaration.md`: update the deletion/transfer answers;
@@ -332,10 +350,12 @@ ciphertext    …         AES-GCM(ZIP payload), tag appended by GCM
    the plaintext DB untouched with an actionable error.
 3. Settings has exactly one **Export data** and one **Import data** action; no split
    readings/medications actions, tags or strings remain.
-4. Export produces one `.hcb`, requires a confirmed passphrase, and contains all readings,
-   active/archived medications and doses; the manifest counts match.
+4. Export produces one `.hcb` containing all readings, active/archived medications and doses;
+   the manifest counts match. With protection on it requires a confirmed passphrase; with
+   protection off it warns explicitly and produces an unencrypted file.
 5. Import with the correct passphrase restores everything on a fresh install; wrong passphrase,
-   corruption or a newer format leaves the DB unchanged.
+   corruption or a newer format leaves the DB unchanged. An unencrypted backup imports without a
+   passphrase and is labelled as unprotected in the confirmation.
 6. Import is additive, idempotent and never deletes existing data; one transaction.
 7. The app opens after a reboot with the Keystore-wrapped key; losing the key shows recovery, not
    an empty journal.
@@ -369,6 +389,7 @@ Phase 0 ≈ 1 day, Phase 1 ≈ 4–6 days, Phase 2 ≈ 4–5 days, Phase 3 ≈ 2
 | APK size/startup regression | Spike measures; ABI splits only if the agreed threshold is crossed |
 | Robolectric cannot exercise SQLCipher/Keystore | Put those paths in instrumentation tests; keep unit tests on plaintext in-memory DB |
 | Lost backup passphrase | Explicit warning; live data remains; no recovery claim |
+| Unencrypted backup leaks health data | Protection is on by default; turning it off needs an explicit warning; docs/privacy say the file is only as safe as the user makes it |
 | Users expect a destructive “restore” | Copy says merge/nothing deleted; a fresh install is a full restore; replace is out of scope |
 | Old split CSVs disappear | Clear rejection message, changelog, README; pre-1.0 compatibility precedent |
 | KDF cost on old phones | Fixed 600k, progress state; measure on API 26 and lower if needed before shipping |
@@ -378,12 +399,16 @@ Phase 0 ≈ 1 day, Phase 1 ≈ 4–6 days, Phase 2 ≈ 4–5 days, Phase 3 ≈ 2
 
 These need an explicit yes/no before implementation; the recommended default is in bold.
 
-1. **Mandatory backup passphrase** (no plaintext export) — **yes**.
+All decisions below are accepted; the first is the only change from the original draft.
+
+1. **Backup protection is optional** — on by default, and an explicit warning permits an
+   unencrypted backup.
 2. **Merge-only import**, no destructive replace — **yes**.
 3. **Reject 0.4.0 split CSVs** rather than support a one-time converter — **yes**.
 4. **Exclude app preferences** from the backup — **yes**.
 5. **SQLCipher 4.21.0**, universal APK first; ABI splits only if > 10 MB — **yes**.
-6. **Fixed KDF** 600k / AES-256-GCM / 10-character minimum, `.hcb` extension — **yes**.
+6. **Fixed KDF** 600k / AES-256-GCM / 10-character minimum when protection is used, `.hcb`
+   extension — **yes**.
 7. **Keystore failure fails closed** with retry/restore/export/erase — **yes**.
 8. **Import does not modify existing records** on a name/timestamp/slot conflict — **yes**.
 
@@ -393,5 +418,7 @@ These need an explicit yes/no before implementation; the recommended default is 
 - A destructive “replace all data from backup” mode (future; would need a mandatory safety
   export and an explicit confirmation).
 - Encrypting individual exported CSVs (there are none after this release).
+- Forcing every backup to be encrypted: the live database is always encrypted, but the user may
+  choose an unprotected backup file after an explicit warning.
 - Backing up app preferences, the database key, or the Keystore.
 - Changing the Room schema or the reading/medication CSV headers.
