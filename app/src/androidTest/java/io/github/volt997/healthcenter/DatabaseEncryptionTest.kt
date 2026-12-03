@@ -4,12 +4,17 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.volt997.healthcenter.data.BackupService
+import io.github.volt997.healthcenter.data.MedicationRepository
 import io.github.volt997.healthcenter.data.crypto.DatabaseBootstrap
 import io.github.volt997.healthcenter.data.crypto.DatabaseState
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
 import io.github.volt997.healthcenter.data.local.MedicationIntakeEntity
 import io.github.volt997.healthcenter.data.local.ReadingEntity
+import io.github.volt997.healthcenter.domain.BackupContainer
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -111,6 +116,43 @@ class DatabaseEncryptionTest {
         migrated.close()
         assertEncrypted()
         assertThat(File(databaseFile.path + ".plaintext").exists()).isFalse()
+    }
+
+    @Test
+    fun aBackupRoundTripsThroughTheEncryptedDatabase() = runBlocking {
+        val database = openReady()
+        database.readingDao().insert(
+            ReadingEntity(
+                metric = "WEIGHT",
+                recordedAt = 1_000,
+                weightKg = 70.0,
+            ),
+        )
+        val service = BackupService(
+            database,
+            MedicationRepository(database.medicationDao()),
+            "0.5.0",
+        )
+        val passphrase = "a long backup passphrase".toCharArray()
+        val bytes = ByteArrayOutputStream().also {
+            BackupContainer.write(it, service.snapshot(), passphrase)
+        }.toByteArray()
+        database.close()
+
+        DatabaseBootstrap.erase(context, databaseName, deleteKey = false)
+        val fresh = openReady()
+        val freshService = BackupService(
+            fresh,
+            MedicationRepository(fresh.medicationDao()),
+            "0.5.0",
+        )
+        val decoded = BackupContainer.read(ByteArrayInputStream(bytes), passphrase)
+        val counts = freshService.import(decoded)
+
+        assertThat(counts.readingsAdded).isEqualTo(1)
+        assertThat(fresh.readingDao().all()).hasSize(1)
+        fresh.close()
+        assertEncrypted()
     }
 
     @Test

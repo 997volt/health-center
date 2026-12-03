@@ -10,10 +10,10 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements, the medications you take, and the direction they form over
 time.
 
-> **Status:** 0.4.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
-> for Android 8.0+. This release adds reordered tabs, the new Today layout, a pulse chart,
-> structured medication schedules, one mark per dose, and the medication archive. See the
-> CHANGELOG for details.
+> **Status:** 0.5.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> for Android 8.0+. The database is encrypted at rest, and Settings now exports one passphrase-
+> protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
+> The separate readings/medications CSV actions are gone. See the CHANGELOG for details.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -136,9 +136,10 @@ Quality gate:
 tools/verify-release-permissions.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The release uses R8 and resource shrinking: the 0.1.0 APK was ~12.9 MB; the current release
-build is ~1.4 MB. CI (`.github/workflows/ci.yml`) runs the unit/lint/release gate, the APK
-permission check, and an emulator smoke test.
+The release uses R8 and resource shrinking: the 0.1.0 APK was ~12.9 MB, 0.4.0 was ~1.4 MB,
+and 0.5.0 is ~8.9 MB because it bundles SQLCipher's native library. CI
+(`.github/workflows/ci.yml`) runs the unit/lint/release gate, the APK permission check, and an
+emulator suite that includes the encryption migration and backup round-trip tests.
 
 The repository carries the wrapper (Gradle 9.8.2) and can use a workspace-local `.toolchain/`
 via `tools/android-env.sh`. That directory is machine-specific and gitignored; CI or another
@@ -158,7 +159,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 141 tests plus one instrumentation smoke test; the migration tests
+The unit suite currently has 151 tests plus one instrumentation smoke test; the migration tests
 run in the unit suite against real v1 and v2 database files. `./gradlew testDebugUnitTest`
 reports the exact count.
 
@@ -206,7 +207,7 @@ SDK 37 · minSdk 26.
 - [Review findings and fix log](docs/REVIEW.md)
 - [Product and UI direction](docs/design.md)
 - [0.4.0 change specification](docs/PLANNED_CHANGES.md)
-- [Next release plan: encrypted storage and whole-data backup](docs/PLANNED_BACKUP_ENCRYPTION.md)
+- [Encrypted storage and whole-data backup design](docs/PLANNED_BACKUP_ENCRYPTION.md)
 - [Privacy policy](PRIVACY.md) and the [hosted version](https://997volt.github.io/health-center/privacy.html)
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Google Play submission package](play/README.md)

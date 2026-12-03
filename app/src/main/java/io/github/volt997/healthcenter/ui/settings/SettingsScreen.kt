@@ -93,12 +93,12 @@ fun SettingsScreen(
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
     var exportProtect by rememberSaveable { mutableStateOf(true) }
-    var exportPassphrase by rememberSaveable { mutableStateOf("") }
-    var exportConfirmation by rememberSaveable { mutableStateOf("") }
+    var exportPassphrase by remember { mutableStateOf("") }
+    var exportConfirmation by remember { mutableStateOf("") }
     var exportRiskAccepted by rememberSaveable { mutableStateOf(false) }
     var exportError by rememberSaveable { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
-    var importPassphrase by rememberSaveable { mutableStateOf("") }
+    var importPassphrase by remember { mutableStateOf("") }
     var pendingExportPassphrase by remember { mutableStateOf<CharArray?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(

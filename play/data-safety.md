@@ -16,7 +16,7 @@ in the app's private storage.
 | Do you provide a way for users to request data deletion? | No account or server-side data exists. The app has **Delete all readings** in Settings. A medication with no recorded doses can be deleted from its editor; a medication with recorded doses is archived, keeping its dose history, and that history is removed only by clearing the app data or uninstalling. If the form requires a URL only for account-based apps, this app does not qualify. |
 | Does the app contain ads? | No |
 | Does the app use analytics? | No |
-| Does the app collect health and fitness data? | Not off-device. Readings, medication names/doses/frequencies/notes and daily taken marks are entered and kept locally. |
+| Does the app collect health and fitness data? | Not off-device. Readings, medication names/doses/schedules/notes and recorded doses are entered and kept locally in an encrypted database. |
 | Is any data shared with third parties? | No |
 
 ## Why local storage is not "collection"

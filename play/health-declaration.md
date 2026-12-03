@@ -13,14 +13,16 @@ Use these notes for Play Console's Health apps declaration and the store listing
 
 ## Data handling
 
-- Readings, medications (name, optional dose, how-often label, optional notes) and daily taken
-  marks are entered by the user and stored in the app's private Room database. There is no
-  account and no server.
+- Readings, medications (name, optional dose, schedule, optional notes) and recorded doses are
+  entered by the user and stored in the app's private SQLCipher-encrypted Room database. The
+  database key is protected by the Android Keystore. There is no account and no server.
 - The app has **no network permission** and makes no network requests. It cannot transmit data.
 - No data is sold, shared with advertisers, or shared with third parties.
-- Export is initiated by the user through Android's file picker and writes a local CSV to the
-  location the user chooses, for readings and for medications separately. Import reads a
-  user-selected file. The app does not upload either.
+- Export is initiated by the user through Android's file picker and writes one local `.hcb`
+  backup (readings, medications and doses) to the location the user chooses. The backup is
+  passphrase-protected by default; the user may deliberately export an unprotected file after a
+  warning. Import reads a user-selected backup and merges it without deleting existing data. The
+  app does not upload either.
 - Android cloud backup and device-to-device transfer are excluded by `allowBackup="false"` and
   the data-extraction rules.
 - The user can delete one reading or all readings. A medication with no recorded doses can be
@@ -32,7 +34,7 @@ Use these notes for Play Console's Health apps declaration and the store listing
 - The store listing and About card state that the app is **a record, not a diagnosis** and does
   not give emergency guidance.
 - The app has no target ranges, "normal/high" classifications, risk scores or medical advice.
-- Medication tracking is a log: no reminders, no dose scheduling, no interaction checking.
+- Medication tracking is a log: no reminders and no interaction checking.
 - There are no medical claims and no implied clinical benefit.
 - The privacy policy is at <https://997volt.github.io/health-center/privacy.html>.
 

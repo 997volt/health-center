@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.crypto
 
 import android.content.Context
+import android.util.Log
 import androidx.room.withTransaction
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
@@ -49,6 +50,7 @@ object DatabaseBootstrap {
         val passphrase = try {
             keyManager.getOrCreate()
         } catch (error: Exception) {
+            Log.e("DatabaseBootstrap", "Database key unavailable", error)
             return DatabaseState.Failed(DatabaseIssue.KEY_UNAVAILABLE, error)
         }
 
@@ -63,8 +65,10 @@ object DatabaseBootstrap {
             deletePlaintextBackup(databaseFile)
             DatabaseState.Ready(database)
         } catch (error: DatabaseMigrationException) {
+            Log.e("DatabaseBootstrap", "Encryption migration failed", error)
             DatabaseState.Failed(DatabaseIssue.MIGRATION_FAILED, error)
         } catch (error: Exception) {
+            Log.e("DatabaseBootstrap", "Database open failed", error)
             DatabaseState.Failed(DatabaseIssue.CORRUPT, error)
         }
     }

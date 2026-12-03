@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 — 2026-12-03
+
+- The database is now encrypted at rest with SQLCipher. A random 256-bit key is wrapped by a
+  non-exportable Android Keystore key; the app fails closed instead of opening an empty database
+  if the key cannot be opened.
+- Upgrading from 0.4.0 copies the plaintext data into the encrypted database, verifies the row
+  counts, then swaps and removes the plaintext file. A failure keeps the original data and shows a
+  recovery screen.
+- Import/export is now one whole-data `.hcb` backup: every reading, medication (active or
+  archived) and dose in a single file. Passphrase protection is on by default; it can be turned
+  off with an explicit warning, and the file then imports without a passphrase.
+- Import is additive and idempotent: readings deduplicate by time and metric, medications match by
+  name, and doses match by day and dose number. One transaction; nothing is deleted or overwritten.
+- The four separate readings/medications CSV actions are gone. The 0.4.0 split CSVs are rejected
+  with a clear message; the Settings screen has one **Export data** and one **Import data** action.
+
 ## 0.4.0 — 2026-12-02
 
 - Bottom tabs are now History, Trends, Today, Meds, Settings; Today is still the tab the app

@@ -38,7 +38,7 @@
     </div>
     <div>
       <div class="brand">Health Center</div>
-      <div style="color:var(--muted);font-size:13px">Privacy policy · last updated 1 December 2026</div>
+      <div style="color:var(--muted);font-size:13px">Privacy policy · last updated 3 December 2026</div>
     </div>
   </header>
 
@@ -48,20 +48,21 @@
   <div class="card">
     <strong>Short version.</strong> Your readings and medication records stay in the app's private storage on your phone.
     The app cannot transmit them because it has no network permission. Nothing is sold, shared
-    with advertisers, or uploaded. You can export a readings CSV whenever you choose, and you
-    can delete the journal in the app.
+    with advertisers, or uploaded. The database is encrypted at rest, and you can export one
+    passphrase-protected backup file whenever you choose.
   </div>
 
   <h2>What the app stores</h2>
   <ul>
     <li>Readings you enter: metric, value, date and time, optional meal context, and an optional note.</li>
-    <li>Your medication list: name, optional dose, how-often label, optional notes and creation time.</li>
+    <li>Your medication list: name, optional dose, schedule (count, period and assigned days), optional notes and creation time.</li>
     <li>Recorded doses: one entry per scheduled day and dose number, with the time you took it.</li>
     <li>Your glucose and weight unit choices, and your language choice.</li>
   </ul>
-  <p>Readings and medication records are stored in a Room (SQLite) database inside the app's
-  private sandbox. Unit and language choices are stored in app-private preferences. There is no
-  account, no cloud copy, and no server.</p>
+  <p>Readings and medication records are stored in a SQLCipher-encrypted Room (SQLite) database
+  inside the app's private sandbox. A random database key is wrapped by the Android Keystore and
+  never leaves the device. Unit and language choices are stored in app-private preferences. There
+  is no account, no cloud copy, and no server.</p>
 
   <h2>Collection, sharing and network access</h2>
   <ul>
@@ -77,20 +78,26 @@
   <code>android.permission.INTERNET</code>, appears in an APK.</p>
 
   <h2>Export and import</h2>
-  <p>Settings → <strong>Export readings</strong> or <strong>Export medications</strong> opens
-  Android's Storage Access Framework. The app writes a CSV to the location you choose. From that
-  moment the file is yours and outside the app's control; the app does not upload it. The
-  medication export contains the medication list and every daily mark, including the time it was
-  marked. <strong>Import readings</strong> and <strong>Import medications</strong> read a file you
-  explicitly choose and add its valid rows to this device; a medication import matches existing
-  medications by name and removes nothing, and the app does not copy the file anywhere else.</p>
+  <p>Settings → <strong>Export data</strong> opens Android's Storage Access Framework and writes
+  one <code>.hcb</code> backup containing every reading, every medication (active or archived),
+  and every recorded dose. From that moment the file is yours and outside the app's control; the
+  app does not upload it. The backup is protected with a passphrase by default; the passphrase is
+  never stored and cannot be recovered. You may turn protection off before exporting, in which
+  case the app warns that anyone who obtains the unencrypted file can read it.</p>
+  <p><strong>Import data</strong> reads a file you explicitly choose. It merges readings
+  (deduplicated by time and metric), medications (matched by name) and doses (matched by day and
+  dose number); it never deletes or overwrites data on this device. The separate readings and
+  medication CSV files from 0.4.0 are rejected. The app does not copy the selected file anywhere
+  else.</p>
 
   <h2>Security</h2>
-  <p>Readings and medication records live in app-private storage and are protected by Android's app
-  sandbox. The database is not additionally encrypted; the app keeps it out of backup and
-  exposes no network path. Screenshots and screen recordings are blocked with
-  <code>FLAG_SECURE</code>, so health data does not appear in the recent-apps thumbnail. If you
-  need a portable copy, export the readings and medications CSVs and store them securely.</p>
+  <p>Readings and medication records live in app-private storage and are encrypted at rest with
+  SQLCipher; the database key is protected by the Android Keystore. The app keeps the database out
+  of cloud backup and device transfer and exposes no network path. Backups are only as safe as the
+  choice made at export: a passphrase-protected file is encrypted, an unprotected one is not.
+  Screenshots and screen recordings are blocked with <code>FLAG_SECURE</code>, so health data does
+  not appear in the recent-apps thumbnail. No protection can defend against a rooted or unlocked
+  device, malware running as the app, or an insecurely stored backup file.</p>
 
   <h2>Retention and deletion</h2>
   <p>Data remains on the device until you delete it. You can delete one reading from its editor or

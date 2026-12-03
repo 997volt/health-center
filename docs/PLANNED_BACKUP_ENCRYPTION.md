@@ -1,7 +1,7 @@
 # Planned: encrypted storage and one-file backup — 0.5.0
 
-**Status:** proposed, not implemented. Baseline is the released **0.4.0** (`7bfdd27`, Room schema
-v3, 141 unit tests).
+**Status:** implemented and released as **0.5.0** on 2026-12-03. Baseline was the released
+**0.4.0** (`7bfdd27`, Room schema v3, 141 unit tests).
 
 This document plans two linked changes as one release:
 

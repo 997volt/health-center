@@ -4,8 +4,8 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.4.0 released, including the structured medication schedules, per-dose marks and
-> the medication archive. See the [README](../README.md) for build, test and privacy details. The requested changes for the next release are specified in
+> **Status:** 0.5.0 released, including encrypted storage and the one-file whole-data backup.
+> See the [README](../README.md) for build, test and privacy details. The requested changes for the next release are specified in
 > [PLANNED_CHANGES.md](PLANNED_CHANGES.md) and are **not** implemented yet.
 
 ## Product intent
@@ -171,23 +171,27 @@ editor seeds its fields from the stored value (up to four decimals in a converte
 from the rounded display string, so opening and saving an untouched edit does not silently
 change the record.
 
-## Data portability
+## Data portability and encryption
 
-Readings can be exported as a header-based CSV with canonical units, quoted notes and a UTF-8
-BOM for spreadsheets. Import adds each valid row through the same validation as the form and
-counts malformed rows instead of aborting the whole file. The file never leaves the device
-except through the system picker the user chooses; no network permission exists.
+The database is encrypted with SQLCipher. A random 256-bit passphrase is wrapped by a
+non-exportable AES-GCM key in the Android Keystore and stored in `noBackupFilesDir`. If the key
+cannot be opened, the app shows a recovery screen rather than an empty journal. The 0.4.0 → 0.5.0
+upgrade copies plaintext rows into a fresh encrypted database, verifies the counts, swaps the
+files, opens the result through Room, and only then deletes the plaintext copy; a failure leaves
+the original file in place.
 
-Medications have their own CSV: a `kind` column distinguishes one `medication` row from its
-`intake` rows, each intake carries the local epoch day and the wall-clock time it was marked,
-and the encoding reuses the same quoting and BOM. Import merges instead of replacing: a
-medication is matched by exact name, a missing one is created with its original creation time,
-and a day that is already marked is left alone, so the same file can be imported twice. The
-name is the only key, so two medications with an identical exact name are indistinguishable in
-the file; the first by id receives the marks on import.
+**Settings → Export data** writes one `.hcb` file: a versioned header, an optional AES-256-GCM
+encryption layer (PBKDF2-HMAC-SHA256, 600,000 iterations), and a ZIP of `manifest.json`,
+`readings.csv` and `medications.csv`. Passphrase protection is on by default; turning it off
+requires an explicit acknowledgement that the file will be readable by anyone. The backup carries
+every reading, every active and archived medication, and every recorded dose. App preferences and
+the database key are not included.
 
-Medication validation is a form guard: a non-blank name and how-often label, with sensible
-length caps; dose and notes are optional. The daily mark is a record, not a medical judgement.
+**Import data** detects a protected file, asks for the passphrase, and merges in one Room
+transaction. Readings deduplicate by recorded time and metric, medications match by exact name,
+and doses match by medication, scheduled day and dose number. Existing data is never deleted or
+overwritten. The old split readings/medications CSV actions, strings and tags are removed; those
+files are rejected, so there is no second import path.
 
 Validation for readings is a form guard, not medical classification:
 
