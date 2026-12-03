@@ -5,16 +5,17 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.volt997.healthcenter.HealthCenterApplication
+import io.github.volt997.healthcenter.data.BackupImportCounts
+import io.github.volt997.healthcenter.data.BackupPreview
 import io.github.volt997.healthcenter.domain.AppLanguage
+import io.github.volt997.healthcenter.domain.BackupContainer
+import io.github.volt997.healthcenter.domain.BackupPayload
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.HealthUnits
 import io.github.volt997.healthcenter.domain.Medication
-import io.github.volt997.healthcenter.domain.MedicationCsv
 import io.github.volt997.healthcenter.domain.MedicationIntake
-import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.domain.WeightUnit
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.text.Collator
 import java.time.Clock
@@ -405,18 +406,48 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         app.preferences.setLanguage(language)
     }
 
-    /** Writes a CSV copy through the Storage Access Framework. No storage permission is needed. */
-    fun exportCsv(
+    /** Writes one whole-data `.hcb` backup. A null passphrase means an unprotected file. */
+    fun exportBackup(
         uri: Uri,
-        readings: List<HealthReading>,
-        onExported: () -> Unit,
+        passphrase: CharArray?,
+        onExported: (BackupPreview) -> Unit,
         onFailed: (Throwable) -> Unit,
     ) {
         viewModelScope.launch {
             try {
-                val csv = ReadingCsv.encode(readings)
-                withContext(Dispatchers.IO) { writeText(uri, csv) }
-                onExported()
+                val payload = withContext(Dispatchers.IO) { app.backup.snapshot() }
+                withContext(Dispatchers.IO) {
+                    val output = getApplication<Application>().contentResolver
+                        .openOutputStream(uri, "wt")
+                        ?: throw IOException("Could not open the selected file for writing")
+                    output.use { app.backup.write(it, payload, passphrase) }
+                }
+                val preview = app.backup.preview(payload).copy(encrypted = passphrase != null)
+                onExported(preview)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailed(error)
+            } finally {
+                passphrase?.fill('\u0000')
+            }
+        }
+    }
+
+    /** Reads only the header, so the import dialog knows whether to ask for a passphrase. */
+    fun inspectBackup(
+        uri: Uri,
+        onInspected: (Boolean) -> Unit,
+        onFailed: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val encrypted = withContext(Dispatchers.IO) {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use {
+                        app.backup.inspect(it).encrypted
+                    } ?: throw IOException("Could not open the selected file")
+                }
+                onInspected(encrypted)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -425,95 +456,65 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** Writes the medication list, schedules and recorded doses as a CSV. */
-    fun exportMedicationsCsv(
+    /**
+     * Decrypts and validates a backup and returns its counts without changing the database.
+     */
+    fun previewBackup(
         uri: Uri,
-        onExported: () -> Unit,
+        passphrase: CharArray?,
+        onPreview: (BackupPreview) -> Unit,
         onFailed: (Throwable) -> Unit,
     ) {
         viewModelScope.launch {
             try {
-                val snapshot = app.medications.exportSnapshot()
-                val csv = withContext(Dispatchers.Default) { MedicationCsv.encode(snapshot) }
-                withContext(Dispatchers.IO) { writeText(uri, csv) }
-                onExported()
+                val preview = withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    val encrypted = resolver.openInputStream(uri)?.use {
+                        app.backup.inspect(it).encrypted
+                    } ?: throw IOException("Could not open the selected file")
+                    val payload = resolver.openInputStream(uri)?.use {
+                        app.backup.read(it, passphrase)
+                    } ?: throw IOException("Could not open the selected file")
+                    app.backup.preview(payload).copy(encrypted = encrypted)
+                }
+                onPreview(preview)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 onFailed(error)
+            } finally {
+                passphrase?.fill('\u0000')
             }
         }
     }
 
-    /** Reads a medication CSV and merges it into this device, counting what was skipped. */
-    fun importMedicationsCsv(
+    /** Reads the whole file and merges it into this device in one transaction. */
+    fun importBackup(
         uri: Uri,
-        onImported: (MedicationCsv.ImportCounts) -> Unit,
+        passphrase: CharArray?,
+        onImported: (BackupImportCounts) -> Unit,
         onFailed: (Throwable) -> Unit,
     ) {
         viewModelScope.launch {
             try {
-                val text = withContext(Dispatchers.IO) { readText(uri) }
-                val decoded = withContext(Dispatchers.Default) { MedicationCsv.decode(text) }
-                val counts = withContext(Dispatchers.IO) { app.medications.import(decoded) }
+                val counts = withContext(Dispatchers.IO) {
+                    val input = getApplication<Application>().contentResolver.openInputStream(uri)
+                        ?: throw IOException("Could not open the selected file")
+                    val payload = input.use { app.backup.read(it, passphrase) }
+                    app.backup.import(payload)
+                }
                 onImported(counts)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 onFailed(error)
+            } finally {
+                passphrase?.fill('\u0000')
             }
-        }
-    }
-
-    /** Reads a CSV copy and adds its valid rows; malformed rows are counted and skipped. */
-    fun importCsv(
-        uri: Uri,
-        onImported: (ReadingCsv.CsvImportResult) -> Unit,
-        onFailed: (Throwable) -> Unit,
-    ) {
-        viewModelScope.launch {
-            try {
-                val text = withContext(Dispatchers.IO) { readText(uri) }
-                val result = withContext(Dispatchers.Default) { ReadingCsv.decode(text) }
-                withContext(Dispatchers.IO) { app.readings.saveAll(result.readings) }
-                onImported(result)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                onFailed(error)
-            }
-        }
-    }
-
-    private fun writeText(uri: Uri, text: String) {
-        val resolver = getApplication<Application>().contentResolver
-        val output = resolver.openOutputStream(uri, "wt")
-            ?: throw IOException("Could not open the selected file for writing")
-        output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-    }
-
-    private fun readText(uri: Uri): String {
-        val resolver = getApplication<Application>().contentResolver
-        val input = resolver.openInputStream(uri)
-            ?: throw IOException("Could not open the selected file for reading")
-        return input.use { stream ->
-            val bytes = ByteArrayOutputStream()
-            val buffer = ByteArray(BUFFER_SIZE)
-            var total = 0
-            while (true) {
-                val read = stream.read(buffer)
-                if (read < 0) break
-                total += read
-                require(total <= MAX_IMPORT_BYTES) { "The selected file is too large" }
-                bytes.write(buffer, 0, read)
-            }
-            bytes.toString(Charsets.UTF_8.name())
         }
     }
 
     private companion object {
-        const val BUFFER_SIZE = 8 * 1024
-        const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

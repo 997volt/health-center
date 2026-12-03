@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -21,7 +23,9 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,17 +33,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.BuildConfig
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.AppLanguage
+import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.WeightUnit
 import io.github.volt997.healthcenter.ui.HealthUiState
@@ -66,11 +75,9 @@ fun SettingsScreen(
     onLanguage: (AppLanguage) -> Unit,
     onGlucoseUnit: (GlucoseUnit) -> Unit,
     onWeightUnit: (WeightUnit) -> Unit,
-    onExport: (Uri) -> Unit,
-    onImport: (Uri) -> Unit,
+    onExportBackup: (Uri, CharArray?) -> Unit,
+    onImportBackup: (Uri, CharArray?) -> Unit,
     onDeleteAll: () -> Unit,
-    onExportMedications: (Uri) -> Unit,
-    onImportMedications: (Uri) -> Unit,
     medicationCount: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -84,38 +91,190 @@ fun SettingsScreen(
     }
 
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    var confirmingImportMedications by rememberSaveable { mutableStateOf(false) }
-    var confirmingImport by rememberSaveable { mutableStateOf(false) }
+    var showExportDialog by rememberSaveable { mutableStateOf(false) }
+    var exportProtect by rememberSaveable { mutableStateOf(true) }
+    var exportPassphrase by rememberSaveable { mutableStateOf("") }
+    var exportConfirmation by rememberSaveable { mutableStateOf("") }
+    var exportRiskAccepted by rememberSaveable { mutableStateOf(false) }
+    var exportError by rememberSaveable { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    var importPassphrase by rememberSaveable { mutableStateOf("") }
+    var pendingExportPassphrase by remember { mutableStateOf<CharArray?>(null) }
+
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(CSV_MIME_TYPE),
-    ) { uri -> if (uri != null) onExport(uri) }
+        ActivityResultContracts.CreateDocument(BackupContainer.MIME_TYPE),
+    ) { uri ->
+        val passphrase = pendingExportPassphrase
+        pendingExportPassphrase = null
+        if (uri != null) {
+            onExportBackup(uri, passphrase)
+        } else {
+            passphrase?.fill('\u0000')
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) onImport(uri) }
-    val medicationExportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(CSV_MIME_TYPE),
-    ) { uri -> if (uri != null) onExportMedications(uri) }
-    val medicationImportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) onImportMedications(uri) }
+    ) { uri ->
+        if (uri != null) {
+            importPassphrase = ""
+            pendingImport = uri
+        }
+    }
 
-    if (confirmingImport) {
+    if (showExportDialog) {
         AlertDialog(
-            onDismissRequest = { confirmingImport = false },
-            title = { Text(stringResource(R.string.settings_import_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_import_confirm_body)) },
+            onDismissRequest = { showExportDialog = false },
+            title = { Text(stringResource(R.string.settings_export_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.toggleable(
+                            value = exportProtect,
+                            role = Role.Checkbox,
+                            onValueChange = {
+                                exportProtect = it
+                                exportError = false
+                            },
+                        ),
+                    ) {
+                        Checkbox(checked = exportProtect, onCheckedChange = null)
+                        Text(stringResource(R.string.settings_export_protect))
+                    }
+                    if (exportProtect) {
+                        OutlinedTextField(
+                            value = exportPassphrase,
+                            onValueChange = {
+                                exportPassphrase = it
+                                exportError = false
+                            },
+                            label = { Text(stringResource(R.string.settings_export_passphrase)) },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = exportError,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = exportConfirmation,
+                            onValueChange = {
+                                exportConfirmation = it
+                                exportError = false
+                            },
+                            label = {
+                                Text(stringResource(R.string.settings_export_passphrase_confirm))
+                            },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = exportError,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_export_passphrase_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (exportError) {
+                            Text(
+                                text = stringResource(R.string.settings_export_passphrase_error),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.settings_export_unprotected_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.toggleable(
+                                value = exportRiskAccepted,
+                                role = Role.Checkbox,
+                                onValueChange = { exportRiskAccepted = it },
+                            ),
+                        ) {
+                            Checkbox(checked = exportRiskAccepted, onCheckedChange = null)
+                            Text(
+                                text = stringResource(R.string.settings_export_unprotected_confirm),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmingImport = false
-                        importLauncher.launch(CSV_MIME_TYPES)
+                        if (exportProtect) {
+                            if (
+                                exportPassphrase.length < BackupContainer.MIN_PASSPHRASE_LENGTH ||
+                                exportPassphrase != exportConfirmation
+                            ) {
+                                exportError = true
+                            } else {
+                                pendingExportPassphrase = exportPassphrase.toCharArray()
+                                showExportDialog = false
+                                exportLauncher.launch("health-center-backup-${LocalDate.now()}.hcb")
+                                exportPassphrase = ""
+                                exportConfirmation = ""
+                            }
+                        } else if (exportRiskAccepted) {
+                            pendingExportPassphrase = null
+                            showExportDialog = false
+                            exportLauncher.launch("health-center-backup-${LocalDate.now()}.hcb")
+                        }
                     },
                 ) {
-                    Text(stringResource(R.string.settings_import_confirm))
+                    Text(stringResource(R.string.settings_export_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmingImport = false }) {
+                TextButton(onClick = { showExportDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    pendingImport?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text(stringResource(R.string.settings_import_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_import_dialog_body))
+                    OutlinedTextField(
+                        value = importPassphrase,
+                        onValueChange = { importPassphrase = it },
+                        label = { Text(stringResource(R.string.settings_import_passphrase)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_import_passphrase_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val passphrase = importPassphrase
+                            .takeIf { it.isNotEmpty() }
+                            ?.toCharArray()
+                        pendingImport = null
+                        importPassphrase = ""
+                        onImportBackup(uri, passphrase)
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_import_data_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -135,29 +294,6 @@ fun SettingsScreen(
             onConfirm = {
                 confirmingDelete = false
                 onDeleteAll()
-            },
-        )
-    }
-
-    if (confirmingImportMedications) {
-        AlertDialog(
-            onDismissRequest = { confirmingImportMedications = false },
-            title = { Text(stringResource(R.string.settings_import_medications_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_import_medications_confirm_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmingImportMedications = false
-                        medicationImportLauncher.launch(CSV_MIME_TYPES)
-                    },
-                ) {
-                    Text(stringResource(R.string.settings_import_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingImportMedications = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
             },
         )
     }
@@ -262,13 +398,13 @@ fun SettingsScreen(
             }
         }
         item(key = "export") {
-            val hasReadings = state.readings.isNotEmpty()
+            val hasData = state.readings.isNotEmpty() || medicationCount > 0
             AppRow(
-                headline = stringResource(R.string.settings_export),
-                supporting = if (hasReadings) {
-                    stringResource(R.string.settings_export_hint)
+                headline = stringResource(R.string.settings_export_data),
+                supporting = if (hasData) {
+                    stringResource(R.string.settings_export_data_hint)
                 } else {
-                    stringResource(R.string.settings_export_empty)
+                    stringResource(R.string.settings_export_data_empty)
                 },
                 leading = {
                     IconTile(
@@ -276,7 +412,7 @@ fun SettingsScreen(
                         accent = TileAccent.Sky,
                     )
                 },
-                trailing = if (hasReadings) {
+                trailing = if (hasData) {
                     {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -287,19 +423,19 @@ fun SettingsScreen(
                 } else {
                     null
                 },
-                onClick = if (hasReadings) {
-                    { exportLauncher.launch("health-center-${LocalDate.now()}.csv") }
+                onClick = if (hasData) {
+                    { showExportDialog = true }
                 } else {
                     null
                 },
-                onClickLabel = stringResource(R.string.settings_export),
+                onClickLabel = stringResource(R.string.settings_export_data),
                 testTag = TestTags.SETTINGS_EXPORT,
             )
         }
         item(key = "import") {
             AppRow(
-                headline = stringResource(R.string.settings_import),
-                supporting = stringResource(R.string.settings_import_hint),
+                headline = stringResource(R.string.settings_import_data),
+                supporting = stringResource(R.string.settings_import_data_hint),
                 leading = {
                     IconTile(
                         icon = Icons.Filled.FileUpload,
@@ -313,8 +449,10 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                onClick = { confirmingImport = true },
-                onClickLabel = stringResource(R.string.settings_import),
+                onClick = {
+                    importLauncher.launch(arrayOf(BackupContainer.MIME_TYPE, "*/*"))
+                },
+                onClickLabel = stringResource(R.string.settings_import_data),
                 testTag = TestTags.SETTINGS_IMPORT,
             )
         }
@@ -352,73 +490,6 @@ fun SettingsScreen(
                 onClickLabel = stringResource(R.string.settings_delete_all),
                 headlineColor = if (hasReadings) Crimson else MaterialTheme.colorScheme.onSurface,
                 testTag = TestTags.SETTINGS_CLEAR,
-            )
-        }
-        item(key = "medications_header") {
-            SectionHeader(
-                text = stringResource(R.string.settings_medications),
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        item(key = "export_medications") {
-            val hasMedications = medicationCount > 0
-            AppRow(
-                headline = stringResource(R.string.settings_export_medications),
-                supporting = if (hasMedications) {
-                    stringResource(R.string.settings_export_medications_hint)
-                } else {
-                    stringResource(R.string.settings_export_medications_empty)
-                },
-                leading = {
-                    IconTile(
-                        icon = Icons.Filled.FileDownload,
-                        accent = TileAccent.Teal,
-                    )
-                },
-                trailing = if (hasMedications) {
-                    {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    null
-                },
-                onClick = if (hasMedications) {
-                    {
-                        medicationExportLauncher.launch(
-                            "health-center-medications-${LocalDate.now()}.csv",
-                        )
-                    }
-                } else {
-                    null
-                },
-                onClickLabel = stringResource(R.string.settings_export_medications),
-                testTag = TestTags.SETTINGS_EXPORT_MEDICATIONS,
-            )
-        }
-        item(key = "import_medications") {
-            AppRow(
-                headline = stringResource(R.string.settings_import_medications),
-                supporting = stringResource(R.string.settings_import_medications_hint),
-                leading = {
-                    IconTile(
-                        icon = Icons.Filled.FileUpload,
-                        accent = TileAccent.Teal,
-                    )
-                },
-                trailing = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                onClick = { confirmingImportMedications = true },
-                onClickLabel = stringResource(R.string.settings_import_medications),
-                testTag = TestTags.SETTINGS_IMPORT_MEDICATIONS,
             )
         }
         item(key = "about_header") {
@@ -520,11 +591,3 @@ private fun DeleteAllDialog(
     )
 }
 
-private const val CSV_MIME_TYPE = "text/csv"
-
-private val CSV_MIME_TYPES = arrayOf(
-    "text/csv",
-    "text/comma-separated-values",
-    "text/plain",
-    "application/octet-stream",
-)

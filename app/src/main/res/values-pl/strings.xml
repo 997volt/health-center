@@ -288,9 +288,6 @@
     <string name="message_medication_delete_failed">Nie udało się usunąć leku</string>
     <string name="message_medication_archive_failed">Nie udało się zarchiwizować leku</string>
     <string name="message_medication_action_failed">Nie udało się zaktualizować leku</string>
-    <string name="message_medications_exported">Wyeksportowano leki</string>
-    <string name="message_medications_export_failed">Nie udało się wyeksportować leków</string>
-    <string name="message_medications_imported">Nowe leki: %1$d, dawki: %2$d, pominięte wiersze: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Język</string>
@@ -301,6 +298,29 @@
     <string name="settings_glucose_hint">Jednostka używana dla wszystkich pomiarów i wykresów cukru we krwi.</string>
     <string name="settings_weight_hint">Jednostka używana dla wszystkich pomiarów i wykresów wagi.</string>
     <string name="settings_data">Twoje dane</string>
+    <string name="settings_export_data">Eksportuj dane</string>
+    <string name="settings_export_data_hint">Jeden plik ze wszystkimi odczytami i lekami.</string>
+    <string name="settings_export_data_empty">Nie ma jeszcze czego eksportować.</string>
+    <string name="settings_import_data">Importuj dane</string>
+    <string name="settings_import_data_hint">Scal kopię zapasową. Nic na tym urządzeniu nie zostanie usunięte.</string>
+    <string name="settings_export_dialog_title">Eksportuj kopię zapasową</string>
+    <string name="settings_export_protect">Chroń hasłem</string>
+    <string name="settings_export_passphrase">Hasło</string>
+    <string name="settings_export_passphrase_confirm">Potwierdź hasło</string>
+    <string name="settings_export_passphrase_hint">Będziesz potrzebować tego hasła, aby zaimportować kopię. Nie można go odzyskać.</string>
+    <string name="settings_export_passphrase_error">Użyj co najmniej 10 znaków i wpisz to samo hasło dwukrotnie.</string>
+    <string name="settings_export_unprotected_warning">Każdy, kto otrzyma ten plik, może odczytać Twoje odczyty i leki.</string>
+    <string name="settings_export_unprotected_confirm">Rozumiem, że ten plik nie będzie chroniony.</string>
+    <string name="settings_export_confirm">Eksportuj</string>
+    <string name="settings_import_dialog_title">Importować dane?</string>
+    <string name="settings_import_dialog_body">Odczyty i leki z kopii zostaną dodane do tego urządzenia. Nic na tym urządzeniu nie zostanie usunięte.</string>
+    <string name="settings_import_passphrase">Hasło (pozostaw puste, jeśli brak)</string>
+    <string name="settings_import_passphrase_hint">Pozostaw puste, jeśli kopia została wyeksportowana bez hasła.</string>
+    <string name="settings_import_data_confirm">Importuj</string>
+    <string name="settings_backup_exported">Wyeksportowano kopię zapasową.</string>
+    <string name="settings_backup_export_failed">Nie udało się wyeksportować kopii zapasowej.</string>
+    <string name="settings_backup_imported">Zaimportowano kopię. Odczyty: %1$d; leki: %2$d; dawki: %3$d.</string>
+    <string name="settings_backup_import_failed">Nie udało się zaimportować kopii. Sprawdź hasło i plik.</string>
     <string name="settings_on_device">Tylko na tym urządzeniu</string>
     <string name="settings_on_device_hint">Brak konta, kopii w chmurze i uprawnień do sieci.</string>
     <plurals name="settings_saved_count">
@@ -309,22 +329,6 @@
         <item quantity="many">%1$d zapisanych pomiarów</item>
         <item quantity="other">%1$d zapisanego pomiaru</item>
     </plurals>
-    <string name="settings_export">Eksportuj pomiary</string>
-    <string name="settings_export_hint">Zapisz kopię CSV, którą możesz zachować lub później zaimportować.</string>
-    <string name="settings_export_empty">Nie ma jeszcze czego eksportować.</string>
-    <string name="settings_import">Importuj pomiary</string>
-    <string name="settings_import_hint">Dodaj pomiary z pliku CSV Health Center.</string>
-    <string name="settings_import_confirm_title">Importować pomiary?</string>
-    <string name="settings_import_confirm_body">Pomiary z pliku zostaną dodane do tego urządzenia. Dwukrotny import tego samego pliku utworzy duplikaty.</string>
-    <string name="settings_import_confirm">Wybierz plik</string>
-    <string name="settings_medications">Leki</string>
-    <string name="settings_export_medications">Eksportuj leki</string>
-    <string name="settings_export_medications_hint">Zapisz kopię CSV listy leków i dni przyjęć.</string>
-    <string name="settings_export_medications_empty">Nie ma jeszcze leków do wyeksportowania.</string>
-    <string name="settings_import_medications">Importuj leki</string>
-    <string name="settings_import_medications_hint">Dodaj leki i dni przyjęć z pliku CSV Health Center.</string>
-    <string name="settings_import_medications_confirm_title">Importować leki?</string>
-    <string name="settings_import_medications_confirm_body">Leki z pliku zostaną dodane do tego urządzenia. Istniejące leki są dopasowywane po nazwie, a oznaczony dzień pozostaje oznaczony.</string>
     <string name="settings_delete_all">Usuń wszystkie pomiary</string>
     <string name="settings_delete_all_hint">Trwale usuń wszystkie pomiary z tego urządzenia.</string>
     <string name="settings_delete_all_empty">Nie ma jeszcze czego usuwać.</string>
@@ -342,21 +346,6 @@
     <string name="settings_delete_confirm">Usuń wszystko</string>
     <string name="message_all_readings_deleted">Usunięto wszystkie pomiary</string>
     <string name="message_clear_failed">Nie udało się usunąć pomiarów</string>
-    <string name="message_exported">Wyeksportowano pomiary</string>
-    <string name="message_export_failed">Nie udało się wyeksportować pomiarów</string>
-    <string name="message_import_failed">Nie udało się zaimportować tego pliku</string>
-    <plurals name="message_import_skipped">
-        <item quantity="one">(pominięto: %1$d)</item>
-        <item quantity="few">(pominięto: %1$d)</item>
-        <item quantity="many">(pominięto: %1$d)</item>
-        <item quantity="other">(pominięto: %1$d)</item>
-    </plurals>
-    <plurals name="message_imported">
-        <item quantity="one">Zaimportowano %1$d pomiar</item>
-        <item quantity="few">Zaimportowano %1$d pomiary</item>
-        <item quantity="many">Zaimportowano %1$d pomiarów</item>
-        <item quantity="other">Zaimportowano %1$d pomiaru</item>
-    </plurals>
 
     <!-- Messages -->
     <string name="message_reading_saved">Zapisano pomiar</string>

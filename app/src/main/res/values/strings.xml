@@ -264,9 +264,6 @@
     <string name="message_medication_delete_failed">Could not delete the medication</string>
     <string name="message_medication_archive_failed">Could not archive the medication</string>
     <string name="message_medication_action_failed">Could not update the medication</string>
-    <string name="message_medications_exported">Medications exported</string>
-    <string name="message_medications_export_failed">Could not export the medications</string>
-    <string name="message_medications_imported">New medications: %1$d, doses: %2$d, skipped rows: %3$d.</string>
 
     <!-- Settings -->
     <string name="settings_language">Language</string>
@@ -279,28 +276,35 @@
     <string name="settings_glucose_hint">The unit used on every blood sugar reading and chart.</string>
     <string name="settings_weight_hint">The unit used on every weight reading and chart.</string>
     <string name="settings_data">Your data</string>
+    <string name="settings_export_data">Export data</string>
+    <string name="settings_export_data_hint">One file with every reading and medication.</string>
+    <string name="settings_export_data_empty">Nothing to export yet.</string>
+    <string name="settings_import_data">Import data</string>
+    <string name="settings_import_data_hint">Merge a backup. Nothing on this device is deleted.</string>
+    <string name="settings_export_dialog_title">Export a backup</string>
+    <string name="settings_export_protect">Protect with a passphrase</string>
+    <string name="settings_export_passphrase">Passphrase</string>
+    <string name="settings_export_passphrase_confirm">Confirm passphrase</string>
+    <string name="settings_export_passphrase_hint">You will need this passphrase to import the backup. It cannot be recovered.</string>
+    <string name="settings_export_passphrase_error">Use at least 10 characters and enter the same passphrase twice.</string>
+    <string name="settings_export_unprotected_warning">Anyone who gets this file can read your readings and medications.</string>
+    <string name="settings_export_unprotected_confirm">I understand this file will not be protected.</string>
+    <string name="settings_export_confirm">Export</string>
+    <string name="settings_import_dialog_title">Import data?</string>
+    <string name="settings_import_dialog_body">The backup’s readings and medications are added to this device. Nothing on this device is deleted.</string>
+    <string name="settings_import_passphrase">Passphrase (leave blank if none)</string>
+    <string name="settings_import_passphrase_hint">Leave blank if the backup was exported without a passphrase.</string>
+    <string name="settings_import_data_confirm">Import</string>
+    <string name="settings_backup_exported">Backup exported.</string>
+    <string name="settings_backup_export_failed">Could not export the backup.</string>
+    <string name="settings_backup_imported">Backup imported. Readings: %1$d; medications: %2$d; doses: %3$d.</string>
+    <string name="settings_backup_import_failed">Could not import the backup. Check the passphrase and the file.</string>
     <string name="settings_on_device">On this device only</string>
     <string name="settings_on_device_hint">There is no account, no cloud copy, and no network permission.</string>
     <plurals name="settings_saved_count">
         <item quantity="one">%1$d reading saved</item>
         <item quantity="other">%1$d readings saved</item>
     </plurals>
-    <string name="settings_export">Export readings</string>
-    <string name="settings_export_hint">Save a CSV copy you can keep or import later.</string>
-    <string name="settings_export_empty">Nothing to export yet.</string>
-    <string name="settings_import">Import readings</string>
-    <string name="settings_import_hint">Add readings from a Health Center CSV file.</string>
-    <string name="settings_import_confirm_title">Import readings?</string>
-    <string name="settings_import_confirm_body">The file’s readings will be added to this device. Importing the same file twice creates duplicates.</string>
-    <string name="settings_import_confirm">Choose file</string>
-    <string name="settings_medications">Medications</string>
-    <string name="settings_export_medications">Export medications</string>
-    <string name="settings_export_medications_hint">Save a CSV copy of the list and its daily marks.</string>
-    <string name="settings_export_medications_empty">No medications to export yet.</string>
-    <string name="settings_import_medications">Import medications</string>
-    <string name="settings_import_medications_hint">Add medications and marks from a Health Center medication CSV.</string>
-    <string name="settings_import_medications_confirm_title">Import medications?</string>
-    <string name="settings_import_medications_confirm_body">Medications in the file are added to this device. Existing medications are matched by name, and a day that is already marked stays marked.</string>
     <string name="settings_delete_all">Delete all readings</string>
     <string name="settings_delete_all_hint">Permanently remove every reading from this device.</string>
     <string name="settings_delete_all_empty">Nothing to delete yet.</string>
@@ -316,17 +320,6 @@
     <string name="settings_delete_confirm">Delete all</string>
     <string name="message_all_readings_deleted">All readings deleted</string>
     <string name="message_clear_failed">Could not delete the readings</string>
-    <string name="message_exported">Readings exported</string>
-    <string name="message_export_failed">Could not export the readings</string>
-    <string name="message_import_failed">Could not import that file</string>
-    <plurals name="message_import_skipped">
-        <item quantity="one">(%1$d skipped)</item>
-        <item quantity="other">(%1$d skipped)</item>
-    </plurals>
-    <plurals name="message_imported">
-        <item quantity="one">%1$d reading imported</item>
-        <item quantity="other">%1$d readings imported</item>
-    </plurals>
 
     <!-- Messages -->
     <string name="message_reading_saved">Reading saved</string>

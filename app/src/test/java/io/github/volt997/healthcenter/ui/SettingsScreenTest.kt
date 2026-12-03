@@ -36,8 +36,8 @@ class SettingsScreenTest {
         onLanguage: (AppLanguage) -> Unit = {},
         onDeleteAll: () -> Unit = {},
         medicationCount: Int = 0,
-        onExportMedications: (Uri) -> Unit = {},
-        onImportMedications: (Uri) -> Unit = {},
+        onExportBackup: (Uri, CharArray?) -> Unit = { _, _ -> },
+        onImportBackup: (Uri, CharArray?) -> Unit = { _, _ -> },
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -46,16 +46,21 @@ class SettingsScreenTest {
                     onLanguage = onLanguage,
                     onGlucoseUnit = {},
                     onWeightUnit = {},
-                    onExport = {},
-                    onImport = {},
+                    onExportBackup = onExportBackup,
+                    onImportBackup = onImportBackup,
                     onDeleteAll = onDeleteAll,
                     medicationCount = medicationCount,
-                    onExportMedications = onExportMedications,
-                    onImportMedications = onImportMedications,
                 )
             }
         }
     }
+
+    private val reading = HealthReading(
+        id = 1,
+        metric = MetricType.WEIGHT,
+        recordedAt = Instant.parse("2026-05-24T08:00:00Z"),
+        weightKg = 72.4,
+    )
 
     @Test
     fun choosingPolishReportsTheSelection() {
@@ -69,15 +74,34 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun importingAsksForConfirmationFirst() {
-        screening()
+    fun theOnlyBackupActionsAreWholeDataExportAndImport() {
+        screening(state = HealthUiState(isLoading = false, readings = listOf(reading)))
 
         compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_EXPORT))
+        compose.onNodeWithTag(TestTags.SETTINGS_EXPORT).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
             .performScrollToNode(hasTestTag(TestTags.SETTINGS_IMPORT))
-        compose.onNodeWithTag(TestTags.SETTINGS_IMPORT).performClick()
+        compose.onNodeWithTag(TestTags.SETTINGS_IMPORT).assertIsDisplayed()
+        compose.onNodeWithText("Export medications").assertDoesNotExist()
+        compose.onNodeWithText("Import medications").assertDoesNotExist()
+    }
 
-        compose.onNodeWithText(context.getString(R.string.settings_import_confirm_title)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.settings_import_confirm)).assertIsDisplayed()
+    @Test
+    fun exportIsProtectedByDefaultAndCanBeTurnedOff() {
+        screening(state = HealthUiState(isLoading = false, readings = listOf(reading)))
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_EXPORT))
+        compose.onNodeWithTag(TestTags.SETTINGS_EXPORT).performClick()
+
+        compose.onNodeWithText(context.getString(R.string.settings_export_dialog_title))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_export_protect)).performClick()
+        compose.onNodeWithText(context.getString(R.string.settings_export_unprotected_warning))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_export_unprotected_confirm))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -86,18 +110,13 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.SETTINGS_LIST)
             .performScrollToNode(hasTestTag(TestTags.SETTINGS_EXPORT))
-        compose.onNodeWithText(context.getString(R.string.settings_export_empty)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_export_data_empty))
+            .assertIsDisplayed()
     }
 
     @Test
     fun deletingEverythingRequiresConfirmation() {
         var deleted = false
-        val reading = HealthReading(
-            id = 1,
-            metric = MetricType.WEIGHT,
-            recordedAt = Instant.parse("2026-05-24T08:00:00Z"),
-            weightKg = 72.4,
-        )
         screening(
             state = HealthUiState(isLoading = false, readings = listOf(reading)),
             onDeleteAll = { deleted = true },
@@ -110,30 +129,6 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_delete_confirm)).performClick()
 
         assertThat(deleted).isTrue()
-    }
-
-    @Test
-    fun importingMedicationsAsksForConfirmationFirst() {
-        screening(medicationCount = 1)
-
-        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
-            .performScrollToNode(hasTestTag(TestTags.SETTINGS_IMPORT_MEDICATIONS))
-        compose.onNodeWithTag(TestTags.SETTINGS_IMPORT_MEDICATIONS).performClick()
-
-        compose.onNodeWithText(
-            context.getString(R.string.settings_import_medications_confirm_title),
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun exportingMedicationsSaysWhenThereAreNone() {
-        screening(medicationCount = 0)
-
-        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
-            .performScrollToNode(hasTestTag(TestTags.SETTINGS_EXPORT_MEDICATIONS))
-        compose.onNodeWithText(
-            context.getString(R.string.settings_export_medications_empty),
-        ).assertIsDisplayed()
     }
 
     @Test

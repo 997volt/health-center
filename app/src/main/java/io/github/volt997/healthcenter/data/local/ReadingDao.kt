@@ -11,6 +11,9 @@ interface ReadingDao {
     @Query("SELECT * FROM readings ORDER BY recordedAt DESC, id DESC")
     fun observeAll(): Flow<List<ReadingEntity>>
 
+    @Query("SELECT * FROM readings ORDER BY recordedAt DESC, id DESC")
+    suspend fun all(): List<ReadingEntity>
+
     @Insert
     suspend fun insert(reading: ReadingEntity): Long
 

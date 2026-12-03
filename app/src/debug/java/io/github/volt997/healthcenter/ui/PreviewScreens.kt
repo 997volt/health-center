@@ -83,11 +83,9 @@ private fun SettingsPreview() {
             onLanguage = {},
             onGlucoseUnit = {},
             onWeightUnit = {},
-            onExport = {},
-            onImport = {},
+            onExportBackup = { _, _ -> },
+            onImportBackup = { _, _ -> },
             onDeleteAll = {},
-            onExportMedications = {},
-            onImportMedications = {},
             medicationCount = 2,
         )
     }

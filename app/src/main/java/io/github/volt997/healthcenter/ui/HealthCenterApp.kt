@@ -34,7 +34,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MetricType
-import io.github.volt997.healthcenter.domain.ReadingCsv
 import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
@@ -81,9 +80,9 @@ fun HealthCenterApp(
     val deleteFailed = stringResource(R.string.message_delete_failed)
     val allDeleted = stringResource(R.string.message_all_readings_deleted)
     val clearFailed = stringResource(R.string.message_clear_failed)
-    val readingsExported = stringResource(R.string.message_exported)
-    val exportFailed = stringResource(R.string.message_export_failed)
-    val importFailed = stringResource(R.string.message_import_failed)
+    val backupExported = stringResource(R.string.settings_backup_exported)
+    val backupExportFailed = stringResource(R.string.settings_backup_export_failed)
+    val backupImportFailed = stringResource(R.string.settings_backup_import_failed)
     val medicationSaved = stringResource(R.string.message_medication_saved)
     val medicationDeleted = stringResource(R.string.message_medication_deleted)
     val medicationSaveFailed = stringResource(R.string.message_medication_save_failed)
@@ -94,8 +93,6 @@ fun HealthCenterApp(
     val medicationActionFailedMessage = stringResource(R.string.message_medication_action_failed)
     val medicationDoseRemoved = stringResource(R.string.medication_dose_removed)
     val undoLabel = stringResource(R.string.action_undo)
-    val medicationsExported = stringResource(R.string.message_medications_exported)
-    val medicationsExportFailed = stringResource(R.string.message_medications_export_failed)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
     var trendMetricName by rememberSaveable { mutableStateOf(MetricType.BLOOD_PRESSURE.name) }
@@ -104,7 +101,6 @@ fun HealthCenterApp(
     var addingMedication by rememberSaveable { mutableStateOf(false) }
     var editingMedicationId by rememberSaveable { mutableStateOf<Long?>(null) }
     var archivedHistoryId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var importResult by remember { mutableStateOf<ReadingCsv.CsvImportResult?>(null) }
     val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
     val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
     val editorOpen = newMetricName != null || editingReading != null
@@ -149,25 +145,6 @@ fun HealthCenterApp(
         addingMedication = false
         editingMedicationId = null
         viewModel.clearMedicationOperation()
-    }
-
-    val importMessage = importResult?.let { result ->
-        val base = pluralStringResource(
-            R.plurals.message_imported,
-            result.imported,
-            result.imported,
-        )
-        if (result.skipped > 0) {
-            "$base ${pluralStringResource(R.plurals.message_import_skipped, result.skipped, result.skipped)}"
-        } else {
-            base
-        }
-    }
-    LaunchedEffect(importMessage) {
-        if (importMessage != null) {
-            showMessage(importMessage)
-            importResult = null
-        }
     }
 
     LaunchedEffect(editorOperation.completion) {
@@ -421,19 +398,29 @@ fun HealthCenterApp(
                     },
                     onGlucoseUnit = viewModel::setGlucoseUnit,
                     onWeightUnit = viewModel::setWeightUnit,
-                    onExport = { uri ->
-                        viewModel.exportCsv(
+                    onExportBackup = { uri, passphrase ->
+                        viewModel.exportBackup(
                             uri = uri,
-                            readings = state.readings,
-                            onExported = { showMessage(readingsExported) },
-                            onFailed = { showMessage(exportFailed) },
+                            passphrase = passphrase,
+                            onExported = { showMessage(backupExported) },
+                            onFailed = { showMessage(backupExportFailed) },
                         )
                     },
-                    onImport = { uri ->
-                        viewModel.importCsv(
+                    onImportBackup = { uri, passphrase ->
+                        viewModel.importBackup(
                             uri = uri,
-                            onImported = { importResult = it },
-                            onFailed = { showMessage(importFailed) },
+                            passphrase = passphrase,
+                            onImported = { counts ->
+                                showMessage(
+                                    resources.getString(
+                                        R.string.settings_backup_imported,
+                                        counts.readingsAdded,
+                                        counts.medicationsAdded,
+                                        counts.dosesAdded,
+                                    ),
+                                )
+                            },
+                            onFailed = { showMessage(backupImportFailed) },
                         )
                     },
                     onDeleteAll = {
@@ -448,29 +435,6 @@ fun HealthCenterApp(
                     },
                     medicationCount = medicationsState.active.size +
                         medicationsState.archived.size,
-                    onExportMedications = { uri ->
-                        viewModel.exportMedicationsCsv(
-                            uri = uri,
-                            onExported = { showMessage(medicationsExported) },
-                            onFailed = { showMessage(medicationsExportFailed) },
-                        )
-                    },
-                    onImportMedications = { uri ->
-                        viewModel.importMedicationsCsv(
-                            uri = uri,
-                            onImported = { counts ->
-                                showMessage(
-                                    resources.getString(
-                                        R.string.message_medications_imported,
-                                        counts.medications,
-                                        counts.marks,
-                                        counts.skipped,
-                                    ),
-                                )
-                            },
-                            onFailed = { showMessage(importFailed) },
-                        )
-                    },
                 )
             }
             }
