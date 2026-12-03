@@ -37,6 +37,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 val taken = database.medicationDao()
                     .intakesForMedication(medicationId)
                     .any { it.dueDate == dueDate && it.slotIndex == slotIndex }
+                // Reschedule first: rescheduling cancels this medication's notifications, so
+                // showing first would immediately cancel the reminder we just posted.
+                app.reminders.reschedule(medicationId)
                 if (isStillScheduled && !taken && medication.remindersEnabled && !medication.isArchived) {
                     ReminderNotifications.show(
                         context = context,
@@ -46,7 +49,6 @@ class ReminderReceiver : BroadcastReceiver() {
                         scheduledAtMillis = scheduledAt,
                     )
                 }
-                app.reminders.reschedule(medicationId)
             } catch (error: Exception) {
                 Log.e(TAG, "Could not deliver or reschedule a dose reminder", error)
             } finally {
