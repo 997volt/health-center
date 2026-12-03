@@ -205,7 +205,8 @@ SDK 37 · minSdk 26.
 
 - [Review findings and fix log](docs/REVIEW.md)
 - [Product and UI direction](docs/design.md)
-- [Planned changes for the next release](docs/PLANNED_CHANGES.md)
+- [0.4.0 change specification](docs/PLANNED_CHANGES.md)
+- [Next release plan: encrypted storage and whole-data backup](docs/PLANNED_BACKUP_ENCRYPTION.md)
 - [Privacy policy](PRIVACY.md) and the [hosted version](https://997volt.github.io/health-center/privacy.html)
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Google Play submission package](play/README.md)
