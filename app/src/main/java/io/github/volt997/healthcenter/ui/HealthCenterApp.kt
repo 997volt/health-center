@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 fun HealthCenterApp(
     viewModel: HealthViewModel = viewModel(),
     onLanguageChanged: () -> Unit = {},
+    initialTab: AppTab = AppTab.TODAY,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editorOperation by viewModel.editorOperation.collectAsStateWithLifecycle()
@@ -68,7 +69,7 @@ fun HealthCenterApp(
     val medicationOperation by viewModel.medicationEditorOperation.collectAsStateWithLifecycle()
     val pendingMedicationIds by viewModel.pendingMedicationIds.collectAsStateWithLifecycle()
     val medicationActionFailed by viewModel.medicationActionFailed.collectAsStateWithLifecycle()
-    var selectedTabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
+    var selectedTabName by rememberSaveable { mutableStateOf(initialTab.name) }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }

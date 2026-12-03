@@ -19,8 +19,17 @@ interface MedicationDao {
     @Query("SELECT * FROM medications")
     suspend fun allMedications(): List<MedicationEntity>
 
+    @Query("SELECT * FROM medications WHERE id = :id")
+    suspend fun medicationById(id: Long): MedicationEntity?
+
     @Query("SELECT * FROM medication_intakes ORDER BY medicationId, dueDate, slotIndex")
     suspend fun allIntakes(): List<MedicationIntakeEntity>
+
+    @Query(
+        "SELECT * FROM medication_intakes WHERE medicationId = :medicationId " +
+            "ORDER BY dueDate, slotIndex",
+    )
+    suspend fun intakesForMedication(medicationId: Long): List<MedicationIntakeEntity>
 
     @Insert
     suspend fun insertMedication(medication: MedicationEntity): Long

@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
 # Fails if a built APK asks for a permission the app does not need.
 #
-# The only allowed entry is the signature-level permission AndroidX declares for its own
-# dynamically registered receiver. There must be no INTERNET permission: this app's privacy
-# claim rests on there being nowhere for a reading to go.
+# The allowed entries are the signature-level AndroidX receiver permission and the two local
+# reminder permissions (notifications and reboot rescheduling). There must be no INTERNET
+# permission: this app's privacy claim rests on there being nowhere for a reading to go.
 set -eu
 
 APK=${1:?usage: verify-release-permissions.sh <path-to.apk>}
@@ -30,6 +30,8 @@ UNEXPECTED=$(
     printf '%s\n' "$PERMISSIONS" \
         | awk -F"'" '/uses-permission/ {print $2}' \
         | grep -v -x 'io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' \
+        | grep -v -x 'android.permission.POST_NOTIFICATIONS' \
+        | grep -v -x 'android.permission.RECEIVE_BOOT_COMPLETED' \
         || true
 )
 if [ -n "$UNEXPECTED" ]; then
@@ -38,4 +40,4 @@ if [ -n "$UNEXPECTED" ]; then
     exit 1
 fi
 
-echo "OK: no network permission and no unexpected permissions"
+echo "OK: no network permission; only local reminder permissions"

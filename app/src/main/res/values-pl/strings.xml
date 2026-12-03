@@ -275,6 +275,17 @@
     <string name="medication_error_times_number">Wpisz liczbę całkowitą.</string>
     <string name="medication_error_times_range">Wybierz liczbę od 1 do %1$d.</string>
     <string name="medication_error_reminder_count">Ustaw godzinę przypomnienia dla każdej dawki.</string>
+    <string name="medication_reminders">Przypomnienia</string>
+    <string name="medication_reminders_hint">Lokalne powiadomienia o podanych godzinach.</string>
+    <string name="medication_reminder_time">Godzina przypomnienia</string>
+    <string name="medication_reminder_dose_time">Godzina dawki %1$d</string>
+    <string name="medication_reminder_time_title">Godzina przypomnienia</string>
+    <string name="medication_reminders_notifications_off">Powiadomienia Health Center są wyłączone. Włącz je w ustawieniach Androida, aby otrzymywać przypomnienia.</string>
+    <string name="reminder_channel_name">Przypomnienia o dawkach</string>
+    <string name="reminder_channel_description">Lokalne przypomnienia o zaplanowanych dawkach leków.</string>
+    <string name="reminder_notification_title">Przypomnienie o leku</string>
+    <string name="reminder_notification_public">Otwórz Health Center, aby zobaczyć lek.</string>
+    <string name="reminder_notification_dose">Dawka %1$d z %2$d</string>
     <string name="medication_error_reminder_duplicate">Każde przypomnienie musi mieć inną godzinę.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Wybierz jeden dzień.</item>

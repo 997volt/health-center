@@ -21,14 +21,15 @@ class MedicationRepository(private val dao: MedicationDao) {
     val intakes: Flow<List<MedicationIntake>> =
         dao.observeIntakes().map { rows -> rows.map { it.toDomain() } }
 
-    suspend fun save(medication: Medication) {
+    suspend fun save(medication: Medication): Medication {
         if (medication.id == 0L) {
             val inserted = dao.insertMedication(medication.toEntity())
             check(inserted != -1L) { "Could not insert ${medication.name}" }
-        } else {
-            val updated = dao.updateMedication(medication.toEntity())
-            check(updated == 1) { "Medication ${medication.id} no longer exists" }
+            return medication.copy(id = inserted)
         }
+        val updated = dao.updateMedication(medication.toEntity())
+        check(updated == 1) { "Medication ${medication.id} no longer exists" }
+        return medication
     }
 
     /** Hides a medication from the active list; every recorded dose is kept. */

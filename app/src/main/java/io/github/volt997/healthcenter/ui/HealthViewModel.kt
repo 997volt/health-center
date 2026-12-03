@@ -210,7 +210,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         operation = EditorOperation.SAVING,
         error = EditorError.SAVE,
         completion = EditorCompletion.SAVED,
-    ) { app.medications.save(medication) }
+    ) {
+        val saved = app.medications.save(medication)
+        app.reminders.reschedule(saved.id)
+    }
 
     /** Hard delete is only offered when no dose was ever recorded. */
     fun deleteMedication(medication: Medication) = runEditorOperation(
@@ -218,14 +221,20 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         operation = EditorOperation.DELETING,
         error = EditorError.DELETE,
         completion = EditorCompletion.DELETED,
-    ) { app.medications.delete(medication.id) }
+    ) {
+        app.medications.delete(medication.id)
+        app.reminders.cancel(medication.id)
+    }
 
     fun archiveMedication(medication: Medication) = runEditorOperation(
         state = _medicationEditorOperation,
         operation = EditorOperation.ARCHIVING,
         error = EditorError.ARCHIVE,
         completion = EditorCompletion.ARCHIVED,
-    ) { app.medications.archive(medication.id) }
+    ) {
+        app.medications.archive(medication.id)
+        app.reminders.cancel(medication.id)
+    }
 
     fun restoreMedication(
         medication: Medication,
@@ -235,6 +244,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 app.medications.restore(medication.id)
+                app.reminders.reschedule(medication.id)
                 onRestored()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -261,6 +271,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             } finally {
                 releaseMedicationWrite(medication.id)
             }
+            runCatching { app.reminders.reschedule(medication.id) }
         }
     }
 
@@ -283,6 +294,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             } finally {
                 releaseMedicationWrite(medication.id)
             }
+            runCatching { app.reminders.reschedule(medication.id) }
         }
     }
 
@@ -308,6 +320,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             } finally {
                 releaseMedicationWrite(intake.medicationId)
             }
+            runCatching { app.reminders.reschedule(intake.medicationId) }
         }
     }
 
@@ -328,6 +341,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             } finally {
                 releaseMedicationWrite(medication.id)
             }
+            runCatching { app.reminders.reschedule(medication.id) }
         }
     }
 

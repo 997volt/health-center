@@ -7,8 +7,8 @@ import org.junit.Test
 /**
  * The privacy promise is only real if it is in the package, not just the README.
  *
- * The source manifest needs no permissions and asks Android to keep the database out of both
- * cloud backup and device-to-device transfer. When the build output exists, the merged manifest
+ * The source manifest asks only for local-reminder permissions (notifications and reboot
+ * rescheduling) and keeps the database out of both cloud backup and device-to-device transfer. When the build output exists, the merged manifest
  * is checked too; the authoritative check of the final APK is
  * `tools/verify-release-permissions.sh`, run in CI.
  */
@@ -19,10 +19,18 @@ class ManifestPrivacyTest {
     ).first { it.exists() }
 
     @Test
-    fun theSourceManifestDeclaresNoPermissions() {
+    fun theSourceManifestDeclaresOnlyLocalReminderPermissions() {
         val manifest = File(appDir, "AndroidManifest.xml").readText()
+        val permissions = Regex("""<uses-permission[^>]*android:name="([^"]+)""")
+            .findAll(manifest)
+            .map { it.groupValues[1] }
+            .toSet()
 
-        assertThat(manifest).doesNotContain("<uses-permission")
+        assertThat(permissions).containsExactly(
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+        )
+        assertThat(manifest).doesNotContain("android.permission.INTERNET")
     }
 
     @Test
@@ -62,6 +70,8 @@ class ManifestPrivacyTest {
             .toSet()
         assertThat(permissions).containsExactly(
             "io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
         )
     }
 }

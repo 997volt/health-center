@@ -1,0 +1,109 @@
+package io.github.volt997.healthcenter.data.reminders
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import io.github.volt997.healthcenter.data.local.HealthDatabase
+import io.github.volt997.healthcenter.data.local.toDomain
+import io.github.volt997.healthcenter.domain.MedicationSchedule
+import io.github.volt997.healthcenter.domain.ReminderSchedule
+import java.time.ZonedDateTime
+
+/**
+ * Schedules one inexact-but-idle-allowed alarm per active reminder slot. Inexact alarms avoid
+ * the exact-alarm permission and Play restriction; Android may deliver a reminder a few minutes
+ * late, which is acceptable for a medication log (and the notification says what it is for).
+ *
+ * Each fired alarm reschedules the next occurrence for its slot. The alarm's data URI is stable
+ * per medication + slot, so setting the next one replaces the previous one and cancellation is
+ * deterministic.
+ */
+class ReminderScheduler(
+    context: Context,
+    private val database: () -> HealthDatabase?,
+) {
+    private val appContext = context.applicationContext
+    private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
+
+    suspend fun rescheduleAll() {
+        val db = database() ?: return
+        val medications = db.medicationDao().allMedications()
+        val intakes = db.medicationDao().allIntakes().groupBy { it.medicationId }
+        medications.forEach { medication ->
+            schedule(
+                medication = medication.toDomain(),
+                taken = intakes[medication.id].orEmpty()
+                    .mapTo(mutableSetOf()) { it.dueDate to it.slotIndex },
+            )
+        }
+    }
+
+    suspend fun reschedule(medicationId: Long) {
+        val db = database() ?: return
+        val medication = db.medicationDao().medicationById(medicationId) ?: run {
+            cancel(medicationId)
+            return
+        }
+        val taken = db.medicationDao().intakesForMedication(medicationId)
+            .mapTo(mutableSetOf()) { it.dueDate to it.slotIndex }
+        schedule(medication.toDomain(), taken)
+    }
+
+    fun cancel(medicationId: Long) {
+        for (slot in 0 until MedicationSchedule.MAX_DAILY_DOSES) {
+            val pending = pendingIntent(medicationId, slot, 0, 0)
+            alarmManager?.cancel(pending)
+            pending.cancel()
+            ReminderNotifications.cancel(appContext, medicationId, slot)
+        }
+    }
+
+    private fun schedule(
+        medication: io.github.volt997.healthcenter.domain.Medication,
+        taken: Set<Pair<Long, Int>>,
+    ) {
+        cancel(medication.id)
+        if (!medication.remindersEnabled || medication.isArchived) return
+        val occurrences = ReminderSchedule.nextOccurrences(
+            medication = medication,
+            taken = taken,
+            now = ZonedDateTime.now(),
+        )
+        occurrences.forEach { occurrence ->
+            alarmManager?.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                occurrence.triggerAt.toEpochMilli(),
+                pendingIntent(
+                    medicationId = medication.id,
+                    slotIndex = occurrence.slotIndex,
+                    dueDateEpochDay = occurrence.dueDate.toEpochDay(),
+                    scheduledAtMillis = occurrence.triggerAt.toEpochMilli(),
+                ),
+            )
+        }
+    }
+
+    private fun pendingIntent(
+        medicationId: Long,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        scheduledAtMillis: Long,
+    ): PendingIntent {
+        val intent = Intent(appContext, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_DOSE_REMINDER
+            data = Uri.parse("healthcenter://reminder/$medicationId/$slotIndex")
+            putExtra(ReminderReceiver.EXTRA_MEDICATION_ID, medicationId)
+            putExtra(ReminderReceiver.EXTRA_SLOT_INDEX, slotIndex)
+            putExtra(ReminderReceiver.EXTRA_DUE_DATE, dueDateEpochDay)
+            putExtra(ReminderReceiver.EXTRA_SCHEDULED_AT, scheduledAtMillis)
+        }
+        return PendingIntent.getBroadcast(
+            appContext,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+}

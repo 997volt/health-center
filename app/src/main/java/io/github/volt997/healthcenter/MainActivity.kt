@@ -19,12 +19,14 @@ import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.data.crypto.DatabaseState
 import io.github.volt997.healthcenter.ui.DatabaseUnavailableScreen
 import io.github.volt997.healthcenter.ui.HealthCenterApp
+import io.github.volt997.healthcenter.ui.navigation.AppTab
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-    private companion object {
+    companion object {
         const val EXTRA_ALLOW_SCREENSHOTS = "allow_screenshots"
+        const val EXTRA_OPEN_MEDS = "open_meds"
     }
 
     /**
@@ -49,6 +51,12 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(newBase.createConfigurationContext(configuration))
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_MEDS, false)) recreate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A health journal should not appear in the recents thumbnail or a screen recording.
@@ -64,6 +72,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
         )
         val app = application as HealthCenterApplication
+        val startOnMeds = intent?.getBooleanExtra(EXTRA_OPEN_MEDS, false) == true
         setContent {
             HealthCenterTheme {
                 when (val state = app.databaseState()) {
@@ -75,7 +84,10 @@ class MainActivity : ComponentActivity() {
                                 testTagsAsResourceId = BuildConfig.DEBUG
                             },
                         ) {
-                            HealthCenterApp(onLanguageChanged = ::recreate)
+                            HealthCenterApp(
+                                onLanguageChanged = ::recreate,
+                                initialTab = if (startOnMeds) AppTab.MEDICATIONS else AppTab.TODAY,
+                            )
                         }
                     }
 
