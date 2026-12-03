@@ -53,7 +53,7 @@ class BackupService(
         val manifest = BackupManifest(
             format = BackupContainer.FORMAT_VERSION,
             appVersion = appVersion,
-            databaseVersion = 3,
+            databaseVersion = 4,
             createdAt = Instant.now(clock),
             readings = readingList.size,
             medications = medicationExport.medications.size,

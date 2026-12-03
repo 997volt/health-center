@@ -274,6 +274,8 @@
     <string name="medication_error_times_required">Wpisz, ile razy.</string>
     <string name="medication_error_times_number">Wpisz liczbę całkowitą.</string>
     <string name="medication_error_times_range">Wybierz liczbę od 1 do %1$d.</string>
+    <string name="medication_error_reminder_count">Ustaw godzinę przypomnienia dla każdej dawki.</string>
+    <string name="medication_error_reminder_duplicate">Każde przypomnienie musi mieć inną godzinę.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Wybierz jeden dzień.</item>
         <item quantity="few">Wybierz %1$d dni.</item>

@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.domain
 
 import java.time.Instant
+import java.time.LocalTime
 
 const val MAX_MEDICATION_NAME_LENGTH = 80
 const val MAX_MEDICATION_DOSAGE_LENGTH = 60
@@ -12,6 +13,7 @@ enum class MedicationField {
     TIMES,
     DAYS,
     NOTES,
+    REMINDERS,
 }
 
 enum class MedicationProblem {
@@ -20,6 +22,8 @@ enum class MedicationProblem {
     NOT_A_NUMBER,
     OUT_OF_RANGE,
     DAY_COUNT,
+    REMINDER_COUNT,
+    REMINDER_DUPLICATE,
 }
 
 data class MedicationValidation(
@@ -43,6 +47,8 @@ fun validateMedication(
     days: List<Int>,
     notes: String,
     createdAt: Instant,
+    remindersEnabled: Boolean = false,
+    reminderTimes: List<LocalTime> = emptyList(),
 ): MedicationValidation {
     val problems = linkedMapOf<MedicationField, MedicationProblem>()
     val cleanName = name.trim()
@@ -81,6 +87,14 @@ fun validateMedication(
     if (cleanNotes != null && cleanNotes.length > MAX_MEDICATION_NOTES_LENGTH) {
         problems[MedicationField.NOTES] = MedicationProblem.TOO_LONG
     }
+    if (remindersEnabled && parsedTimes != null && parsedTimes in 1..MedicationSchedule.maxTimes(period)) {
+        val expected = MedicationSchedule.reminderCount(period, parsedTimes)
+        if (reminderTimes.size != expected) {
+            problems[MedicationField.REMINDERS] = MedicationProblem.REMINDER_COUNT
+        } else if (reminderTimes.distinct().size != reminderTimes.size) {
+            problems[MedicationField.REMINDERS] = MedicationProblem.REMINDER_DUPLICATE
+        }
+    }
 
     val medication = if (problems.isEmpty()) {
         Medication(
@@ -92,6 +106,8 @@ fun validateMedication(
             times = requireNotNull(parsedTimes),
             period = period,
             days = validDays,
+            remindersEnabled = remindersEnabled,
+            reminderTimes = if (remindersEnabled) reminderTimes else emptyList(),
         )
     } else {
         null

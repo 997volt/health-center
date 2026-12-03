@@ -580,6 +580,16 @@ private fun problemText(
             else -> null
         }
 
+        MedicationField.REMINDERS -> when (problem) {
+            MedicationProblem.REMINDER_COUNT ->
+                stringResource(R.string.medication_error_reminder_count)
+
+            MedicationProblem.REMINDER_DUPLICATE ->
+                stringResource(R.string.medication_error_reminder_duplicate)
+
+            else -> null
+        }
+
         MedicationField.NOTES -> when (problem) {
             MedicationProblem.TOO_LONG -> stringResource(R.string.error_note_too_long)
             else -> null

@@ -8,6 +8,8 @@ import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationIntake
 import java.time.Instant
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 @Entity(tableName = "medications")
 data class MedicationEntity(
@@ -20,6 +22,8 @@ data class MedicationEntity(
     val period: String = FrequencyPeriod.DAILY.name,
     val days: String = "",
     val archivedAt: Long? = null,
+    val remindersEnabled: Boolean = false,
+    val reminderTimes: String = "",
 )
 
 /**
@@ -62,6 +66,14 @@ fun MedicationEntity.toDomain(): Medication = Medication(
     period = FrequencyPeriod.entries.firstOrNull { it.name == period } ?: FrequencyPeriod.DAILY,
     days = days.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().sorted(),
     archivedAt = archivedAt?.let(Instant::ofEpochMilli),
+    remindersEnabled = remindersEnabled,
+    reminderTimes = if (remindersEnabled) {
+        reminderTimes.split(',').mapNotNull { stored ->
+            runCatching { LocalTime.parse(stored.trim()) }.getOrNull()
+        }
+    } else {
+        emptyList()
+    },
 )
 
 fun Medication.toEntity(): MedicationEntity = MedicationEntity(
@@ -74,6 +86,12 @@ fun Medication.toEntity(): MedicationEntity = MedicationEntity(
     period = period.name,
     days = days.joinToString(","),
     archivedAt = archivedAt?.toEpochMilli(),
+    remindersEnabled = remindersEnabled,
+    reminderTimes = if (remindersEnabled) {
+        reminderTimes.joinToString(",") { it.format(REMINDER_TIME_FORMAT) }
+    } else {
+        ""
+    },
 )
 
 fun MedicationIntakeEntity.toDomain(): MedicationIntake = MedicationIntake(
@@ -91,3 +109,5 @@ fun MedicationIntake.toEntity(): MedicationIntakeEntity = MedicationIntakeEntity
     slotIndex = slotIndex,
     takenAt = takenAt.toEpochMilli(),
 )
+
+private val REMINDER_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

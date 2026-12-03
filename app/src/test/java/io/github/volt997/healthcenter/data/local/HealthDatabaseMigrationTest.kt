@@ -45,7 +45,11 @@ class HealthDatabaseMigrationTest {
         HealthDatabase::class.java,
         databaseName,
     )
-        .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3)
+        .addMigrations(
+            HealthDatabase.MIGRATION_1_2,
+            HealthDatabase.MIGRATION_2_3,
+            HealthDatabase.MIGRATION_3_4,
+        )
         .allowMainThreadQueries()
         .build()
 
@@ -145,6 +149,8 @@ class HealthDatabaseMigrationTest {
             assertThat(medication.period).isEqualTo(FrequencyPeriod.DAILY.name)
             assertThat(medication.days).isEmpty()
             assertThat(medication.archivedAt).isNull()
+            assertThat(medication.remindersEnabled).isFalse()
+            assertThat(medication.reminderTimes).isEmpty()
 
             val intake = database.medicationDao().allIntakes().single()
             assertThat(intake.dueDate).isEqualTo(20_000L)

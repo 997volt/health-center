@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.domain
 
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import java.time.LocalTime
 import org.junit.Test
 
 class MedicationInputTest {
@@ -23,6 +24,8 @@ class MedicationInputTest {
         days: List<Int> = emptyList(),
         notes: String = "",
         id: Long = 0L,
+        remindersEnabled: Boolean = false,
+        reminderTimes: List<LocalTime> = emptyList(),
     ) = validateMedication(
         id = id,
         name = name,
@@ -32,6 +35,8 @@ class MedicationInputTest {
         days = days,
         notes = notes,
         createdAt = createdAt,
+        remindersEnabled = remindersEnabled,
+        reminderTimes = reminderTimes,
     )
 
     @Test
@@ -97,6 +102,52 @@ class MedicationInputTest {
 
         assertThat(result.problems[MedicationField.DAYS])
             .isEqualTo(MedicationProblem.DAY_COUNT)
+    }
+
+    @Test
+    fun remindersNeedOneDistinctTimePerDose() {
+        val wrongCount = validate(
+            remindersEnabled = true,
+            reminderTimes = listOf(LocalTime.of(8, 0)),
+        )
+        assertThat(wrongCount.problems[MedicationField.REMINDERS])
+            .isEqualTo(MedicationProblem.REMINDER_COUNT)
+
+        val duplicate = validate(
+            remindersEnabled = true,
+            reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(8, 0)),
+        )
+        assertThat(duplicate.problems[MedicationField.REMINDERS])
+            .isEqualTo(MedicationProblem.REMINDER_DUPLICATE)
+
+        val valid = validate(
+            remindersEnabled = true,
+            reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
+        )
+        assertThat(valid.problems).isEmpty()
+        assertThat(valid.medication?.remindersEnabled).isTrue()
+        assertThat(valid.medication?.reminderTimes)
+            .containsExactly(LocalTime.of(8, 0), LocalTime.of(20, 0)).inOrder()
+    }
+
+    @Test
+    fun weeklyRemindersNeedExactlyOneTimeAndDisabledRemindersAreDropped() {
+        val weekly = validate(
+            period = FrequencyPeriod.WEEKLY,
+            times = "2",
+            days = listOf(1, 4),
+            remindersEnabled = true,
+            reminderTimes = listOf(LocalTime.of(9, 0)),
+        )
+        assertThat(weekly.problems).isEmpty()
+        assertThat(weekly.medication?.reminderTimes).containsExactly(LocalTime.of(9, 0))
+
+        val disabled = validate(
+            remindersEnabled = false,
+            reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
+        )
+        assertThat(disabled.medication?.remindersEnabled).isFalse()
+        assertThat(disabled.medication?.reminderTimes).isEmpty()
     }
 
     @Test

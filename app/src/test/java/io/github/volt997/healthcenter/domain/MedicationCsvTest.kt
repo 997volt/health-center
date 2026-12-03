@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.domain
 
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import java.time.LocalTime
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -49,6 +50,22 @@ class MedicationCsvTest {
         assertThat(mark.dueDate).isEqualTo(20_000L)
         assertThat(mark.slotIndex).isEqualTo(1)
         assertThat(mark.takenAt).isEqualTo(intake.takenAt)
+    }
+
+    @Test
+    fun aLegacyZeroPointFiveFileStillDecodes() {
+        val legacy = "\uFEFF" + listOf(
+            "kind,name,dose,times,period,days,notes,created_at,archived_at,due_date,slot_index,taken_at",
+            "medication,Metformin,500 mg,2,DAILY,,,2026-05-24T08:00:00Z,,,,",
+            "intake,Metformin,,,,,,,,20000,1,2026-05-24T09:00:00Z",
+        ).joinToString("\n")
+
+        val decoded = MedicationCsv.decode(legacy)
+
+        assertThat(decoded.skipped).isEqualTo(0)
+        assertThat(decoded.medications.single().remindersEnabled).isFalse()
+        assertThat(decoded.medications.single().reminderTimes).isEmpty()
+        assertThat(decoded.marks.single().slotIndex).isEqualTo(1)
     }
 
     @Test

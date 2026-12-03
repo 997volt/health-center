@@ -14,7 +14,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         MedicationEntity::class,
         MedicationIntakeEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -72,6 +72,18 @@ abstract class HealthDatabase : RoomDatabase() {
          * even if a connection has them on, where dropping `medications` would cascade the old
          * marks away before they could be copied.
          */
+        /** v3 → v4: opt-in local dose reminders with their local wall-clock times. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `medications` ADD COLUMN `remindersEnabled` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `medications` ADD COLUMN `reminderTimes` TEXT NOT NULL DEFAULT ''",
+                )
+            }
+        }
+
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -153,7 +165,7 @@ abstract class HealthDatabase : RoomDatabase() {
                 context.applicationContext,
                 HealthDatabase::class.java,
                 databaseName,
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             if (passphrase != null) {
                 System.loadLibrary("sqlcipher")
                 builder.openHelperFactory(SupportOpenHelperFactory(passphrase))

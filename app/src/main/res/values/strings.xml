@@ -252,6 +252,8 @@
     <string name="medication_error_times_required">Enter how many times.</string>
     <string name="medication_error_times_number">Enter a whole number.</string>
     <string name="medication_error_times_range">Choose a number from 1 to %1$d.</string>
+    <string name="medication_error_reminder_count">Set a reminder time for every dose.</string>
+    <string name="medication_error_reminder_duplicate">Each reminder needs a different time.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Choose one day.</item>
         <item quantity="other">Choose %1$d days.</item>

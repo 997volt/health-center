@@ -1,6 +1,8 @@
 package io.github.volt997.healthcenter.domain
 
 import java.time.Instant
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /**
  * The interchange format for the medication list, its schedules and its recorded doses.
@@ -15,10 +17,30 @@ import java.time.Instant
  * created, and a dose that is already recorded stays as it is. Re-importing is therefore safe.
  */
 object MedicationCsv {
+    private val REMINDER_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
     private const val KIND_MEDICATION = "medication"
     private const val KIND_INTAKE = "intake"
 
     private val HEADER = listOf(
+        "kind",
+        "name",
+        "dose",
+        "times",
+        "period",
+        "days",
+        "notes",
+        "created_at",
+        "archived_at",
+        "reminders_enabled",
+        "reminder_times",
+        "due_date",
+        "slot_index",
+        "taken_at",
+    )
+
+    /** The 0.5.0 layout, accepted so a backup made before reminders still imports. */
+    private val LEGACY_HEADER = listOf(
         "kind",
         "name",
         "dose",
@@ -77,6 +99,10 @@ object MedicationCsv {
                         medication.notes.orEmpty(),
                         medication.createdAt.toString(),
                         medication.archivedAt?.toString().orEmpty(),
+                        if (medication.remindersEnabled) "1" else "0",
+                        medication.reminderTimes.joinToString(",") {
+                            it.format(REMINDER_TIME_FORMAT)
+                        },
                         "",
                         "",
                         "",
@@ -92,6 +118,8 @@ object MedicationCsv {
                     listOf(
                         KIND_INTAKE,
                         name,
+                        "",
+                        "",
                         "",
                         "",
                         "",
@@ -115,7 +143,8 @@ object MedicationCsv {
         val rows = Csv.parseRows(body)
         require(rows.isNotEmpty()) { "The file is empty" }
         val header = rows.first().map { it.trim() }
-        require(header == HEADER) {
+        val legacy = header == LEGACY_HEADER
+        require(legacy || header == HEADER) {
             "Expected a Health Center medication CSV header, found: ${header.joinToString(",")}"
         }
         val dataRows = rows.drop(1).filterNot { row -> row.all { it.isBlank() } }
@@ -127,18 +156,18 @@ object MedicationCsv {
         val marks = mutableListOf<Mark>()
         var skipped = 0
         dataRows.forEach { row ->
-            if (row.size != HEADER.size) {
+            if (row.size != header.size) {
                 skipped++
                 return@forEach
             }
             when (row[0].trim()) {
                 KIND_MEDICATION -> {
-                    val medication = decodeMedication(row)
+                    val medication = decodeMedication(row, legacy)
                     if (medication == null) skipped++ else medications += medication
                 }
 
                 KIND_INTAKE -> {
-                    val mark = decodeMark(row)
+                    val mark = decodeMark(row, legacy)
                     if (mark == null) skipped++ else marks += mark
                 }
 
@@ -148,7 +177,7 @@ object MedicationCsv {
         return Decoded(medications, marks, skipped)
     }
 
-    private fun decodeMedication(row: List<String>): Medication? {
+    private fun decodeMedication(row: List<String>, legacy: Boolean): Medication? {
         val createdAt = runCatching { Instant.parse(row[7].trim()) }.getOrNull() ?: return null
         val archivedAt = row[8].trim()
             .takeIf { it.isNotEmpty() }
@@ -157,6 +186,15 @@ object MedicationCsv {
         val period = FrequencyPeriod.entries.firstOrNull { it.name == row[4].trim() } ?: return null
         val days = row[5].split(',')
             .mapNotNull { it.trim().toIntOrNull() }
+        val remindersEnabled = !legacy && row[9].trim() == "1"
+        val reminderTimes = if (remindersEnabled) {
+            row[10].split(',')
+                .mapNotNull { stored ->
+                    runCatching { LocalTime.parse(stored.trim()) }.getOrNull()
+                }
+        } else {
+            emptyList()
+        }
         val validation = validateMedication(
             id = 0L,
             name = row[1],
@@ -166,17 +204,20 @@ object MedicationCsv {
             days = days,
             notes = row[6],
             createdAt = createdAt,
+            remindersEnabled = remindersEnabled,
+            reminderTimes = reminderTimes,
         )
         return validation.medication?.copy(archivedAt = archivedAt)
     }
 
-    private fun decodeMark(row: List<String>): Mark? {
+    private fun decodeMark(row: List<String>, legacy: Boolean): Mark? {
         val name = row[1].trim()
         if (name.isEmpty()) return null
-        val dueDate = row[9].trim().toLongOrNull() ?: return null
-        val slotIndex = row[10].trim().toIntOrNull() ?: return null
+        val dueIndex = if (legacy) 9 else 11
+        val slotIndex = row[dueIndex + 1].trim().toIntOrNull() ?: return null
         if (slotIndex < 0) return null
-        val takenAt = runCatching { Instant.parse(row[11].trim()) }.getOrNull() ?: return null
+        val dueDate = row[dueIndex].trim().toLongOrNull() ?: return null
+        val takenAt = runCatching { Instant.parse(row[dueIndex + 2].trim()) }.getOrNull() ?: return null
         return Mark(name, dueDate, slotIndex, takenAt)
     }
 }

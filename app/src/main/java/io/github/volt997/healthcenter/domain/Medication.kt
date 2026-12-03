@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.domain
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** How often a medication is taken: a number of doses per day, week or month. */
 enum class FrequencyPeriod {
@@ -55,6 +56,44 @@ object MedicationSchedule {
         val fill = defaultDays(period, count).filterNot { it in kept }.take(count - kept.size)
         return (kept + fill).sorted()
     }
+
+    /** How many reminder times a schedule needs: one per daily dose, one otherwise. */
+    fun reminderCount(period: FrequencyPeriod, times: Int): Int =
+        if (period == FrequencyPeriod.DAILY) times.coerceIn(1, MAX_DAILY_DOSES) else 1
+
+    /**
+     * Sensible first reminder times: one daily dose at 08:00; several spread across the waking
+     * day (08:00–20:00); weekly/monthly always 08:00. The editor lets every time be changed.
+     */
+    fun defaultReminderTimes(period: FrequencyPeriod, count: Int): List<LocalTime> {
+        if (period != FrequencyPeriod.DAILY || count <= 1) {
+            return listOf(LocalTime.of(8, 0))
+        }
+        val safeCount = count.coerceIn(2, MAX_DAILY_DOSES)
+        val startMinutes = 8 * 60
+        val endMinutes = 20 * 60
+        return (0 until safeCount).map { index ->
+            val minutes = startMinutes + index * (endMinutes - startMinutes) / (safeCount - 1)
+            LocalTime.of(minutes / 60, minutes % 60)
+        }
+    }
+
+    /** Keeps the user's times where possible and fills gaps after a schedule change. */
+    fun normalizeReminderTimes(
+        period: FrequencyPeriod,
+        count: Int,
+        current: List<LocalTime>,
+    ): List<LocalTime> {
+        val expected = reminderCount(period, count)
+        if (period != FrequencyPeriod.DAILY) {
+            return listOf(current.firstOrNull() ?: LocalTime.of(8, 0))
+        }
+        val kept = current.take(expected).distinct()
+        val fill = defaultReminderTimes(period, expected)
+            .filterNot { it in kept }
+            .take(expected - kept.size)
+        return (kept + fill).take(expected)
+    }
 }
 
 /**
@@ -73,8 +112,13 @@ data class Medication(
     val period: FrequencyPeriod = FrequencyPeriod.DAILY,
     val days: List<Int> = emptyList(),
     val archivedAt: Instant? = null,
+    val remindersEnabled: Boolean = false,
+    val reminderTimes: List<LocalTime> = emptyList(),
 ) {
     val isArchived: Boolean get() = archivedAt != null
+
+    /** The active reminder slots; weekly/monthly have one dose per scheduled day. */
+    val reminderSlots: Int get() = if (remindersEnabled) MedicationSchedule.reminderCount(period, times) else 0
 
     /** How many doses this schedule puts on [date]; zero when the day is not scheduled. */
     fun dosesOn(date: LocalDate): Int = when (period) {
