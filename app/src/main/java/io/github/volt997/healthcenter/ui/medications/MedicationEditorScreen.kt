@@ -1,11 +1,17 @@
 package io.github.volt997.healthcenter.ui.medications
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,9 +32,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -36,7 +45,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -44,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.MAX_MEDICATION_DOSAGE_LENGTH
@@ -62,6 +74,9 @@ import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.editor.SaveBar
 import io.github.volt997.healthcenter.ui.format.currentLocale
 import java.time.Instant
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
  * One form for a new medication and for editing an existing one.
@@ -98,6 +113,22 @@ fun MedicationEditorScreen(
     var daysCsv by rememberSaveable(initialId) {
         mutableStateOf(initial?.days?.joinToString(",").orEmpty())
     }
+    var remindersEnabled by rememberSaveable(initialId) {
+        mutableStateOf(initial?.remindersEnabled ?: false)
+    }
+    var reminderTimesCsv by rememberSaveable(initialId) {
+        mutableStateOf(
+            (initial?.reminderTimes?.takeIf { it.isNotEmpty() }
+                ?: if (initial?.remindersEnabled == true) {
+                    MedicationSchedule.defaultReminderTimes(initial.period, initial.times)
+                } else {
+                    emptyList()
+                })
+                .joinToString(",") { it.toString() },
+        )
+    }
+    var editingReminderSlot by remember { mutableStateOf<Int?>(null) }
+    var notificationsDenied by rememberSaveable(initialId) { mutableStateOf(false) }
     var createdAtMillis by rememberSaveable(initialId) {
         mutableLongStateOf(initial?.createdAt?.toEpochMilli() ?: System.currentTimeMillis())
     }
@@ -110,6 +141,9 @@ fun MedicationEditorScreen(
         ?: FrequencyPeriod.DAILY
     val days = parseDays(daysCsv)
     val createdAt = Instant.ofEpochMilli(createdAtMillis)
+    fun parseReminderTimes(): List<LocalTime> = reminderTimesCsv.split(',')
+        .mapNotNull { stored -> runCatching { LocalTime.parse(stored.trim()) }.getOrNull() }
+    val reminderTimes = parseReminderTimes()
     val validation = validateMedication(
         id = initial?.id ?: 0L,
         name = name,
@@ -119,8 +153,32 @@ fun MedicationEditorScreen(
         days = days,
         notes = notes,
         createdAt = createdAt,
+        remindersEnabled = remindersEnabled,
+        reminderTimes = reminderTimes,
     )
     val shownValidation = if (attempted) validation else null
+    val expectedReminders = MedicationSchedule.reminderCount(
+        period,
+        times.trim().toIntOrNull()?.coerceAtLeast(1) ?: 1,
+    )
+    val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) notificationsDenied = true
+    }
+
+    fun requestNotificationsIfNeeded() {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     fun applySchedule(nextTimes: String, nextPeriod: FrequencyPeriod, currentDays: List<Int>) {
         val count = nextTimes.trim().toIntOrNull()
@@ -128,6 +186,13 @@ fun MedicationEditorScreen(
             ""
         } else {
             MedicationSchedule.normalizeDays(nextPeriod, count, currentDays).joinToString(",")
+        }
+        if (remindersEnabled) {
+            reminderTimesCsv = MedicationSchedule.normalizeReminderTimes(
+                period = nextPeriod,
+                count = (count ?: 1).coerceAtLeast(1),
+                current = parseReminderTimes(),
+            ).joinToString(",") { it.toString() }
         }
     }
 
@@ -143,6 +208,13 @@ fun MedicationEditorScreen(
         val sorted = selected.distinct().sorted()
         daysCsv = sorted.joinToString(",")
         times = sorted.size.toString()
+        if (remindersEnabled) {
+            reminderTimesCsv = MedicationSchedule.normalizeReminderTimes(
+                period = period,
+                count = sorted.size,
+                current = parseReminderTimes(),
+            ).joinToString(",") { it.toString() }
+        }
         attempted = false
         dirty = true
     }
@@ -161,6 +233,29 @@ fun MedicationEditorScreen(
     }
 
     BackHandler(enabled = !isSaving, onBack = ::requestClose)
+
+    editingReminderSlot?.let { slot ->
+        ReminderTimeDialog(
+            initial = reminderTimes.getOrNull(slot)
+                ?: MedicationSchedule.defaultReminderTimes(period, expectedReminders)
+                    .getOrNull(slot)
+                ?: LocalTime.of(8, 0),
+            onDismiss = { editingReminderSlot = null },
+            onConfirm = { time ->
+                val times = parseReminderTimes().toMutableList()
+                while (times.size <= slot) {
+                    times += MedicationSchedule.defaultReminderTimes(period, expectedReminders)
+                        .getOrNull(times.size)
+                        ?: LocalTime.of(8, 0)
+                }
+                times[slot] = time
+                reminderTimesCsv = times.joinToString(",") { it.toString() }
+                editingReminderSlot = null
+                attempted = false
+                dirty = true
+            },
+        )
+    }
 
     if (confirmingDiscard) {
         AlertDialog(
@@ -488,6 +583,104 @@ fun MedicationEditorScreen(
                         }
                     }
 
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.medication_reminders),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.medication_reminders_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = remindersEnabled,
+                            onCheckedChange = { enabled ->
+                                remindersEnabled = enabled
+                                attempted = false
+                                dirty = true
+                                if (enabled) {
+                                    requestNotificationsIfNeeded()
+                                    reminderTimesCsv = MedicationSchedule.normalizeReminderTimes(
+                                        period = period,
+                                        count = times.trim().toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                                        current = parseReminderTimes(),
+                                    ).joinToString(",") { it.toString() }
+                                }
+                            },
+                            enabled = !isSaving,
+                            modifier = Modifier.testTag(TestTags.MEDS_EDITOR_REMINDERS_SWITCH),
+                        )
+                    }
+                    if (remindersEnabled) {
+                        Spacer(Modifier.height(4.dp))
+                        repeat(expectedReminders) { index ->
+                            val time = reminderTimes.getOrNull(index)
+                                ?: MedicationSchedule.defaultReminderTimes(period, expectedReminders)
+                                    .getOrNull(index)
+                                ?: LocalTime.of(8, 0)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = if (expectedReminders > 1) {
+                                        stringResource(
+                                            R.string.medication_reminder_dose_time,
+                                            index + 1,
+                                        )
+                                    } else {
+                                        stringResource(R.string.medication_reminder_time)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = { editingReminderSlot = index },
+                                    enabled = !isSaving,
+                                    modifier = Modifier.testTag(
+                                        TestTags.MEDS_EDITOR_REMINDER_TIME_PREFIX + index,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = time.format(
+                                            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                                                .withLocale(locale),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        if (notificationsDenied) {
+                            Text(
+                                text = stringResource(
+                                    R.string.medication_reminders_notifications_off,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        problemText(
+                            shownValidation,
+                            MedicationField.REMINDERS,
+                            period,
+                            times,
+                        )?.let { message ->
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = notes,
@@ -532,6 +725,36 @@ fun MedicationEditorScreen(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimeDialog(
+    initial: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+) {
+    val context = LocalContext.current
+    val state = rememberTimePickerState(
+        initialHour = initial.hour,
+        initialMinute = initial.minute,
+        is24Hour = android.text.format.DateFormat.is24HourFormat(context),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.medication_reminder_time_title)) },
+        text = { TimePicker(state = state) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

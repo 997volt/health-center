@@ -431,6 +431,23 @@ private fun MedicationCard(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
+                if (medication.remindersEnabled && medication.reminderTimes.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            R.string.medications_reminders_summary,
+                            medication.reminderTimes.joinToString(", ") {
+                                it.format(
+                                    java.time.format.DateTimeFormatter
+                                        .ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+                                        .withLocale(locale),
+                                )
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
             IconButton(
                 onClick = onEdit,

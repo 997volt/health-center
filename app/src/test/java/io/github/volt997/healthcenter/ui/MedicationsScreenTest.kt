@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +27,7 @@ import io.github.volt997.healthcenter.ui.medications.MedicationsScreen
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.After
@@ -277,6 +279,26 @@ class MedicationsScreenTest {
         )
 
         compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
+    }
+
+    @Test
+    fun remindersAreShownOnTheCard() {
+        content(
+            MedicationsUiState(
+                isLoading = false,
+                active = listOf(
+                    item(
+                        medication.copy(
+                            times = 2,
+                            remindersEnabled = true,
+                            reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText("Reminders ·", substring = true).assertIsDisplayed()
     }
 
     @Test

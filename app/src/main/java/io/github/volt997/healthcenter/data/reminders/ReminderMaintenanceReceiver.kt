@@ -12,6 +12,14 @@ import kotlinx.coroutines.launch
 /** Rebuilds every alarm after a reboot or a wall-clock/time-zone change. */
 class ReminderMaintenanceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action
+        if (
+            action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_TIMEZONE_CHANGED
+        ) {
+            return
+        }
         val pendingResult = goAsync()
         val app = context.applicationContext as? HealthCenterApplication
         if (app == null) {

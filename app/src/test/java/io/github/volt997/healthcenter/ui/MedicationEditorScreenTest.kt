@@ -145,6 +145,33 @@ class MedicationEditorScreenTest {
     }
 
     @Test
+    fun enablingRemindersStoresOneTimePerDose() {
+        var saved: Medication? = null
+        editor(onSave = { saved = it })
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NAME).performTextInput("Metformin")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_TIMES).performTextReplacement("2")
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST).performScrollToNode(
+            hasTestTag(TestTags.MEDS_EDITOR_REMINDERS_SWITCH),
+        )
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_REMINDERS_SWITCH).performClick()
+
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST).performScrollToNode(
+            hasTestTag(TestTags.MEDS_EDITOR_REMINDER_TIME_PREFIX + 1),
+        )
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_REMINDER_TIME_PREFIX + 1)
+            .assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_REMINDER_TIME_PREFIX + 1).performClick()
+        compose.onNodeWithText(context.getString(R.string.action_save)).performClick()
+
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).performClick()
+
+        assertThat(saved?.remindersEnabled).isTrue()
+        assertThat(saved?.reminderTimes).hasSize(2)
+        assertThat(saved?.reminderTimes?.distinct()).hasSize(2)
+    }
+
+    @Test
     fun choosingAMonthlyDayUpdatesTheCount() {
         var saved: Medication? = null
         editor(onSave = { saved = it })

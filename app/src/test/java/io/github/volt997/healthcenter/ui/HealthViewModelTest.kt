@@ -79,7 +79,11 @@ class HealthViewModelTest {
         viewModel.removeDose(medication, intake) { removed = it }
         application.medications.intakes.first { rows -> rows.none { it.medicationId == id } }
         // The write finishes on Room's executor; its continuation is queued for the main looper.
-        shadowOf(Looper.getMainLooper()).idle()
+        repeat(50) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (removed != null) return@repeat
+            Thread.sleep(10)
+        }
         assertThat(removed).isNotNull()
         assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
 

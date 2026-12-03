@@ -254,9 +254,10 @@
     <string name="medication_error_times_range">Choose a number from 1 to %1$d.</string>
     <string name="medication_error_reminder_count">Set a reminder time for every dose.</string>
     <string name="medication_reminders">Reminders</string>
+    <string name="medications_reminders_summary">Reminders · %1$s</string>
     <string name="medication_reminders_hint">Local notifications at the times below.</string>
     <string name="medication_reminder_time">Reminder time</string>
-    <string name="medication_reminder_dose_time">Dose %1$d time</string>
+    <string name="medication_reminder_dose_time">Dose %1$d — time</string>
     <string name="medication_reminder_time_title">Reminder time</string>
     <string name="medication_reminders_notifications_off">Notifications are off for Health Center. Allow them in Android settings to see reminders.</string>
     <string name="reminder_channel_name">Dose reminders</string>

@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.reminders
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -29,7 +30,6 @@ object ReminderNotifications {
     const val CHANNEL_ID = "dose_reminders"
 
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
@@ -55,6 +55,7 @@ object ReminderNotifications {
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
+    @SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS and the channel state.
     fun show(
         context: Context,
         medication: Medication,
@@ -97,8 +98,12 @@ object ReminderNotifications {
             .setContentIntent(contentIntent(context))
             .build()
         privateBuilder.setPublicVersion(publicNotification)
-        NotificationManagerCompat.from(context)
-            .notify(idFor(medication.id, slotIndex), privateBuilder.build())
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(idFor(medication.id, slotIndex), privateBuilder.build())
+        } catch (_: SecurityException) {
+            // The permission changed between the check and notify; the next alarm gets another chance.
+        }
     }
 
     fun cancel(context: Context, medicationId: Long, slotIndex: Int) {

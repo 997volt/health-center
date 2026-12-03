@@ -4,7 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.toDomain
 import io.github.volt997.healthcenter.domain.MedicationSchedule
@@ -93,7 +93,7 @@ class ReminderScheduler(
     ): PendingIntent {
         val intent = Intent(appContext, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_DOSE_REMINDER
-            data = Uri.parse("healthcenter://reminder/$medicationId/$slotIndex")
+            data = "healthcenter://reminder/$medicationId/$slotIndex".toUri()
             putExtra(ReminderReceiver.EXTRA_MEDICATION_ID, medicationId)
             putExtra(ReminderReceiver.EXTRA_SLOT_INDEX, slotIndex)
             putExtra(ReminderReceiver.EXTRA_DUE_DATE, dueDateEpochDay)

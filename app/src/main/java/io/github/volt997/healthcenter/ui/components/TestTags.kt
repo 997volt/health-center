@@ -29,6 +29,8 @@ object TestTags {
     const val MEDS_EDITOR_PERIOD_PREFIX = "med-editor-period-"
     const val MEDS_EDITOR_DAY_PREFIX = "med-editor-day-"
     const val MEDS_EDITOR_NOTES = "med-editor-notes"
+    const val MEDS_EDITOR_REMINDERS_SWITCH = "med-editor-reminders-switch"
+    const val MEDS_EDITOR_REMINDER_TIME_PREFIX = "med-editor-reminder-time-"
 
     const val EDITOR_SAVE = "editor-save"
     const val EDITOR_DELETE = "editor-delete"
