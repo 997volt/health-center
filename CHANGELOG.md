@@ -15,6 +15,10 @@
 - An active medication has a **Past dose** action: choose a date up to today (yesterday by
   default), a scheduled dose slot, and a time (prefilled from that dose's reminder when set).
   Unscheduled days, already-recorded slots and future times cannot be saved.
+- Active medication cards open a full history, where a past dose's time can be corrected or the
+  dose deleted with Undo. Archived history stays read-only with Restore.
+- Reminder delivery is inexact: Android may deliver up to about an hour late, longer in Doze or
+  battery saver, and the editor says so.
 
 ## 0.5.0 — 2026-12-03
 

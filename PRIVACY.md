@@ -50,11 +50,11 @@ asks for the notification permission (Android 13+) and schedules one local notif
 scheduled dose. The app can show the medication name, dose and time on the unlocked device; the
 lock-screen version is deliberately generic. Tapping a reminder opens the Meds tab.
 
-Reminders are scheduled with Android's inexact alarms, so the system may deliver them a few
-minutes late (for example in Doze or battery-saver mode). `RECEIVE_BOOT_COMPLETED` is used only to
-rebuild the alarms after a reboot; a wall-clock or time-zone change rebuilds them too. There is no
-reminder server, no push service and no network request. Taking a dose or turning reminders off
-cancels the relevant alarm and notification.
+Reminders are scheduled with Android's inexact alarms, so the system may deliver them up to about
+an hour late, and longer in Doze or battery-saver mode. They are scheduling aids, not time-critical
+alarms. `RECEIVE_BOOT_COMPLETED` is used only to rebuild the alarms after a reboot; a wall-clock or
+time-zone change rebuilds them too. There is no reminder server, no push service and no network
+request. Taking a dose or turning reminders off cancels the relevant alarm and notification.
 
 ## Permissions
 
@@ -102,8 +102,9 @@ The app is a personal record, not a medical device, and is not directed at child
 ## Medical note
 
 Health Center does not diagnose, treat, or give emergency guidance. Medication tracking is a
-log, not a prescription, reminder or interaction checker. Talk to a qualified clinician about
-what readings or medications mean for you.
+log, not a prescription, diagnosis or interaction checker; dose reminders are local scheduling
+aids, not medical advice. Talk to a qualified clinician about what readings or medications mean
+for you.
 
 ## Contact
 

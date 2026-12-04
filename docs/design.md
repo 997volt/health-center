@@ -5,8 +5,8 @@ you take. It is designed to feel like a sibling of `997volt/workout`, not a gene
 fitness template.
 
 > **Status:** 0.5.0 released, including encrypted storage and the one-file whole-data backup.
-> See the [README](../README.md) for build, test and privacy details. The requested changes for the next release are specified in
-> [PLANNED_CHANGES.md](PLANNED_CHANGES.md) and are **not** implemented yet.
+> **Unreleased on `main`:** local dose reminders, notification settings feedback and Past dose
+> backfill (Room v4). See the [README](../README.md) for build, test and privacy details.
 
 ## Product intent
 
@@ -135,11 +135,13 @@ button, borrowing the flow shape of the workout measurement editor.
   read-only dose history with **Restore**.
 - Empty state: “No medications yet” with **Add medication**.
 - The editor asks for name (required), dose (optional), count + period, the assigned days for
-  weekly/monthly, and notes (optional). Saving validates and trims; closing a dirty form asks
-  before discarding. A medication with recorded doses can only be **archived**; a medication with
-  no doses can be deleted. Deleting history is not offered anywhere: only clearing the app's data
-  removes it.
-- There are no reminders or notifications.
+  weekly/monthly, optional reminder times, and notes (optional). Saving validates and trims;
+  closing a dirty form asks before discarding. A medication with recorded doses can only be
+  **archived**; a medication with no doses can be deleted.
+- Active medication cards open a full history and offer **Past dose**. Past doses can be corrected
+  or deleted from the active history; archived history stays read-only with Restore.
+- Reminders are optional local notifications; the notification permission is requested only when
+  they are enabled.
 
 ### Settings
 
@@ -211,8 +213,9 @@ block saving.
 
 The scheduler computes the next occurrence per active slot, skipping doses that are already taken,
 and installs one inexact `AlarmManager` alarm per slot. Inexact alarms avoid the exact-alarm
-permission and Play restriction; Android may deliver a reminder a few minutes late, which is
-documented in the app. A fired alarm re-checks the current medication, schedule and recorded dose
+permission and Play restriction; Android may deliver a reminder up to about an hour late (and
+longer in Doze or battery saver), which is stated in the editor. A fired alarm re-checks the
+current medication, schedule and recorded dose
 before notifying, then schedules the next occurrence. Boot, wall-clock and time-zone changes
 reschedule every medication.
 

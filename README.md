@@ -95,8 +95,8 @@ classifications and no target bands. It is a record, not a diagnosis.
   `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. The built package also carries
   the signature-level AndroidX receiver permission. `tools/verify-release-permissions.sh` fails
   CI if any other permission, especially `INTERNET`, appears in an APK.
-- Dose reminders are local notifications. They are scheduled with Android's inexact alarms, may
-  be delayed by battery optimisation, and never leave the device.
+- Dose reminders are local notifications. They use Android's inexact alarms, so they can arrive
+  up to about an hour late (longer in Doze or battery saver), and never leave the device.
 - Android backup and device-to-device transfer are excluded in
   `data_extraction_rules.xml` and `backup_rules.xml`.
 - Readings, medication names/doses/schedules/reminder times/notes, and recorded doses live in

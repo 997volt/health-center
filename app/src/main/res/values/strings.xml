@@ -270,7 +270,7 @@
     <string name="past_dose_save">Save dose</string>
     <string name="past_dose_recorded">Past dose recorded.</string>
     <string name="medications_reminders_summary">Reminders · %1$s</string>
-    <string name="medication_reminders_hint">Local notifications at the times below.</string>
+    <string name="medication_reminders_hint">Local notifications; Android may deliver them up to an hour late.</string>
     <string name="medication_reminder_time">Reminder time</string>
     <string name="medication_reminder_dose_time">Dose %1$d — time</string>
     <string name="medication_reminder_time_title">Reminder time</string>

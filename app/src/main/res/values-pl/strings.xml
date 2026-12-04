@@ -292,7 +292,7 @@
     <string name="past_dose_save">Zapisz dawkę</string>
     <string name="past_dose_recorded">Zapisano minioną dawkę.</string>
     <string name="medications_reminders_summary">Przypomnienia · %1$s</string>
-    <string name="medication_reminders_hint">Lokalne powiadomienia o podanych godzinach.</string>
+    <string name="medication_reminders_hint">Lokalne powiadomienia; Android może dostarczyć je nawet godzinę później.</string>
     <string name="medication_reminder_time">Godzina przypomnienia</string>
     <string name="medication_reminder_dose_time">Dawka %1$d — godzina</string>
     <string name="medication_reminder_time_title">Godzina przypomnienia</string>
