@@ -70,7 +70,8 @@ other permission, especially `android.permission.INTERNET`, appears in a built A
 Readings can be deleted one at a time or all at once from Settings. A medication with no
 recorded doses can be deleted from its editor. A medication with recorded doses is archived
 instead: it leaves the active list but keeps every dose, and can be restored from its history.
-History is never deleted from within the app. Clearing the app's data or uninstalling removes the
+An individual past dose can be deleted from an active medication's history with Undo; archived
+histories are read-only until restored. Clearing the app's data or uninstalling removes the
 database and the wrapped key. If the encrypted database cannot be opened, the recovery screen can
 erase the app's data; it asks for confirmation first. Each deletion or archive asks for
 confirmation.
