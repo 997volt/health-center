@@ -86,6 +86,7 @@ class MedicationsScreenTest {
         onRemoveDose: (Medication, MedicationIntake) -> Unit = { _, _ -> },
         onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit = { _, _, _, _ -> },
         onOpenHistory: (Medication) -> Unit = {},
+        notificationsAvailable: Boolean = true,
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -101,6 +102,7 @@ class MedicationsScreenTest {
                         onRemoveDose = onRemoveDose,
                         onMarkPastDose = onMarkPastDose,
                         onOpenHistory = onOpenHistory,
+                        notificationsAvailable = notificationsAvailable,
                     )
                 }
             }
@@ -298,6 +300,28 @@ class MedicationsScreenTest {
         compose.onNodeWithTag("${TestTags.MEDS_HISTORY_PREFIX}${medication.id}").performClick()
 
         assertThat(opened?.id).isEqualTo(medication.id)
+    }
+
+    @Test
+    fun remindersShowWhenNotificationsAreUnavailable() {
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                active = listOf(
+                    item(
+                        medication.copy(
+                            remindersEnabled = true,
+                            reminderTimes = listOf(LocalTime.of(8, 0)),
+                        ),
+                    ),
+                ),
+            ),
+            notificationsAvailable = false,
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasText("Notifications off"))
+        compose.onNodeWithText("Notifications off").assertIsDisplayed()
     }
 
     @Test

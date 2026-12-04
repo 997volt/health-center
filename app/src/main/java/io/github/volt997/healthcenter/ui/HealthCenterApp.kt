@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,6 +31,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +94,17 @@ fun HealthCenterApp(
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val context = LocalContext.current
+    var notificationsAvailable by remember { mutableStateOf(ReminderNotifications.canPost(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAvailable = ReminderNotifications.canPost(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val readingSaved = stringResource(R.string.message_reading_saved)
     val saveFailed = stringResource(R.string.message_save_failed)
     val readingDeleted = stringResource(R.string.message_reading_deleted)
@@ -421,6 +436,7 @@ fun HealthCenterApp(
                     onEdit = { openMedication(it) },
                     onOpenArchived = { historyId = it.id },
                     onOpenHistory = { historyId = it.id },
+                    notificationsAvailable = notificationsAvailable,
                     onMark = viewModel::markDose,
                     onChangeTime = viewModel::changeDoseTime,
                     onRemoveDose = ::removeDoseWithUndo,

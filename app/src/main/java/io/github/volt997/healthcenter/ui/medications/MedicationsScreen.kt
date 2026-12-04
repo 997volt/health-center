@@ -108,6 +108,7 @@ fun MedicationsScreen(
     onRemoveDose: (Medication, MedicationIntake) -> Unit,
     onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit,
     onOpenHistory: (Medication) -> Unit,
+    notificationsAvailable: Boolean,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -294,6 +295,7 @@ fun MedicationsScreen(
                     onRemove = { intake -> removeTarget = RemoveTarget(item.medication, intake) },
                     onAddPastDose = { pastDoseTarget = item.medication },
                     onOpenHistory = { onOpenHistory(item.medication) },
+                    notificationsAvailable = notificationsAvailable,
                 )
             }
 
@@ -414,6 +416,7 @@ private fun MedicationCard(
     onRemove: (MedicationIntake) -> Unit,
     onAddPastDose: () -> Unit,
     onOpenHistory: () -> Unit,
+    notificationsAvailable: Boolean,
 ) {
     val medication = item.medication
     val dosesToday = medication.dosesOn(today)
@@ -456,22 +459,34 @@ private fun MedicationCard(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                if (medication.remindersEnabled && medication.reminderTimes.isNotEmpty()) {
-                    Text(
-                        text = stringResource(
-                            R.string.medications_reminders_summary,
-                            medication.reminderTimes.joinToString(", ") {
-                                it.format(
-                                    java.time.format.DateTimeFormatter
-                                        .ofLocalizedTime(java.time.format.FormatStyle.SHORT)
-                                        .withLocale(locale),
-                                )
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                if (medication.remindersEnabled) {
+                    if (medication.reminderTimes.isNotEmpty()) {
+                        Text(
+                            text = stringResource(
+                                R.string.medications_reminders_summary,
+                                medication.reminderTimes.joinToString(", ") {
+                                    it.format(
+                                        java.time.format.DateTimeFormatter
+                                            .ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+                                            .withLocale(locale),
+                                    )
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    if (!notificationsAvailable) {
+                        Text(
+                            text = stringResource(
+                                R.string.medication_reminders_notifications_off_short,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
             }
             IconButton(
