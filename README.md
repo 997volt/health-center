@@ -69,20 +69,21 @@ before discarding it, and an existing reading can be deleted from the top bar.
 - **Language** follows the system by default, with a persisted choice between System, English,
   and Polski in Settings. Changing it reloads the app in the new language; both languages are
   declared in `res/xml/locales_config.xml` for Android's per-app language settings.
-- **Export and import** readings and medications as CSV through Android's file picker. The
-  readings export uses canonical units and quoted notes; the medication export carries the
-  schedule, the archive state and every recorded dose with its date and time. Imports add the
-  file's valid rows and report how many malformed rows were skipped; a medication file merges by
-  name instead of replacing, so importing it twice is safe.
+- **Back up and restore** all readings, medications, reminder settings and doses as one
+  passphrase-protected (or deliberately unprotected) `.hcb` file through Android's file picker.
+  Import merges by reading time/metric and medication name, so importing the same file twice is
+  safe; it never deletes or overwrites existing data.
 - **Delete all** readings with a confirmation dialog and a count of what will be removed.
 - **Medications**: each medication has a schedule — a count plus Daily, Weekly or Monthly, with
   weekly/monthly days assigned automatically and editable. A dose is the unit of record: a
   3 × daily medication shows three controls a day, each with its own time, and marking one leaves
   the others open. Marking asks for the time; a marked dose can be given a new time or removed
   only through its menu and a confirmation, with Undo. Every card shows the last 30 days of
-  doses, and the top of the tab summarises doses taken today. Deleting a medication with doses
-  archives it instead: an Archived section keeps its full read-only history and can restore it.
-  Only a medication with no doses can be deleted, and no UI path deletes dose history.
+  doses, and the top of the tab summarises doses taken today. A medication can opt into local
+  dose reminders, and an active card can record a **Past dose** for a missed day. Active cards
+  also open a full history where a dose time can be corrected or the dose deleted with Undo.
+  Deleting a medication with doses archives it instead: an Archived section keeps its full
+  read-only history and can restore it. Only a medication with no doses can be deleted outright.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
 classifications and no target bands. It is a record, not a diagnosis.
@@ -163,7 +164,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 168 tests plus an instrumentation suite for launch, encryption,
+The unit suite currently has 178 tests plus an instrumentation suite for launch, encryption,
 migration and backup; the migration tests run in the unit suite against real v1 and v2 database
 files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
 reports the exact count.
