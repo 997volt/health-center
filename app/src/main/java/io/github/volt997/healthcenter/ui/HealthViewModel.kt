@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.ui
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.volt997.healthcenter.HealthCenterApplication
@@ -555,7 +556,13 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                     val input = getApplication<Application>().contentResolver.openInputStream(uri)
                         ?: throw IOException("Could not open the selected file")
                     val payload = input.use { app.backup.read(it, passphrase) }
-                    app.backup.import(payload)
+                    val imported = app.backup.import(payload)
+                    // The import transaction has committed. Rebuild the alarm set for every
+                    // imported medication; a failure must not turn a successful data import
+                    // into a failed one.
+                    runCatching { app.reminders.rescheduleAll() }
+                        .onFailure { Log.e("HealthViewModel", "Could not reschedule reminders", it) }
+                    imported
                 }
                 onImported(counts)
             } catch (cancelled: CancellationException) {

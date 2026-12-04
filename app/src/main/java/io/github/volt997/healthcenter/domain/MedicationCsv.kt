@@ -79,6 +79,7 @@ object MedicationCsv {
         val medications: Int,
         val marks: Int,
         val skipped: Int,
+        val medicationsWithReminders: Int = 0,
     )
 
     fun encode(export: Export): String = buildString {

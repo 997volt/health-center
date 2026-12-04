@@ -114,12 +114,14 @@ class MedicationRepository(private val dao: MedicationDao) {
         }
 
         var medications = 0
+        var withReminders = 0
         decoded.medications.forEach { medication ->
             if (byName.containsKey(medication.name)) return@forEach
             val id = dao.insertMedication(medication.toEntity())
             check(id != -1L) { "Could not insert ${medication.name}" }
             byName[medication.name] = medication.copy(id = id)
             medications++
+            if (medication.remindersEnabled) withReminders++
         }
 
         var marks = 0
@@ -152,6 +154,7 @@ class MedicationRepository(private val dao: MedicationDao) {
             medications = medications,
             marks = marks,
             skipped = skipped,
+            medicationsWithReminders = withReminders,
         )
     }
 }

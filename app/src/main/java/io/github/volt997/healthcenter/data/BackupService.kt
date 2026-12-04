@@ -31,6 +31,7 @@ data class BackupImportCounts(
     val medicationsAdded: Int,
     val dosesAdded: Int,
     val rowsSkipped: Int,
+    val medicationsWithReminders: Int = 0,
 )
 
 /**
@@ -112,6 +113,7 @@ class BackupService(
                 rowsSkipped = decodedReadings.skipped +
                     (decodedReadings.readings.size - toInsert.size) +
                     medicationCounts.skipped,
+                medicationsWithReminders = medicationCounts.medicationsWithReminders,
             )
         }
     }

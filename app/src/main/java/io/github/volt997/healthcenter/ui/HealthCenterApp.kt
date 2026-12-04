@@ -31,7 +31,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalContext
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
@@ -75,6 +77,7 @@ fun HealthCenterApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val context = LocalContext.current
     val readingSaved = stringResource(R.string.message_reading_saved)
     val saveFailed = stringResource(R.string.message_save_failed)
     val readingDeleted = stringResource(R.string.message_reading_deleted)
@@ -418,13 +421,23 @@ fun HealthCenterApp(
                             uri = uri,
                             passphrase = passphrase,
                             onImported = { counts ->
+                                val imported = resources.getString(
+                                    R.string.settings_backup_imported,
+                                    counts.readingsAdded,
+                                    counts.medicationsAdded,
+                                    counts.dosesAdded,
+                                )
                                 showMessage(
-                                    resources.getString(
-                                        R.string.settings_backup_imported,
-                                        counts.readingsAdded,
-                                        counts.medicationsAdded,
-                                        counts.dosesAdded,
-                                    ),
+                                    if (
+                                        counts.medicationsWithReminders > 0 &&
+                                        !ReminderNotifications.canPost(context)
+                                    ) {
+                                        imported + " " + resources.getString(
+                                            R.string.settings_backup_reminders_notifications_off,
+                                        )
+                                    } else {
+                                        imported
+                                    },
                                 )
                             },
                             onFailed = { showMessage(backupImportFailed) },

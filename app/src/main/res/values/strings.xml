@@ -322,6 +322,7 @@
     <string name="settings_backup_exported">Backup exported.</string>
     <string name="settings_backup_export_failed">Could not export the backup.</string>
     <string name="settings_backup_imported">Backup imported. Readings: %1$d; medications: %2$d; doses: %3$d.</string>
+    <string name="settings_backup_reminders_notifications_off">Reminders were imported, but notifications are off. Allow notifications in Android settings to receive them.</string>
     <string name="settings_backup_import_failed">Could not import the backup. Check the passphrase and the file.</string>
     <string name="database_unavailable_title">Can’t open your data</string>
     <string name="database_unavailable_key">The key that opens this database is missing from this device, so the database cannot be opened.</string>
