@@ -1,16 +1,29 @@
 package io.github.volt997.healthcenter.ui
 
+import android.app.AlarmManager
+import android.net.Uri
 import android.os.Looper
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.HealthCenterApplication
+import io.github.volt997.healthcenter.data.BackupImportCounts
+import io.github.volt997.healthcenter.data.BackupService
+import io.github.volt997.healthcenter.data.MedicationRepository
+import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
 import io.github.volt997.healthcenter.domain.AppLanguage
+import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -143,6 +156,61 @@ class HealthViewModelTest {
         assertThat(application.medications.intakes.first { it.isEmpty() }).isEmpty()
         assertThat(viewModel.medicationActionFailed.value).isTrue()
         assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+    }
+
+    @Test
+    fun importingABackupSchedulesItsReminder() = runTest {
+        val source = Room.inMemoryDatabaseBuilder(application, HealthDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val reminderTime = LocalTime.now().plusHours(1)
+            .format(DateTimeFormatter.ofPattern("HH:mm"))
+        try {
+            source.medicationDao().insertMedication(
+                MedicationEntity(
+                    name = "Imported-${System.nanoTime()}",
+                    createdAt = 1_000L,
+                    times = 1,
+                    period = FrequencyPeriod.DAILY.name,
+                    remindersEnabled = true,
+                    reminderTimes = reminderTime,
+                ),
+            )
+            val sourceService = BackupService(
+                source,
+                MedicationRepository(source.medicationDao()),
+                "test",
+            )
+            val out = ByteArrayOutputStream()
+            BackupContainer.write(out, sourceService.snapshot(), null)
+            val file = File(application.cacheDir, "reminder-import-${System.nanoTime()}.hcb")
+            file.writeBytes(out.toByteArray())
+            try {
+                val alarmManager = application.getSystemService(AlarmManager::class.java)
+                val before = shadowOf(alarmManager).scheduledAlarms.size
+                var imported: BackupImportCounts? = null
+                var failed: Throwable? = null
+                viewModel.importBackup(
+                    uri = Uri.fromFile(file),
+                    passphrase = null,
+                    onImported = { imported = it },
+                    onFailed = { failed = it },
+                )
+                repeat(100) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    if (imported != null || failed != null) return@repeat
+                    Thread.sleep(10)
+                }
+                assertThat(failed).isNull()
+                assertThat(imported?.medicationsWithReminders).isEqualTo(1)
+                assertThat(shadowOf(alarmManager).scheduledAlarms.size)
+                    .isGreaterThan(before)
+            } finally {
+                file.delete()
+            }
+        } finally {
+            source.close()
+        }
     }
 
     @Test
