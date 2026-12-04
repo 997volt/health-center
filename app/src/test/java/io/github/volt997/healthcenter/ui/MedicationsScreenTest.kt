@@ -84,6 +84,7 @@ class MedicationsScreenTest {
         onMark: (Medication, Int, Instant) -> Unit = { _, _, _ -> },
         onChangeTime: (Medication, MedicationIntake, Instant) -> Unit = { _, _, _ -> },
         onRemoveDose: (Medication, MedicationIntake) -> Unit = { _, _ -> },
+        onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit = { _, _, _, _ -> },
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -97,6 +98,7 @@ class MedicationsScreenTest {
                         onMark = onMark,
                         onChangeTime = onChangeTime,
                         onRemoveDose = onRemoveDose,
+                        onMarkPastDose = onMarkPastDose,
                     )
                 }
             }
@@ -279,6 +281,63 @@ class MedicationsScreenTest {
         )
 
         compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
+    }
+
+    @Test
+    fun aPastDoseDefaultsToYesterdayAndCanBeSaved() {
+        var savedDate: LocalDate? = null
+        var savedSlot: Int? = null
+        var savedInstant: Instant? = null
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                active = listOf(item()),
+            ),
+            onMarkPastDose = { _, date, slot, instant ->
+                savedDate = date
+                savedSlot = slot
+                savedInstant = instant
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}"))
+        compose.onNodeWithTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}").performClick()
+        compose.onNodeWithText(context.getString(R.string.past_dose_title)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_SAVE).performClick()
+
+        assertThat(savedDate).isEqualTo(today.minusDays(1))
+        assertThat(savedSlot).isEqualTo(0)
+        assertThat(savedInstant?.atZone(ZoneId.systemDefault())?.toLocalDate())
+            .isEqualTo(today.minusDays(1))
+    }
+
+    @Test
+    fun aDayWithNoScheduledDoseCannotBeSavedAsPast() {
+        val yesterday = today.minusDays(1)
+        val unassignedDay = (yesterday.dayOfWeek.value % 7) + 1
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                active = listOf(
+                    item(
+                        medication.copy(
+                            times = 1,
+                            period = FrequencyPeriod.WEEKLY,
+                            days = listOf(unassignedDay),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}"))
+        compose.onNodeWithTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}").performClick()
+
+        compose.onNodeWithText(context.getString(R.string.past_dose_no_schedule))
+            .assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_SAVE).assertIsNotEnabled()
     }
 
     @Test

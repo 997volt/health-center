@@ -105,6 +105,7 @@ fun MedicationsScreen(
     onMark: (Medication, Int, Instant) -> Unit,
     onChangeTime: (Medication, MedicationIntake, Instant) -> Unit,
     onRemoveDose: (Medication, MedicationIntake) -> Unit,
+    onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -123,6 +124,7 @@ fun MedicationsScreen(
     var archivedExpanded by rememberSaveable { mutableStateOf(false) }
     var timeTarget by remember { mutableStateOf<TimeTarget?>(null) }
     var removeTarget by remember { mutableStateOf<RemoveTarget?>(null) }
+    var pastDoseTarget by remember { mutableStateOf<Medication?>(null) }
 
     val totalDoses = state.active.sumOf { it.medication.dosesOn(today) }
     val takenDoses = state.active.sumOf { item ->
@@ -191,6 +193,23 @@ fun MedicationsScreen(
         R.string.medications_today_date,
         DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(today),
     ).uppercase(locale)
+
+    pastDoseTarget?.let { medication ->
+        PastDoseDialog(
+            medication = medication,
+            intakes = state.itemFor(medication.id)
+                ?.intakesByDay?.values?.flatten().orEmpty(),
+            today = today,
+            now = now,
+            zone = zone,
+            locale = locale,
+            onDismiss = { pastDoseTarget = null },
+            onSave = { date, slot, instant ->
+                pastDoseTarget = null
+                onMarkPastDose(medication, date, slot, instant)
+            },
+        )
+    }
 
     LazyColumn(
         modifier = modifier
@@ -271,6 +290,7 @@ fun MedicationsScreen(
                         timeTarget = TimeTarget(item.medication, today, intake.slotIndex, intake)
                     },
                     onRemove = { intake -> removeTarget = RemoveTarget(item.medication, intake) },
+                    onAddPastDose = { pastDoseTarget = item.medication },
                 )
             }
 
@@ -389,6 +409,7 @@ private fun MedicationCard(
     onMark: (Int) -> Unit,
     onChangeTime: (MedicationIntake) -> Unit,
     onRemove: (MedicationIntake) -> Unit,
+    onAddPastDose: () -> Unit,
 ) {
     val medication = item.medication
     val dosesToday = medication.dosesOn(today)
@@ -533,12 +554,27 @@ private fun MedicationCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.medications_last_30_days),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.medications_last_30_days),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = onAddPastDose,
+                modifier = Modifier.testTag(TestTags.MEDS_PAST_DOSE_PREFIX + medication.id),
+            ) {
+                Text(
+                    text = stringResource(R.string.medication_past_dose),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         MedicationStrip(
             item = item,

@@ -276,6 +276,16 @@
     <string name="medication_error_times_range">Wybierz liczbę od 1 do %1$d.</string>
     <string name="medication_error_reminder_count">Ustaw godzinę przypomnienia dla każdej dawki.</string>
     <string name="medication_reminders">Przypomnienia</string>
+    <string name="medication_past_dose">Miniona dawka</string>
+    <string name="past_dose_title">Zapisz minioną dawkę</string>
+    <string name="past_dose_date">Data</string>
+    <string name="past_dose_slot">Dawka %1$d</string>
+    <string name="past_dose_time">Godzina</string>
+    <string name="past_dose_no_schedule">W tym dniu nie zaplanowano dawki.</string>
+    <string name="past_dose_already">Ta dawka jest już zapisana.</string>
+    <string name="past_dose_future">Wybierz godzinę, która już minęła.</string>
+    <string name="past_dose_save">Zapisz dawkę</string>
+    <string name="past_dose_recorded">Zapisano minioną dawkę.</string>
     <string name="medications_reminders_summary">Przypomnienia · %1$s</string>
     <string name="medication_reminders_hint">Lokalne powiadomienia o podanych godzinach.</string>
     <string name="medication_reminder_time">Godzina przypomnienia</string>

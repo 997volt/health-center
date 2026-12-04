@@ -254,6 +254,16 @@
     <string name="medication_error_times_range">Choose a number from 1 to %1$d.</string>
     <string name="medication_error_reminder_count">Set a reminder time for every dose.</string>
     <string name="medication_reminders">Reminders</string>
+    <string name="medication_past_dose">Past dose</string>
+    <string name="past_dose_title">Record a past dose</string>
+    <string name="past_dose_date">Date</string>
+    <string name="past_dose_slot">Dose %1$d</string>
+    <string name="past_dose_time">Time</string>
+    <string name="past_dose_no_schedule">No dose is scheduled on this day.</string>
+    <string name="past_dose_already">This dose is already recorded.</string>
+    <string name="past_dose_future">Choose a time that has already passed.</string>
+    <string name="past_dose_save">Save dose</string>
+    <string name="past_dose_recorded">Past dose recorded.</string>
     <string name="medications_reminders_summary">Reminders · %1$s</string>
     <string name="medication_reminders_hint">Local notifications at the times below.</string>
     <string name="medication_reminder_time">Reminder time</string>

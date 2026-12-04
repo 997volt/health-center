@@ -93,6 +93,7 @@ fun HealthCenterApp(
     val medicationRestored = stringResource(R.string.message_medication_restored)
     val medicationActionFailedMessage = stringResource(R.string.message_medication_action_failed)
     val medicationDoseRemoved = stringResource(R.string.medication_dose_removed)
+    val pastDoseRecorded = stringResource(R.string.past_dose_recorded)
     val undoLabel = stringResource(R.string.action_undo)
 
     var historyFilterName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -386,6 +387,11 @@ fun HealthCenterApp(
                                     viewModel.restoreRemovedDose(removed)
                                 }
                             }
+                        }
+                    },
+                    onMarkPastDose = { medication, date, slot, instant ->
+                        viewModel.markPastDose(medication, date, slot, instant) {
+                            showMessage(pastDoseRecorded)
                         }
                     },
                 )
