@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.volt997.healthcenter.HealthCenterApplication
 import io.github.volt997.healthcenter.data.BackupImportCounts
 import io.github.volt997.healthcenter.data.BackupPreview
+import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.BackupPayload
@@ -459,6 +460,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setLanguage(language: AppLanguage) {
         app.preferences.setLanguage(language)
+        // Notification channels and content are built outside the activity, so refresh the
+        // channel's localized name/description after the preference is durable.
+        ReminderNotifications.ensureChannel(app)
     }
 
     /** Writes one whole-data `.hcb` backup. A null passphrase means an unprotected file. */

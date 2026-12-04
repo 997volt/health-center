@@ -8,12 +8,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
+import android.os.LocaleList
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.volt997.healthcenter.MainActivity
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.domain.Medication
 import java.time.Instant
 import java.time.ZoneId
@@ -31,15 +34,27 @@ object ReminderNotifications {
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val localized = localizedContext(context)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            context.getString(R.string.reminder_channel_name),
+            localized.getString(R.string.reminder_channel_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = context.getString(R.string.reminder_channel_description)
+            description = localized.getString(R.string.reminder_channel_description)
             setShowBadge(true)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    /** Applies the saved in-app language to the receiver/application context. */
+    fun localizedContext(context: Context): Context {
+        val systemLocales = context.resources.configuration.locales
+        val systemLocale = if (systemLocales.isEmpty) Locale.getDefault() else systemLocales[0]
+        val locale = HealthPreferences.readLanguage(context).effectiveLocale(systemLocale)
+        val configuration = Configuration(context.resources.configuration).apply {
+            setLocales(LocaleList(locale))
+        }
+        return context.createConfigurationContext(configuration)
     }
 
     fun canPost(context: Context): Boolean {
@@ -64,7 +79,8 @@ object ReminderNotifications {
         scheduledAtMillis: Long,
     ) {
         if (!canPost(context)) return
-        val locale = context.resources.configuration.locales.let {
+        val localized = localizedContext(context)
+        val locale = localized.resources.configuration.locales.let {
             if (it.isEmpty) Locale.getDefault() else it[0]
         }
         val time = Instant.ofEpochMilli(scheduledAtMillis)
@@ -73,7 +89,7 @@ object ReminderNotifications {
         val dose = if (medication.period == io.github.volt997.healthcenter.domain.FrequencyPeriod.DAILY &&
             medication.times > 1
         ) {
-            context.getString(R.string.reminder_notification_dose, slotIndex + 1, medication.times)
+            localized.getString(R.string.reminder_notification_dose, slotIndex + 1, medication.times)
         } else {
             null
         }
@@ -89,8 +105,8 @@ object ReminderNotifications {
             .setContentIntent(contentIntent(context))
         val publicNotification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.reminder_notification_title))
-            .setContentText(context.getString(R.string.reminder_notification_public))
+            .setContentTitle(localized.getString(R.string.reminder_notification_title))
+            .setContentText(localized.getString(R.string.reminder_notification_public))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
