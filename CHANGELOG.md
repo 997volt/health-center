@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-04
 
 - Optional local dose reminders per medication. Daily schedules get one reminder time per dose;
   weekly/monthly schedules get one time on each assigned day. Reminder times are editable and

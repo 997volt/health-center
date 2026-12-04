@@ -6,8 +6,9 @@
 > medication CSV export/import. The 0.3.0 AAB is attached to the GitHub v0.3.0 release. The
 > **0.4.0** added the medication archive and removed the Settings bulk delete. The **0.5.0**
 > release (GitHub only, not submitted to Play) encrypts the database with SQLCipher and replaces
-> the separate readings/medications CSVs with one passphrase-optional `.hcb` backup. On
-> `main` but **not released**, optional local dose reminders add a notification permission and
+> the separate readings/medications CSVs with one passphrase-optional `.hcb` backup. The
+> **0.6.0** release (GitHub only, not submitted to Play) adds optional local dose reminders,
+> Past dose backfill and active medication history; it adds a notification permission and
 > boot-time alarm rescheduling. The data-deletion answers below reflect the current behaviour;
 > the listing copy, release notes and screenshots must be revisited before a Play submission.
 

@@ -33,7 +33,7 @@ identity for the app; losing it means installed builds cannot be updated in plac
 ```
 
 If `keystore.properties` is present, Gradle signs the release APK and AAB. Without it the release
-APK still builds unsigned. The release has R8 and resource shrinking enabled. The 0.5.0 APK is about 8.9 MB because it
+APK still builds unsigned. The release has R8 and resource shrinking enabled. The 0.6.0 APK is about 9 MB because it
 bundles SQLCipher's native library; the 0.4.0 build was about 1.4 MB. A jump beyond that needs
 investigating before publishing.
 
@@ -52,7 +52,7 @@ tools/verify-release-permissions.sh app/build/outputs/apk/release/app-release.ap
 The release must not contain `application-debuggable`, and the permission script must report no
 `INTERNET` and no permission beyond the AndroidX self permission. CI runs the same checks.
 
-Before tagging a 0.5.0 release, install the previous release, add a reading and a medication
+Before tagging a 0.6.0 release, install the previous release, add a reading and a medication
 dose, then install the new APK over it and confirm the data is present and the database file is
 SQLCipher-encrypted. The one-time upgrade is the highest-risk part of the release.
 
@@ -65,24 +65,24 @@ repository is MIT-licensed; see [LICENSE](../LICENSE) and
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Add the release to `CHANGELOG.md`.
 3. Build and verify.
-4. Commit, tag, and create the release (the example uses 0.5.0):
+4. Commit, tag, and create the release (the example uses 0.6.0):
 
 ```bash
-cp app/build/outputs/apk/release/app-release.apk dist/health-center-0.5.0.apk
-cp app/build/outputs/bundle/release/app-release.aab dist/health-center-0.5.0.aab
-(cd dist && sha256sum health-center-0.5.0.apk health-center-0.5.0.aab > SHA256SUMS.txt)
+cp app/build/outputs/apk/release/app-release.apk dist/health-center-0.6.0.apk
+cp app/build/outputs/bundle/release/app-release.aab dist/health-center-0.6.0.aab
+(cd dist && sha256sum health-center-0.6.0.apk health-center-0.6.0.aab > SHA256SUMS.txt)
 
-git tag -a v0.5.0 -m "Health Center 0.5.0"
-git push origin v0.5.0
-gh release create v0.5.0 \
-  --title "Health Center 0.5.0" \
+git tag -a v0.6.0 -m "Health Center 0.6.0"
+git push origin v0.6.0
+gh release create v0.6.0 \
+  --title "Health Center 0.6.0" \
   --notes-file release-notes.md \
-  dist/health-center-0.5.0.apk \
-  dist/health-center-0.5.0.aab \
+  dist/health-center-0.6.0.apk \
+  dist/health-center-0.6.0.aab \
   dist/SHA256SUMS.txt
 ```
 
-0.5.0 is the current release; bump `versionCode`/`versionName` before building, and do not
+0.6.0 is the current release; bump `versionCode`/`versionName` before building, and do not
 reuse an old tag for a new artifact.
 
 The APK is for direct installation. The AAB is for a store such as Google Play; it is not
