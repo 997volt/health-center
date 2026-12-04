@@ -14,7 +14,8 @@ time.
 > for Android 8.0+. The database is encrypted at rest, and Settings now exports one passphrase-
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
 > The separate readings/medications CSV actions are gone. **Unreleased on `main`:** optional local
-> dose reminders (Room v4), pending a future release.
+> dose reminders and a **Past dose** action for backfilling a missed dose (Room v4), pending a
+> future release.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -162,7 +163,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 164 tests plus an instrumentation suite for launch, encryption,
+The unit suite currently has 168 tests plus an instrumentation suite for launch, encryption,
 migration and backup; the migration tests run in the unit suite against real v1 and v2 database
 files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
 reports the exact count.

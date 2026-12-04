@@ -221,6 +221,15 @@ names the medication and time. Tapping opens Meds. Marking a dose, editing or ar
 medication, and disabling reminders cancel the affected alarms and notifications. There is no
 reminder server, no network path and no exact-alarm permission.
 
+## Past doses
+
+An active medication card offers **Past dose**. The dialog defaults to yesterday, allows a date up
+to today (ten years back), lists only the dose slots scheduled on that day, and prefills the time
+from the dose's reminder or the current time. A slot already recorded that day, a day with no
+scheduled dose, and a future time on today are rejected. The write path validates the same rules
+again, records the chosen local date and instant, and reschedules reminders; the card's 30-day strip
+shows the backfilled mark. The archived history remains read-only.
+
 ## Accessibility
 
 - Every field has a visible label, not just a placeholder.

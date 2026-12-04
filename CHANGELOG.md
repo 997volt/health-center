@@ -12,6 +12,9 @@
   is added; reminders never leave the device and may be delayed by Android battery optimisation.
 - Room v4 adds the reminder columns non-destructively. Older 0.5.0 backups still import because
   the medication CSV decodes the previous header with reminders off.
+- An active medication has a **Past dose** action: choose a date up to today (yesterday by
+  default), a scheduled dose slot, and a time (prefilled from that dose's reminder when set).
+  Unscheduled days, already-recorded slots and future times cannot be saved.
 
 ## 0.5.0 — 2026-12-03
 
