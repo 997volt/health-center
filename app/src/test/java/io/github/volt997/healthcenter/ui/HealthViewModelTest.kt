@@ -63,6 +63,64 @@ class HealthViewModelTest {
     }
 
     @Test
+    fun aPastDoseCanBeRecordedForItsActualDay() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 2),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-25T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+        val yesterday = LocalDate.of(2026, 5, 24)
+        val takenAt = yesterday.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant()
+        var recorded = false
+
+        viewModel.markPastDose(medication, yesterday, 1, takenAt) { recorded = true }
+
+        application.medications.intakes.first { rows -> rows.any { it.medicationId == id } }
+        repeat(50) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (recorded) return@repeat
+            Thread.sleep(10)
+        }
+        val intake = application.medications.intakes.first { rows ->
+            rows.any { it.medicationId == id }
+        }.first { it.medicationId == id }
+        assertThat(recorded).isTrue()
+        assertThat(intake.dueDate).isEqualTo(yesterday.toEpochDay())
+        assertThat(intake.slotIndex).isEqualTo(1)
+        assertThat(intake.takenAt).isEqualTo(takenAt)
+    }
+
+    @Test
+    fun aFutureDayCannotBeRecordedAsPast() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-25T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+
+        viewModel.markPastDose(
+            medication = medication,
+            dueDate = LocalDate.of(2026, 5, 26),
+            slotIndex = 0,
+            takenAt = Instant.parse("2026-05-26T09:00:00Z"),
+        )
+
+        assertThat(application.medications.intakes.first { it.isEmpty() }).isEmpty()
+        assertThat(viewModel.medicationActionFailed.value).isTrue()
+        assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+    }
+
+    @Test
     fun aRemovedDoseCanBeRestoredWithItsTime() = runTest {
         val id = application.database.medicationDao().insertMedication(
             MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 2),

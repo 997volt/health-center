@@ -275,6 +275,46 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Records a dose from a past day. The date must not be in the future and the slot must exist
+     * on that day's schedule; the taken instant must fall on the same local day. This is separate
+     * from [markDose], which always uses the day read at write time.
+     */
+    fun markPastDose(
+        medication: Medication,
+        dueDate: LocalDate,
+        slotIndex: Int,
+        takenAt: Instant,
+        onRecorded: () -> Unit = {},
+    ) {
+        if (!claimMedicationWrite(medication.id)) return
+        val today = LocalDate.now(clock)
+        val valid = !dueDate.isAfter(today) &&
+            slotIndex in 0 until medication.dosesOn(dueDate) &&
+            takenAt.atZone(clock.zone).toLocalDate() == dueDate
+        if (!valid) {
+            releaseMedicationWrite(medication.id)
+            _medicationActionFailed.value = true
+            return
+        }
+        viewModelScope.launch {
+            try {
+                if (app.medications.mark(medication.id, dueDate.toEpochDay(), slotIndex, takenAt)) {
+                    onRecorded()
+                } else {
+                    _medicationActionFailed.value = true
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _medicationActionFailed.value = true
+            } finally {
+                releaseMedicationWrite(medication.id)
+            }
+            runCatching { app.reminders.reschedule(medication.id) }
+        }
+    }
+
     /** Removes one dose after the UI has confirmed it; the caller receives it so it can be undone. */
     fun removeDose(
         medication: Medication,
