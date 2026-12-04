@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
@@ -59,6 +60,27 @@ class ReminderSchedulerTest {
         scheduler.reschedule(id)
 
         assertThat(shadowOf(alarmManager).scheduledAlarms).hasSize(2)
+    }
+
+    @Test
+    fun cancelAllKnownClearsTheScheduledAlarms() = runBlocking {
+        val first = LocalTime.now().plusMinutes(5).withSecond(0).withNano(0)
+        val id = database.medicationDao().insertMedication(
+            MedicationEntity(
+                name = "Metformin",
+                createdAt = 1_000,
+                times = 1,
+                period = "DAILY",
+                remindersEnabled = true,
+                reminderTimes = "$first",
+            ),
+        )
+        scheduler.reschedule(id)
+        assertThat(shadowOf(alarmManager).scheduledAlarms).hasSize(1)
+
+        scheduler.cancelAllKnown()
+
+        assertThat(shadowOf(alarmManager).scheduledAlarms).isEmpty()
     }
 
     @Test

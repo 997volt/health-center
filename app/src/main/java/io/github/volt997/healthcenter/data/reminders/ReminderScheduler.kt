@@ -26,6 +26,8 @@ class ReminderScheduler(
 ) {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
+    private val knownLock = Any()
+    private val knownMedicationIds = mutableSetOf<Long>()
 
     suspend fun rescheduleAll() {
         val db = database() ?: return
@@ -58,6 +60,17 @@ class ReminderScheduler(
         cancelNotifications(medicationId)
     }
 
+    /**
+     * Cancels every alarm this process knows about, used before the database is erased. The
+     * scheduler is process-local, so alarms from an earlier process are covered by the normal
+     * startup reschedule before a user can reach the erase action.
+     */
+    fun cancelAllKnown() {
+        val ids = synchronized(knownLock) { knownMedicationIds.toList() }
+        ids.forEach { cancel(it) }
+        synchronized(knownLock) { knownMedicationIds.clear() }
+    }
+
     private fun cancelAlarms(medicationId: Long) {
         for (slot in 0 until MedicationSchedule.MAX_DAILY_DOSES) {
             val pending = pendingIntent(medicationId, slot, 0, 0)
@@ -77,6 +90,7 @@ class ReminderScheduler(
         taken: Set<Pair<Long, Int>>,
         cancelNotifications: Boolean,
     ) {
+        synchronized(knownLock) { knownMedicationIds += medication.id }
         cancelAlarms(medication.id)
         if (cancelNotifications) cancelNotifications(medication.id)
         if (!medication.remindersEnabled || medication.isArchived) return

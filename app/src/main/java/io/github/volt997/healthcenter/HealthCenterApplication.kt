@@ -10,6 +10,7 @@ import io.github.volt997.healthcenter.data.reminders.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.data.MedicationRepository
@@ -67,16 +68,24 @@ open class HealthCenterApplication : Application() {
         }
         if (!shouldSchedule) return
         applicationScope.launch {
-            try {
-                reminders.rescheduleAll()
-            } catch (error: Exception) {
-                Log.e("HealthCenterApplication", "Could not schedule reminders", error)
-                synchronized(databaseLock) { remindersScheduled = false }
+            repeat(3) { attempt ->
+                try {
+                    reminders.rescheduleAll()
+                    return@launch
+                } catch (error: Exception) {
+                    Log.e("HealthCenterApplication", "Could not schedule reminders", error)
+                    if (attempt == 2) {
+                        synchronized(databaseLock) { remindersScheduled = false }
+                    } else {
+                        delay(15_000)
+                    }
+                }
             }
         }
     }
 
     fun eraseDatabase() = synchronized(databaseLock) {
+        reminders.cancelAllKnown()
         (cachedDatabaseState as? DatabaseState.Ready)?.database?.close()
         DatabaseBootstrap.erase(this)
         cachedDatabaseState = null
