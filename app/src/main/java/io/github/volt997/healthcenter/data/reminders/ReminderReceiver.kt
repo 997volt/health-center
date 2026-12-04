@@ -37,9 +37,14 @@ class ReminderReceiver : BroadcastReceiver() {
                 val taken = database.medicationDao()
                     .intakesForMedication(medicationId)
                     .any { it.dueDate == dueDate && it.slotIndex == slotIndex }
-                // Reschedule first: rescheduling cancels this medication's notifications, so
-                // showing first would immediately cancel the reminder we just posted.
-                app.reminders.reschedule(medicationId)
+                // Reschedule the next alarm without cancelling this medication's visible
+                // notifications. A scheduling failure must not suppress the reminder that
+                // just fired; log it and still show the notification.
+                runCatching {
+                    app.reminders.reschedule(medicationId, cancelNotifications = false)
+                }.onFailure { error ->
+                    Log.e(TAG, "Could not schedule the next dose reminder", error)
+                }
                 if (isStillScheduled && !taken && medication.remindersEnabled && !medication.isArchived) {
                     ReminderNotifications.show(
                         context = context,

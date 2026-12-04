@@ -36,11 +36,12 @@ class ReminderScheduler(
                 medication = medication.toDomain(),
                 taken = intakes[medication.id].orEmpty()
                     .mapTo(mutableSetOf()) { it.dueDate to it.slotIndex },
+                cancelNotifications = true,
             )
         }
     }
 
-    suspend fun reschedule(medicationId: Long) {
+    suspend fun reschedule(medicationId: Long, cancelNotifications: Boolean = true) {
         val db = database() ?: return
         val medication = db.medicationDao().medicationById(medicationId) ?: run {
             cancel(medicationId)
@@ -48,14 +49,25 @@ class ReminderScheduler(
         }
         val taken = db.medicationDao().intakesForMedication(medicationId)
             .mapTo(mutableSetOf()) { it.dueDate to it.slotIndex }
-        schedule(medication.toDomain(), taken)
+        schedule(medication.toDomain(), taken, cancelNotifications)
     }
 
+    /** Cancels both the alarms and the visible notification for a medication. */
     fun cancel(medicationId: Long) {
+        cancelAlarms(medicationId)
+        cancelNotifications(medicationId)
+    }
+
+    private fun cancelAlarms(medicationId: Long) {
         for (slot in 0 until MedicationSchedule.MAX_DAILY_DOSES) {
             val pending = pendingIntent(medicationId, slot, 0, 0)
             alarmManager?.cancel(pending)
             pending.cancel()
+        }
+    }
+
+    private fun cancelNotifications(medicationId: Long) {
+        for (slot in 0 until MedicationSchedule.MAX_DAILY_DOSES) {
             ReminderNotifications.cancel(appContext, medicationId, slot)
         }
     }
@@ -63,8 +75,10 @@ class ReminderScheduler(
     private fun schedule(
         medication: io.github.volt997.healthcenter.domain.Medication,
         taken: Set<Pair<Long, Int>>,
+        cancelNotifications: Boolean,
     ) {
-        cancel(medication.id)
+        cancelAlarms(medication.id)
+        if (cancelNotifications) cancelNotifications(medication.id)
         if (!medication.remindersEnabled || medication.isArchived) return
         val occurrences = ReminderSchedule.nextOccurrences(
             medication = medication,
