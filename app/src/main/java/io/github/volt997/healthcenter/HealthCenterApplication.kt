@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter
 
 import android.app.Application
+import android.util.Log
 import io.github.volt997.healthcenter.data.BackupService
 import io.github.volt997.healthcenter.data.crypto.DatabaseBootstrap
 import io.github.volt997.healthcenter.data.crypto.DatabaseState
@@ -16,6 +17,7 @@ import io.github.volt997.healthcenter.data.ReadingRepository
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 
 open class HealthCenterApplication : Application() {
+    private val databaseLock = Any()
     private var cachedDatabaseState: DatabaseState? = null
     private var remindersScheduled = false
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -29,34 +31,56 @@ open class HealthCenterApplication : Application() {
         ReminderNotifications.ensureChannel(this)
     }
 
-    /** Opens (and, on the first 0.5.0 launch, encrypts) the database. */
-    open fun databaseState(): DatabaseState = cachedDatabaseState
-        ?: DatabaseBootstrap.open(this).also {
+    /**
+     * Opens (and, on the first launch, encrypts) the database.
+     *
+     * Broadcast receivers now open the database from a worker thread at the same time as the
+     * activity can open it on the main thread. DatabaseBootstrap is not re-entrant (it can migrate
+     * and swap files), so every cache read/open goes through this lock. The scheduler itself runs
+     * after the lock is released.
+     */
+    open fun databaseState(): DatabaseState = synchronized(databaseLock) {
+        cachedDatabaseState ?: DatabaseBootstrap.open(this).also {
             cachedDatabaseState = it
             scheduleRemindersWhenReady(it)
         }
+    }
 
-    fun retryDatabase(): DatabaseState = DatabaseBootstrap.open(this).also {
-        cachedDatabaseState = it
-        scheduleRemindersWhenReady(it)
+    fun retryDatabase(): DatabaseState = synchronized(databaseLock) {
+        DatabaseBootstrap.open(this).also {
+            cachedDatabaseState = it
+            scheduleRemindersWhenReady(it)
+        }
     }
 
     fun databaseOrNull(): HealthDatabase? =
         (databaseState() as? DatabaseState.Ready)?.database
 
     private fun scheduleRemindersWhenReady(state: DatabaseState) {
-        if (state is DatabaseState.Ready && !remindersScheduled) {
-            remindersScheduled = true
-            applicationScope.launch {
-                runCatching { reminders.rescheduleAll() }
+        val shouldSchedule = synchronized(databaseLock) {
+            if (state is DatabaseState.Ready && !remindersScheduled) {
+                remindersScheduled = true
+                true
+            } else {
+                false
+            }
+        }
+        if (!shouldSchedule) return
+        applicationScope.launch {
+            try {
+                reminders.rescheduleAll()
+            } catch (error: Exception) {
+                Log.e("HealthCenterApplication", "Could not schedule reminders", error)
+                synchronized(databaseLock) { remindersScheduled = false }
             }
         }
     }
 
-    fun eraseDatabase() {
+    fun eraseDatabase() = synchronized(databaseLock) {
         (cachedDatabaseState as? DatabaseState.Ready)?.database?.close()
         DatabaseBootstrap.erase(this)
         cachedDatabaseState = null
+        remindersScheduled = false
     }
 
     val database: HealthDatabase
