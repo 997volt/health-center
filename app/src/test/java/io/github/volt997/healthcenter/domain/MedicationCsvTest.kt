@@ -53,6 +53,29 @@ class MedicationCsvTest {
     }
 
     @Test
+    fun reminderTimesSurviveTheNewCsvLayout() {
+        val withReminders = medication.copy(
+            period = FrequencyPeriod.DAILY,
+            times = 2,
+            days = emptyList(),
+            remindersEnabled = true,
+            reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
+        )
+
+        val decoded = MedicationCsv.decode(
+            MedicationCsv.encode(
+                MedicationCsv.Export(listOf(withReminders), emptyList()),
+            ),
+        )
+
+        assertThat(decoded.skipped).isEqualTo(0)
+        val restored = decoded.medications.single()
+        assertThat(restored.remindersEnabled).isTrue()
+        assertThat(restored.reminderTimes)
+            .containsExactly(LocalTime.of(8, 0), LocalTime.of(20, 0)).inOrder()
+    }
+
+    @Test
     fun aLegacyZeroPointFiveFileStillDecodes() {
         val legacy = "\uFEFF" + listOf(
             "kind,name,dose,times,period,days,notes,created_at,archived_at,due_date,slot_index,taken_at",
