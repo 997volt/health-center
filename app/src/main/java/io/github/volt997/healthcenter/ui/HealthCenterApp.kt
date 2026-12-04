@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Icon
@@ -64,6 +65,7 @@ fun HealthCenterApp(
     viewModel: HealthViewModel = viewModel(),
     onLanguageChanged: () -> Unit = {},
     initialTab: AppTab = AppTab.TODAY,
+    openMedsRequest: Int = 0,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editorOperation by viewModel.editorOperation.collectAsStateWithLifecycle()
@@ -72,6 +74,15 @@ fun HealthCenterApp(
     val pendingMedicationIds by viewModel.pendingMedicationIds.collectAsStateWithLifecycle()
     val medicationActionFailed by viewModel.medicationActionFailed.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(initialTab.name) }
+    var handledOpenMedsRequest by rememberSaveable { mutableIntStateOf(0) }
+    // A warm notification tap arrives through onNewIntent. Consume the request once so a
+    // rotation later does not pull the user back to Meds, while a new notification still does.
+    LaunchedEffect(openMedsRequest) {
+        if (openMedsRequest > handledOpenMedsRequest) {
+            handledOpenMedsRequest = openMedsRequest
+            selectedTabName = AppTab.MEDICATIONS.name
+        }
+    }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }

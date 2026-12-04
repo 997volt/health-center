@@ -8,6 +8,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
@@ -24,6 +25,8 @@ import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val openMedsRequest = mutableIntStateOf(0)
+
     companion object {
         const val EXTRA_ALLOW_SCREENSHOTS = "allow_screenshots"
         const val EXTRA_OPEN_MEDS = "open_meds"
@@ -54,7 +57,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_MEDS, false)) recreate()
+        if (intent.getBooleanExtra(EXTRA_OPEN_MEDS, false)) {
+            openMedsRequest.intValue += 1
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +78,9 @@ class MainActivity : ComponentActivity() {
         )
         val app = application as HealthCenterApplication
         val startOnMeds = intent?.getBooleanExtra(EXTRA_OPEN_MEDS, false) == true
+        if (startOnMeds) {
+            openMedsRequest.intValue = maxOf(openMedsRequest.intValue, 1)
+        }
         setContent {
             HealthCenterTheme {
                 when (val state = app.databaseState()) {
@@ -87,6 +95,7 @@ class MainActivity : ComponentActivity() {
                             HealthCenterApp(
                                 onLanguageChanged = ::recreate,
                                 initialTab = if (startOnMeds) AppTab.MEDICATIONS else AppTab.TODAY,
+                                openMedsRequest = openMedsRequest.intValue,
                             )
                         }
                     }
