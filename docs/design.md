@@ -254,5 +254,5 @@ shows the backfilled mark. The archived history remains read-only.
 
 - Accounts, sync, or cloud storage.
 - Medical interpretation, risk scores, or reference ranges.
-- Reminders, notifications, per-dose timing, and automatic due-day scheduling.
+- Reminders, notifications, per-dose timing, and automatic due-day scheduling. (Reminders and per-dose times shipped later; see above.)
 - Health Connect or wearable import.

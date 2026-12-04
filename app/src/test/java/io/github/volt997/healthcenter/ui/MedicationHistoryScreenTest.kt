@@ -140,6 +140,25 @@ class MedicationHistoryScreenTest {
     }
 
     @Test
+    fun anActiveHistoryCanChangeADoseTime() {
+        var changed: Instant? = null
+        history(
+            onRestore = null,
+            onChangeTime = { _, instant -> changed = instant },
+            onRemoveDose = { },
+        )
+
+        compose.onNodeWithTag("${TestTags.MEDS_HISTORY_DOSE_MENU_PREFIX}${intakes[0].id}")
+            .performClick()
+        compose.onNodeWithText(
+            compose.activity.getString(R.string.medication_change_time),
+        ).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.action_save)).performClick()
+
+        assertThat(changed).isNotNull()
+    }
+
+    @Test
     fun systemBackClosesTheHistoryInsteadOfTheApp() {
         var backed = false
         history(onBack = { backed = true })

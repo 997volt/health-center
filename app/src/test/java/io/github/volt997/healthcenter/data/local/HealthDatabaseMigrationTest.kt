@@ -64,6 +64,28 @@ class HealthDatabaseMigrationTest {
     }
 
     @Test
+    fun theVersion3FixtureMatchesTheCommittedSchema() {
+        assertThat(schemaHash(3)).isEqualTo(FIXTURE_V3_IDENTITY_HASH)
+    }
+
+    @Test
+    fun migratingVersion3KeepsTheMedicationAndAddsReminderDefaults() = runTest {
+        createVersion3Database()
+
+        val database = openDatabase()
+        try {
+            val medication = database.medicationDao().allMedications().single()
+            assertThat(medication.name).isEqualTo("Metformin")
+            assertThat(medication.remindersEnabled).isFalse()
+            assertThat(medication.reminderTimes).isEmpty()
+            assertThat(database.medicationDao().allIntakes()).hasSize(1)
+            assertThat(database.readingDao().observeAll().first()).hasSize(1)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun migratingVersion1KeepsReadingsAndCreatesTheMedicationTables() = runTest {
         createVersion1Database()
 
@@ -284,6 +306,27 @@ class HealthDatabaseMigrationTest {
         }
     }
 
+    private fun createVersion3Database() {
+        createVersion2Database()
+        val configuration = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(databaseName)
+            .callback(
+                object : SupportSQLiteOpenHelper.Callback(3) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                },
+            )
+            .build()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(configuration)
+        try {
+            val db = helper.writableDatabase
+            HealthDatabase.MIGRATION_2_3.migrate(db)
+            db.execSQL("PRAGMA user_version = 3")
+        } finally {
+            helper.close()
+        }
+    }
+
     private fun withDatabase(block: (SQLiteDatabase) -> Unit) {
         val file = context.getDatabasePath(databaseName)
         file.parentFile?.mkdirs()
@@ -298,5 +341,6 @@ class HealthDatabaseMigrationTest {
     private companion object {
         const val FIXTURE_V1_IDENTITY_HASH = "1a5a9ab85601ee2a2dc5de33374da032"
         const val FIXTURE_V2_IDENTITY_HASH = "562497bce34e5e3260ee98ee941bdf3c"
+        const val FIXTURE_V3_IDENTITY_HASH = "e21c79c3a5d1085e78157e59cfa718c7"
     }
 }
