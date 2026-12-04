@@ -67,7 +67,10 @@ object ReminderNotifications {
         ) {
             return false
         }
-        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return false
+        val channel = manager.getNotificationChannel(CHANNEL_ID)
+        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     @SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS and the channel state.

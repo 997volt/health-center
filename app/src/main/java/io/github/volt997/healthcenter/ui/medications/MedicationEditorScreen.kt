@@ -39,6 +39,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.MAX_MEDICATION_DOSAGE_LENGTH
@@ -64,6 +68,7 @@ import io.github.volt997.healthcenter.domain.MAX_MEDICATION_NOTES_LENGTH
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationField
 import io.github.volt997.healthcenter.domain.MedicationProblem
+import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.MedicationSchedule
 import io.github.volt997.healthcenter.domain.MedicationValidation
 import io.github.volt997.healthcenter.domain.validateMedication
@@ -101,6 +106,7 @@ fun MedicationEditorScreen(
     val initialId = initial?.id
     val focusManager = LocalFocusManager.current
     val locale = currentLocale()
+    val context = LocalContext.current
     var name by rememberSaveable(initialId) { mutableStateOf(initial?.name.orEmpty()) }
     var dosage by rememberSaveable(initialId) { mutableStateOf(initial?.dosage.orEmpty()) }
     var notes by rememberSaveable(initialId) { mutableStateOf(initial?.notes.orEmpty()) }
@@ -128,7 +134,6 @@ fun MedicationEditorScreen(
         )
     }
     var editingReminderSlot by remember { mutableStateOf<Int?>(null) }
-    var notificationsDenied by rememberSaveable(initialId) { mutableStateOf(false) }
     var createdAtMillis by rememberSaveable(initialId) {
         mutableLongStateOf(initial?.createdAt?.toEpochMilli() ?: System.currentTimeMillis())
     }
@@ -157,15 +162,27 @@ fun MedicationEditorScreen(
         reminderTimes = reminderTimes,
     )
     val shownValidation = if (attempted) validation else null
+    var notificationsAllowed by remember {
+        mutableStateOf(ReminderNotifications.canPost(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed = ReminderNotifications.canPost(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val expectedReminders = MedicationSchedule.reminderCount(
         period,
         times.trim().toIntOrNull()?.coerceAtLeast(1) ?: 1,
     )
-    val context = LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (!granted) notificationsDenied = true
+    ) {
+        notificationsAllowed = ReminderNotifications.canPost(context)
     }
 
     fun requestNotificationsIfNeeded() {
@@ -657,7 +674,7 @@ fun MedicationEditorScreen(
                                 }
                             }
                         }
-                        if (notificationsDenied) {
+                        if (!notificationsAllowed) {
                             Text(
                                 text = stringResource(
                                     R.string.medication_reminders_notifications_off,

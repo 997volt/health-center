@@ -25,6 +25,7 @@ import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.medications.MedicationEditorScreen
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.time.Instant
+import java.time.LocalTime
 import java.util.Locale
 import org.junit.After
 import org.junit.Before
@@ -169,6 +170,21 @@ class MedicationEditorScreenTest {
         assertThat(saved?.remindersEnabled).isTrue()
         assertThat(saved?.reminderTimes).hasSize(2)
         assertThat(saved?.reminderTimes?.distinct()).hasSize(2)
+    }
+
+    @Test
+    fun missingNotificationPermissionIsShownWhenRemindersAreEnabled() {
+        editor(
+            initial = initialMedication.copy(
+                remindersEnabled = true,
+                reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
+            ),
+        )
+
+        val warning = context.getString(R.string.medication_reminders_notifications_off)
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST)
+            .performScrollToNode(hasText(warning))
+        compose.onNodeWithText(warning).assertIsDisplayed()
     }
 
     @Test
