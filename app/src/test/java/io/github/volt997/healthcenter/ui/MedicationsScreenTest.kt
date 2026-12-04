@@ -358,6 +358,19 @@ class MedicationsScreenTest {
     }
 
     @Test
+    fun aPendingWriteDisablesThePastDoseAction() {
+        content(
+            state = MedicationsUiState(isLoading = false, active = listOf(item())),
+            pending = setOf(medication.id),
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}"))
+        compose.onNodeWithTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}")
+            .assertIsNotEnabled()
+    }
+
+    @Test
     fun remindersAreShownOnTheCard() {
         content(
             MedicationsUiState(

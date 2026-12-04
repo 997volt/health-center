@@ -581,6 +581,7 @@ private fun MedicationCard(
             )
             TextButton(
                 onClick = onAddPastDose,
+                enabled = !isPending,
                 modifier = Modifier.testTag(TestTags.MEDS_PAST_DOSE_PREFIX + medication.id),
             ) {
                 Text(

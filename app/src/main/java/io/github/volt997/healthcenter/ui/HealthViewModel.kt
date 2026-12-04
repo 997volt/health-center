@@ -290,10 +290,12 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         onRecorded: () -> Unit = {},
     ) {
         if (!claimMedicationWrite(medication.id)) return
-        val today = LocalDate.now(clock)
+        val now = Instant.now(clock)
+        val today = now.atZone(clock.zone).toLocalDate()
         val valid = !dueDate.isAfter(today) &&
             slotIndex in 0 until medication.dosesOn(dueDate) &&
-            takenAt.atZone(clock.zone).toLocalDate() == dueDate
+            takenAt.atZone(clock.zone).toLocalDate() == dueDate &&
+            !takenAt.isAfter(now)
         if (!valid) {
             releaseMedicationWrite(medication.id)
             _medicationActionFailed.value = true

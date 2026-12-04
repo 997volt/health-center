@@ -121,6 +121,31 @@ class HealthViewModelTest {
     }
 
     @Test
+    fun aFutureTimeOnTodayCannotBeRecordedAsPast() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-25T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+
+        viewModel.markPastDose(
+            medication = medication,
+            dueDate = LocalDate.of(2026, 5, 25),
+            slotIndex = 0,
+            takenAt = Instant.parse("2026-05-25T11:00:00Z"),
+        )
+
+        assertThat(application.medications.intakes.first { it.isEmpty() }).isEmpty()
+        assertThat(viewModel.medicationActionFailed.value).isTrue()
+        assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+    }
+
+    @Test
     fun aRemovedDoseCanBeRestoredWithItsTime() = runTest {
         val id = application.database.medicationDao().insertMedication(
             MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 2),
