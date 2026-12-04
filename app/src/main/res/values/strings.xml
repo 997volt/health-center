@@ -280,6 +280,8 @@
     <string name="reminder_notification_title">Medication reminder</string>
     <string name="reminder_notification_public">Open Health Center to see your medication.</string>
     <string name="reminder_notification_dose">Dose %1$d of %2$d</string>
+    <string name="reminder_action_taken">Taken</string>
+    <string name="reminder_action_snooze">Snooze 10 min</string>
     <string name="medication_error_reminder_duplicate">Each reminder needs a different time.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Choose one day.</item>

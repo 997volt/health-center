@@ -41,7 +41,11 @@ class ReminderReceiver : BroadcastReceiver() {
                 // notifications. A scheduling failure must not suppress the reminder that
                 // just fired; log it and still show the notification.
                 runCatching {
-                    app.reminders.reschedule(medicationId, cancelNotifications = false)
+                    app.reminders.reschedule(
+                        medicationId = medicationId,
+                        cancelNotifications = false,
+                        cancelSnoozes = false,
+                    )
                 }.onFailure { error ->
                     Log.e(TAG, "Could not schedule the next dose reminder", error)
                 }

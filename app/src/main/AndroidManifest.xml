@@ -24,6 +24,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".data.reminders.ReminderActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".data.reminders.ReminderMaintenanceReceiver"
             android:exported="false">
             <intent-filter>

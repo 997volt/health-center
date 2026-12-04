@@ -84,6 +84,22 @@ class ReminderSchedulerTest {
     }
 
     @Test
+    fun snoozeSchedulesOneOffAlarmAndCanBeCancelled() {
+        scheduler.snooze(
+            medicationId = 1L,
+            slotIndex = 0,
+            dueDateEpochDay = 20_000L,
+            scheduledAtMillis = 10_000L,
+        )
+
+        assertThat(shadowOf(alarmManager).scheduledAlarms).hasSize(1)
+
+        scheduler.cancelSnooze(1L, 0)
+
+        assertThat(shadowOf(alarmManager).scheduledAlarms).isEmpty()
+    }
+
+    @Test
     fun aDisabledMedicationHasNoAlarms() = runBlocking {
         val id = database.medicationDao().insertMedication(
             MedicationEntity(

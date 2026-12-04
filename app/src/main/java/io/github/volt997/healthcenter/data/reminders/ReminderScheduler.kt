@@ -34,6 +34,7 @@ class ReminderScheduler(
         val medications = db.medicationDao().allMedications()
         val intakes = db.medicationDao().allIntakes().groupBy { it.medicationId }
         medications.forEach { medication ->
+            cancelSnoozes(medication.id)
             schedule(
                 medication = medication.toDomain(),
                 taken = intakes[medication.id].orEmpty()
@@ -43,7 +44,12 @@ class ReminderScheduler(
         }
     }
 
-    suspend fun reschedule(medicationId: Long, cancelNotifications: Boolean = true) {
+    suspend fun reschedule(
+        medicationId: Long,
+        cancelNotifications: Boolean = true,
+        cancelSnoozes: Boolean = true,
+    ) {
+        if (cancelSnoozes) cancelSnoozes(medicationId)
         val db = database() ?: return
         val medication = db.medicationDao().medicationById(medicationId) ?: run {
             cancel(medicationId)
@@ -57,7 +63,29 @@ class ReminderScheduler(
     /** Cancels both the alarms and the visible notification for a medication. */
     fun cancel(medicationId: Long) {
         cancelAlarms(medicationId)
+        cancelSnoozes(medicationId)
         cancelNotifications(medicationId)
+    }
+
+    /** Schedules a single one-off reminder ten minutes from now for this slot. */
+    fun snooze(
+        medicationId: Long,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        scheduledAtMillis: Long,
+    ) {
+        val triggerAt = System.currentTimeMillis() + SNOOZE_DELAY_MILLIS
+        alarmManager?.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            triggerAt,
+            snoozePendingIntent(medicationId, slotIndex, dueDateEpochDay, scheduledAtMillis),
+        )
+    }
+
+    fun cancelSnooze(medicationId: Long, slotIndex: Int) {
+        val pending = snoozePendingIntent(medicationId, slotIndex, 0, 0)
+        alarmManager?.cancel(pending)
+        pending.cancel()
     }
 
     /**
@@ -76,6 +104,12 @@ class ReminderScheduler(
             val pending = pendingIntent(medicationId, slot, 0, 0)
             alarmManager?.cancel(pending)
             pending.cancel()
+        }
+    }
+
+    private fun cancelSnoozes(medicationId: Long) {
+        for (slot in 0 until MedicationSchedule.MAX_DAILY_DOSES) {
+            cancelSnooze(medicationId, slot)
         }
     }
 
@@ -113,6 +147,28 @@ class ReminderScheduler(
         }
     }
 
+    private fun snoozePendingIntent(
+        medicationId: Long,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        scheduledAtMillis: Long,
+    ): PendingIntent {
+        val intent = Intent(appContext, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_DOSE_REMINDER
+            data = "healthcenter://snooze/$medicationId/$slotIndex".toUri()
+            putExtra(ReminderReceiver.EXTRA_MEDICATION_ID, medicationId)
+            putExtra(ReminderReceiver.EXTRA_SLOT_INDEX, slotIndex)
+            putExtra(ReminderReceiver.EXTRA_DUE_DATE, dueDateEpochDay)
+            putExtra(ReminderReceiver.EXTRA_SCHEDULED_AT, scheduledAtMillis)
+        }
+        return PendingIntent.getBroadcast(
+            appContext,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
     private fun pendingIntent(
         medicationId: Long,
         slotIndex: Int,
@@ -133,5 +189,9 @@ class ReminderScheduler(
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+    }
+
+    companion object {
+        const val SNOOZE_DELAY_MILLIS = 10 * 60 * 1000L
     }
 }

@@ -12,6 +12,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.volt997.healthcenter.MainActivity
@@ -106,6 +107,30 @@ object ReminderNotifications {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(contentIntent(context))
+            .addAction(
+                R.drawable.ic_reminder_taken,
+                localized.getString(R.string.reminder_action_taken),
+                actionIntent(
+                    context = context,
+                    action = ReminderActionReceiver.ACTION_TAKEN,
+                    medicationId = medication.id,
+                    slotIndex = slotIndex,
+                    dueDateEpochDay = dueDateEpochDay,
+                    scheduledAtMillis = scheduledAtMillis,
+                ),
+            )
+            .addAction(
+                R.drawable.ic_reminder_snooze,
+                localized.getString(R.string.reminder_action_snooze),
+                actionIntent(
+                    context = context,
+                    action = ReminderActionReceiver.ACTION_SNOOZE,
+                    medicationId = medication.id,
+                    slotIndex = slotIndex,
+                    dueDateEpochDay = dueDateEpochDay,
+                    scheduledAtMillis = scheduledAtMillis,
+                ),
+            )
         val publicNotification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(localized.getString(R.string.reminder_notification_title))
@@ -131,6 +156,30 @@ object ReminderNotifications {
 
     fun idFor(medicationId: Long, slotIndex: Int): Int =
         medicationId.hashCode() * 31 + slotIndex
+
+    private fun actionIntent(
+        context: Context,
+        action: String,
+        medicationId: Long,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        scheduledAtMillis: Long,
+    ): PendingIntent {
+        val intent = Intent(context, ReminderActionReceiver::class.java).apply {
+            this.action = action
+            data = "healthcenter://reminder-action/$action/$medicationId/$slotIndex".toUri()
+            putExtra(ReminderReceiver.EXTRA_MEDICATION_ID, medicationId)
+            putExtra(ReminderReceiver.EXTRA_SLOT_INDEX, slotIndex)
+            putExtra(ReminderReceiver.EXTRA_DUE_DATE, dueDateEpochDay)
+            putExtra(ReminderReceiver.EXTRA_SCHEDULED_AT, scheduledAtMillis)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
 
     private fun contentIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
