@@ -1,8 +1,10 @@
 package io.github.volt997.healthcenter.ui.medications
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -675,13 +677,31 @@ fun MedicationEditorScreen(
                             }
                         }
                         if (!notificationsAllowed) {
-                            Text(
-                                text = stringResource(
-                                    R.string.medication_reminders_notifications_off,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
+                            Column {
+                                Text(
+                                    text = stringResource(
+                                        R.string.medication_reminders_notifications_off,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                                TextButton(
+                                    onClick = {
+                                        val settingsIntent = Intent(
+                                            Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+                                        ).putExtra(
+                                            Settings.EXTRA_APP_PACKAGE,
+                                            context.packageName,
+                                        )
+                                        runCatching { context.startActivity(settingsIntent) }
+                                    },
+                                    modifier = Modifier.testTag(
+                                        TestTags.MEDS_EDITOR_NOTIFICATION_SETTINGS,
+                                    ),
+                                ) {
+                                    Text(stringResource(R.string.medication_reminders_open_settings))
+                                }
+                            }
                         }
                         problemText(
                             shownValidation,

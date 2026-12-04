@@ -185,6 +185,8 @@ class MedicationEditorScreenTest {
         compose.onNodeWithTag(TestTags.MEDS_EDITOR_LIST)
             .performScrollToNode(hasText(warning))
         compose.onNodeWithText(warning).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.MEDS_EDITOR_NOTIFICATION_SETTINGS)
+            .assertIsDisplayed()
     }
 
     @Test
