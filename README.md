@@ -105,11 +105,9 @@ classifications and no target bands. It is a record, not a diagnosis.
   preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
 - Export/import is user-initiated: a file leaves the app only where the user points the system
   picker, and the app never uploads it.
-- Export is user-initiated for both stores: **Export readings** and **Export medications**
-  write a file only where the user points the picker.
 - Deleting one reading or all of them is irreversible and confirmed by a dialog. A medication
-  with recorded doses is archived, not deleted; its history is removed only by clearing the
-  app's data or uninstalling.
+  with recorded doses is archived, not deleted. Individual doses can be removed from an active
+  medication's history with Undo; clearing the app's data or uninstalling removes everything.
 
 `ManifestPrivacyTest` checks the source manifest and, when the build output exists, the merged
 manifest. The final APK is checked in CI by `tools/verify-release-permissions.sh`. The full

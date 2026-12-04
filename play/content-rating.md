@@ -23,5 +23,5 @@ Complete the questionnaire in Play Console. These are the intended answers.
 Expected result: **Everyone / PEGI 3 / ESRB E**. The app's content is a private health journal,
 not graphic medical content, not a game and not a social product.
 
-The export feature writes readings and medication CSVs where the user points Android's file
+The export feature writes one backup file where the user points Android's file
 picker; it is not in-app user-to-user sharing and does not change the content-rating answers.

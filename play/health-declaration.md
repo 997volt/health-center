@@ -50,7 +50,7 @@ Use these notes for Play Console's Health apps declaration and the store listing
   including the medication list and daily marks. The Data safety answer is "no collection";
   local storage is not off-device collection.
 - **"Is the app a medical device?"** No.
-- **"Does the app share health data with third parties?"** No. The user can export a CSV and
+- **"Does the app share health data with third parties?"** No. The user can export a backup and
   chooses the destination; the app never uploads it.
 
 Keep the medical disclaimer in the listing and in the About card. Do not add target ranges or

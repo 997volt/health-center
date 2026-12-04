@@ -29,10 +29,10 @@ verifies the built APK.
 
 ## Export is user-initiated
 
-Settings → Export readings or Export medications opens Android's Storage Access Framework. The
-app writes a CSV to the location the user selects. The app does not upload the file, does not
-know where it went, and does not share it with a third party. Import reads a file the user
-chooses. The privacy policy describes this.
+Settings → Export data opens Android's Storage Access Framework. The app writes one
+passphrase-protected (or deliberately unprotected) `.hcb` backup to the location the user
+selects. The app does not upload the file, does not know where it went, and does not share it
+with a third party. Import reads a backup the user chooses. The privacy policy describes this.
 
 ## If a reviewer disagrees
 

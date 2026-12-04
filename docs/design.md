@@ -149,10 +149,10 @@ button, borrowing the flow shape of the workout measurement editor.
   persist locally and reload the app; both languages are declared for Android's per-app
   language setting.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
-- Data section: number of readings, **Export readings** (CSV via the system file picker),
-  **Import readings** (CSV, with a confirmation that duplicates are not detected), and
-  **Delete all readings** and **Delete all medications** each with their own confirmation and
-  count; neither dialog touches the other store.
+- Data section: the reading/medication count, **Export data** (one passphrase-optional `.hcb`
+  backup), **Import data** (additive, with a confirmation), and **Delete all readings** with its
+  own confirmation. Medications are never bulk-deleted; individual doses can be corrected or
+  removed from an active history.
 - About: version, local-only privacy statement and the medical disclaimer.
 
 ## Data and units
