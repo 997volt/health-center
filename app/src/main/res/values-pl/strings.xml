@@ -238,6 +238,11 @@
     </plurals>
     <string name="medication_never_taken">Nigdy nie przyjęty</string>
     <string name="medication_history_title">Historia leku</string>
+    <string name="medication_history_dose_options">Opcje dawki</string>
+    <string name="medication_history_delete_dose">Usuń dawkę</string>
+    <string name="medication_history_delete_title">Usunąć tę dawkę?</string>
+    <string name="medication_history_delete_body">Spowoduje to usunięcie zapisanej dawki z historii.</string>
+    <string name="medication_history_delete_confirm">Usuń</string>
     <string name="medication_history_empty">Brak zapisanych dawek.</string>
     <string name="medication_restore">Przywróć</string>
     <string name="medication_edit">Edytuj: %1$s</string>

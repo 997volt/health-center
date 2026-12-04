@@ -218,6 +218,11 @@
     </plurals>
     <string name="medication_never_taken">Never taken</string>
     <string name="medication_history_title">Medication history</string>
+    <string name="medication_history_dose_options">Dose options</string>
+    <string name="medication_history_delete_dose">Delete dose</string>
+    <string name="medication_history_delete_title">Delete this dose?</string>
+    <string name="medication_history_delete_body">This removes the recorded dose from the history.</string>
+    <string name="medication_history_delete_confirm">Delete</string>
     <string name="medication_history_empty">No doses recorded.</string>
     <string name="medication_restore">Restore</string>
     <string name="medication_edit">Edit %1$s</string>

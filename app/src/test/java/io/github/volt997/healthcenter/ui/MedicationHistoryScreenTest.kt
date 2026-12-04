@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
 import io.github.volt997.healthcenter.domain.MedicationIntake
@@ -71,7 +72,12 @@ class MedicationHistoryScreenTest {
         ),
     )
 
-    private fun history(onBack: () -> Unit = {}, onRestore: () -> Unit = {}) {
+    private fun history(
+        onBack: () -> Unit = {},
+        onRestore: (() -> Unit)? = {},
+        onChangeTime: ((MedicationIntake, Instant) -> Unit)? = null,
+        onRemoveDose: ((MedicationIntake) -> Unit)? = null,
+    ) {
         compose.setContent {
             HealthCenterTheme {
                 MedicationHistoryScreen(
@@ -82,6 +88,8 @@ class MedicationHistoryScreenTest {
                     ),
                     onBack = onBack,
                     onRestore = onRestore,
+                    onChangeTime = onChangeTime,
+                    onRemoveDose = onRemoveDose,
                 )
             }
         }
@@ -109,6 +117,26 @@ class MedicationHistoryScreenTest {
         compose.onNodeWithTag(TestTags.MEDS_HISTORY_RESTORE).performClick()
 
         assertThat(restored).isTrue()
+    }
+
+    @Test
+    fun anActiveHistoryOffersDoseActionsAndCanRemoveADose() {
+        var removed: MedicationIntake? = null
+        history(
+            onRestore = null,
+            onChangeTime = { _, _ -> },
+            onRemoveDose = { removed = it },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_HISTORY_RESTORE).assertDoesNotExist()
+        compose.onNodeWithTag("${TestTags.MEDS_HISTORY_DOSE_MENU_PREFIX}${intakes[0].id}")
+            .performClick()
+        compose.onNodeWithText(
+            compose.activity.getString(R.string.medication_history_delete_dose),
+        ).performClick()
+        compose.onNodeWithTag(TestTags.MEDS_HISTORY_DELETE_CONFIRM).performClick()
+
+        assertThat(removed?.id).isEqualTo(intakes[0].id)
     }
 
     @Test

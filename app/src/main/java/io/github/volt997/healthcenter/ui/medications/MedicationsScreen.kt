@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MoreVert
@@ -106,6 +107,7 @@ fun MedicationsScreen(
     onChangeTime: (Medication, MedicationIntake, Instant) -> Unit,
     onRemoveDose: (Medication, MedicationIntake) -> Unit,
     onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit,
+    onOpenHistory: (Medication) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
@@ -291,6 +293,7 @@ fun MedicationsScreen(
                     },
                     onRemove = { intake -> removeTarget = RemoveTarget(item.medication, intake) },
                     onAddPastDose = { pastDoseTarget = item.medication },
+                    onOpenHistory = { onOpenHistory(item.medication) },
                 )
             }
 
@@ -410,6 +413,7 @@ private fun MedicationCard(
     onChangeTime: (MedicationIntake) -> Unit,
     onRemove: (MedicationIntake) -> Unit,
     onAddPastDose: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     val medication = item.medication
     val dosesToday = medication.dosesOn(today)
@@ -469,6 +473,16 @@ private fun MedicationCard(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
+            }
+            IconButton(
+                onClick = onOpenHistory,
+                modifier = Modifier.testTag(TestTags.MEDS_HISTORY_PREFIX + medication.id),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.History,
+                    contentDescription = stringResource(R.string.medication_history_title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             IconButton(
                 onClick = onEdit,
@@ -869,65 +883,6 @@ private fun MedicationStrip(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DoseTimeDialog(
-    date: LocalDate,
-    initial: Instant?,
-    now: Instant,
-    title: String,
-    onDismiss: () -> Unit,
-    onConfirm: (Instant) -> Unit,
-) {
-    val zone = ZoneId.systemDefault()
-    val initialLocal = (initial ?: now).atZone(zone).toLocalTime()
-    val context = LocalContext.current
-    val state = rememberTimePickerState(
-        initialHour = initialLocal.hour,
-        initialMinute = initialLocal.minute,
-        is24Hour = android.text.format.DateFormat.is24HourFormat(context),
-    )
-    var error by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                TimePicker(state = state)
-                if (error) {
-                    Text(
-                        text = stringResource(R.string.error_time_in_future),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val chosen = date.atTime(LocalTime.of(state.hour, state.minute))
-                        .atZone(zone)
-                        .toInstant()
-                    if (chosen.isAfter(now)) {
-                        error = true
-                    } else {
-                        onConfirm(chosen)
-                    }
-                },
-            ) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
-}
-
 @Composable
 private fun progressLabel(medication: Medication, item: MedicationUiItem, today: LocalDate): String {
     // Only scheduled, in-range doses count toward the target. An Extra dose is visible in the

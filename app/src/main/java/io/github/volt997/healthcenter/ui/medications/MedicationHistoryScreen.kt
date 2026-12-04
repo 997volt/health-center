@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.ui.medications
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,6 +46,8 @@ import io.github.volt997.healthcenter.ui.components.SectionHeader
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.components.TopBarTitle
 import io.github.volt997.healthcenter.ui.format.currentLocale
+import io.github.volt997.healthcenter.ui.format.rememberNow
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -44,10 +55,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * The read-only history of an archived medication: every recorded dose, by month and day.
- *
- * Restoring puts the medication back in the active list with its schedule; the marks are never
- * changed here, which is why this screen has no dose controls.
+ * The full dose history of a medication. Archived histories are read-only and offer Restore;
+ * active histories expose time correction and deletion for a recorded dose.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,15 +64,20 @@ fun MedicationHistoryScreen(
     medication: Medication,
     item: MedicationUiItem,
     onBack: () -> Unit,
-    onRestore: () -> Unit,
     modifier: Modifier = Modifier,
+    onRestore: (() -> Unit)? = null,
+    onChangeTime: ((MedicationIntake, Instant) -> Unit)? = null,
+    onRemoveDose: ((MedicationIntake) -> Unit)? = null,
 ) {
     val zone = ZoneId.systemDefault()
     val locale = currentLocale()
+    val now = rememberNow()
     BackHandler(onBack = onBack)
     val doses = item.intakesByDay.values.flatten().sortedByDescending { it.takenAt }
     val byMonth = doses.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.dueDate)) }
         .toSortedMap(reverseOrder())
+    var timeTarget by remember { mutableStateOf<MedicationIntake?>(null) }
+    var removeTarget by remember { mutableStateOf<MedicationIntake?>(null) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -81,11 +95,13 @@ fun MedicationHistoryScreen(
                     }
                 },
                 actions = {
-                    TextButton(
-                        onClick = onRestore,
-                        modifier = Modifier.testTag(TestTags.MEDS_HISTORY_RESTORE),
-                    ) {
-                        Text(stringResource(R.string.medication_restore))
+                    onRestore?.let { restore ->
+                        TextButton(
+                            onClick = restore,
+                            modifier = Modifier.testTag(TestTags.MEDS_HISTORY_RESTORE),
+                        ) {
+                            Text(stringResource(R.string.medication_restore))
+                        }
                     }
                 },
             )
@@ -162,10 +178,59 @@ fun MedicationHistoryScreen(
                     )
                 }
                 items(items = monthDoses, key = { intake -> "dose-${intake.id}" }) { intake ->
-                    DoseHistoryRow(medication, intake, zone, locale)
+                    DoseHistoryRow(
+                        medication = medication,
+                        intake = intake,
+                        zone = zone,
+                        locale = locale,
+                        onChangeTime = onChangeTime?.let { change ->
+                            { timeTarget = intake }
+                        },
+                        onRemove = onRemoveDose?.let {
+                            { removeTarget = intake }
+                        },
+                    )
                 }
             }
         }
+    }
+
+    timeTarget?.let { intake ->
+        DoseTimeDialog(
+            date = LocalDate.ofEpochDay(intake.dueDate),
+            initial = intake.takenAt,
+            now = now,
+            title = stringResource(R.string.medication_change_time),
+            onDismiss = { timeTarget = null },
+            onConfirm = { instant ->
+                timeTarget = null
+                onChangeTime?.invoke(intake, instant)
+            },
+        )
+    }
+
+    removeTarget?.let { intake ->
+        AlertDialog(
+            onDismissRequest = { removeTarget = null },
+            title = { Text(stringResource(R.string.medication_history_delete_title)) },
+            text = { Text(stringResource(R.string.medication_history_delete_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        removeTarget = null
+                        onRemoveDose?.invoke(intake)
+                    },
+                    modifier = Modifier.testTag(TestTags.MEDS_HISTORY_DELETE_CONFIRM),
+                ) {
+                    Text(stringResource(R.string.medication_history_delete_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { removeTarget = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -175,8 +240,11 @@ private fun DoseHistoryRow(
     intake: MedicationIntake,
     zone: ZoneId,
     locale: Locale,
+    onChangeTime: (() -> Unit)?,
+    onRemove: (() -> Unit)?,
 ) {
     val day = LocalDate.ofEpochDay(intake.dueDate)
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -194,13 +262,49 @@ private fun DoseHistoryRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.weight(1f))
         if (medication.times > 1 && medication.period == io.github.volt997.healthcenter.domain.FrequencyPeriod.DAILY) {
-            Spacer(Modifier.weight(1f))
             Text(
                 text = stringResource(R.string.medication_dose_number, intake.slotIndex + 1),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (onChangeTime != null || onRemove != null) {
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.testTag(TestTags.MEDS_HISTORY_DOSE_MENU_PREFIX + intake.id),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.medication_history_dose_options),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    onChangeTime?.let { change ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.medication_change_time)) },
+                            onClick = {
+                                menuOpen = false
+                                change()
+                            },
+                        )
+                    }
+                    onRemove?.let { remove ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.medication_history_delete_dose)) },
+                            onClick = {
+                                menuOpen = false
+                                remove()
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -85,6 +85,7 @@ class MedicationsScreenTest {
         onChangeTime: (Medication, MedicationIntake, Instant) -> Unit = { _, _, _ -> },
         onRemoveDose: (Medication, MedicationIntake) -> Unit = { _, _ -> },
         onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit = { _, _, _, _ -> },
+        onOpenHistory: (Medication) -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -99,6 +100,7 @@ class MedicationsScreenTest {
                         onChangeTime = onChangeTime,
                         onRemoveDose = onRemoveDose,
                         onMarkPastDose = onMarkPastDose,
+                        onOpenHistory = onOpenHistory,
                     )
                 }
             }
@@ -281,6 +283,21 @@ class MedicationsScreenTest {
         )
 
         compose.onNodeWithText("Take with breakfast").assertIsDisplayed()
+    }
+
+    @Test
+    fun openingActiveHistoryReportsTheMedication() {
+        var opened: Medication? = null
+        content(
+            state = MedicationsUiState(isLoading = false, active = listOf(item())),
+            onOpenHistory = { opened = it },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_HISTORY_PREFIX}${medication.id}"))
+        compose.onNodeWithTag("${TestTags.MEDS_HISTORY_PREFIX}${medication.id}").performClick()
+
+        assertThat(opened?.id).isEqualTo(medication.id)
     }
 
     @Test

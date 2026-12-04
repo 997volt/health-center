@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import io.github.volt997.healthcenter.domain.MetricType
 import io.github.volt997.healthcenter.ui.components.HealthSnackbarHost
 import io.github.volt997.healthcenter.ui.components.TestTags
@@ -116,14 +117,14 @@ fun HealthCenterApp(
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingMedication by rememberSaveable { mutableStateOf(false) }
     var editingMedicationId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var archivedHistoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var historyId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editingReading = editingId?.let { id -> state.readings.firstOrNull { it.id == id } }
     val defaultMetric = state.readings.firstOrNull()?.metric ?: MetricType.BLOOD_PRESSURE
     val editorOpen = newMetricName != null || editingReading != null
     val editingMedicationItem = editingMedicationId?.let { id -> medicationsState.itemFor(id) }
     val editingMedication = editingMedicationItem?.medication
     val medicationEditorOpen = addingMedication || editingMedication != null
-    val archivedHistoryItem = archivedHistoryId?.let { id -> medicationsState.itemFor(id) }
+    val historyItem = historyId?.let { id -> medicationsState.itemFor(id) }
 
     fun closeEditor() {
         newMetricName = null
@@ -133,6 +134,21 @@ fun HealthCenterApp(
 
     fun showMessage(message: String) {
         scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    fun removeDoseWithUndo(medication: Medication, intake: MedicationIntake) {
+        viewModel.removeDose(medication, intake) { removed ->
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = medicationDoseRemoved,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.restoreRemovedDose(removed)
+                }
+            }
+        }
     }
 
     fun openNewReading(metric: MetricType = defaultMetric) {
@@ -224,13 +240,13 @@ fun HealthCenterApp(
         }
     }
 
-    LaunchedEffect(archivedHistoryId, medicationsState.isLoading, archivedHistoryItem) {
+    LaunchedEffect(historyId, medicationsState.isLoading, historyItem) {
         if (
             !medicationsState.isLoading &&
-            archivedHistoryId != null &&
-            archivedHistoryItem == null
+            historyId != null &&
+            historyItem == null
         ) {
-            archivedHistoryId = null
+            historyId = null
         }
     }
 
@@ -272,20 +288,37 @@ fun HealthCenterApp(
         return
     }
 
-    if (archivedHistoryId != null && archivedHistoryItem != null) {
+    if (historyId != null && historyItem != null) {
+        val archived = historyItem.medication.isArchived
         MedicationHistoryScreen(
-            medication = archivedHistoryItem.medication,
-            item = archivedHistoryItem,
-            onBack = { archivedHistoryId = null },
-            onRestore = {
-                viewModel.restoreMedication(
-                    medication = archivedHistoryItem.medication,
-                    onRestored = {
-                        archivedHistoryId = null
-                        showMessage(medicationRestored)
-                    },
-                    onFailed = { showMessage(medicationActionFailedMessage) },
-                )
+            medication = historyItem.medication,
+            item = historyItem,
+            onBack = { historyId = null },
+            onRestore = if (archived) {
+                {
+                    viewModel.restoreMedication(
+                        medication = historyItem.medication,
+                        onRestored = {
+                            historyId = null
+                            showMessage(medicationRestored)
+                        },
+                        onFailed = { showMessage(medicationActionFailedMessage) },
+                    )
+                }
+            } else {
+                null
+            },
+            onChangeTime = if (archived) {
+                null
+            } else {
+                { intake, instant ->
+                    viewModel.changeDoseTime(historyItem.medication, intake, instant)
+                }
+            },
+            onRemoveDose = if (archived) {
+                null
+            } else {
+                { intake -> removeDoseWithUndo(historyItem.medication, intake) }
             },
         )
         return
@@ -386,23 +419,11 @@ fun HealthCenterApp(
                     pendingMedicationIds = pendingMedicationIds,
                     onAdd = ::openNewMedication,
                     onEdit = { openMedication(it) },
-                    onOpenArchived = { archivedHistoryId = it.id },
+                    onOpenArchived = { historyId = it.id },
+                    onOpenHistory = { historyId = it.id },
                     onMark = viewModel::markDose,
                     onChangeTime = viewModel::changeDoseTime,
-                    onRemoveDose = { medication, intake ->
-                        viewModel.removeDose(medication, intake) { removed ->
-                            scope.launch {
-                                val result = snackbarHostState.showSnackbar(
-                                    message = medicationDoseRemoved,
-                                    actionLabel = undoLabel,
-                                    duration = SnackbarDuration.Short,
-                                )
-                                if (result == SnackbarResult.ActionPerformed) {
-                                    viewModel.restoreRemovedDose(removed)
-                                }
-                            }
-                        }
-                    },
+                    onRemoveDose = ::removeDoseWithUndo,
                     onMarkPastDose = { medication, date, slot, instant ->
                         viewModel.markPastDose(medication, date, slot, instant) {
                             showMessage(pastDoseRecorded)
