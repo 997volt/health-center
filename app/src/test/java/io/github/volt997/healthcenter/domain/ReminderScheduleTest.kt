@@ -82,6 +82,64 @@ class ReminderScheduleTest {
     }
 
     @Test
+    fun monthlySchedulesRemindOnTheirNextAssignedDay() {
+        val medication = Medication(
+            id = 9,
+            name = "Alendronate",
+            createdAt = java.time.Instant.parse("2026-11-01T00:00:00Z"),
+            times = 2,
+            period = FrequencyPeriod.MONTHLY,
+            days = listOf(3, 15),
+            remindersEnabled = true,
+            reminderTimes = listOf(LocalTime.of(9, 30)),
+        )
+        val afterNine = ZonedDateTime.of(2026, 12, 3, 10, 0, 0, 0, zone)
+
+        val occurrences = ReminderSchedule.nextOccurrences(medication, emptySet(), afterNine)
+
+        assertThat(occurrences).hasSize(1)
+        assertThat(occurrences.single().dueDate).isEqualTo(java.time.LocalDate.of(2026, 12, 15))
+        assertThat(occurrences.single().time).isEqualTo(LocalTime.of(9, 30))
+    }
+
+    @Test
+    fun defaultReminderTimesSpreadDailyDosesAcrossTheDay() {
+        assertThat(MedicationSchedule.defaultReminderTimes(FrequencyPeriod.DAILY, 1))
+            .containsExactly(LocalTime.of(8, 0))
+        assertThat(MedicationSchedule.defaultReminderTimes(FrequencyPeriod.DAILY, 3))
+            .containsExactly(LocalTime.of(8, 0), LocalTime.of(14, 0), LocalTime.of(20, 0))
+            .inOrder()
+        assertThat(MedicationSchedule.defaultReminderTimes(FrequencyPeriod.WEEKLY, 2))
+            .containsExactly(LocalTime.of(8, 0))
+    }
+
+    @Test
+    fun normalizingRemindersKeepsTheCountDistinctAndOneForWeekly() {
+        val increased = MedicationSchedule.normalizeReminderTimes(
+            FrequencyPeriod.DAILY,
+            count = 2,
+            current = listOf(LocalTime.of(9, 0)),
+        )
+        assertThat(increased).hasSize(2)
+        assertThat(increased).contains(LocalTime.of(9, 0))
+
+        val duplicate = MedicationSchedule.normalizeReminderTimes(
+            FrequencyPeriod.DAILY,
+            count = 2,
+            current = listOf(LocalTime.of(9, 0), LocalTime.of(9, 0)),
+        )
+        assertThat(duplicate).hasSize(2)
+        assertThat(duplicate.distinct()).hasSize(2)
+
+        val weekly = MedicationSchedule.normalizeReminderTimes(
+            FrequencyPeriod.WEEKLY,
+            count = 2,
+            current = listOf(LocalTime.of(9, 0), LocalTime.of(20, 0)),
+        )
+        assertThat(weekly).containsExactly(LocalTime.of(9, 0))
+    }
+
+    @Test
     fun missingReminderTimesProduceNoOccurrence() {
         assertThat(
             ReminderSchedule.nextOccurrences(
