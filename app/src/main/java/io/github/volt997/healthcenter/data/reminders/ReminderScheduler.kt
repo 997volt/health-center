@@ -162,6 +162,7 @@ class ReminderScheduler(
             putExtra(ReminderReceiver.EXTRA_SLOT_INDEX, slotIndex)
             putExtra(ReminderReceiver.EXTRA_DUE_DATE, dueDateEpochDay)
             putExtra(ReminderReceiver.EXTRA_SCHEDULED_AT, scheduledAtMillis)
+            putExtra(ReminderReceiver.EXTRA_SNOOZE, true)
         }
         return PendingIntent.getBroadcast(
             appContext,

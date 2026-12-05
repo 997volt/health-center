@@ -95,6 +95,7 @@ object ReminderNotifications {
         slotIndex: Int,
         dueDateEpochDay: Long,
         scheduledAtMillis: Long,
+        snoozed: Boolean = false,
     ) {
         ensureChannel(context)
         if (!canPost(context)) return
@@ -112,7 +113,12 @@ object ReminderNotifications {
         } else {
             null
         }
-        val detail = listOfNotNull(medication.dosage, dose, time).joinToString(" · ")
+        val detail = listOfNotNull(
+            if (snoozed) localized.getString(R.string.reminder_notification_snoozed) else null,
+            medication.dosage,
+            dose,
+            time,
+        ).joinToString(" · ")
         val privateBuilder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(medication.name)

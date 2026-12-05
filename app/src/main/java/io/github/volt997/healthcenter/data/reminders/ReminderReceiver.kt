@@ -26,6 +26,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val slotIndex = intent.getIntExtra(EXTRA_SLOT_INDEX, -1)
                 val dueDate = intent.getLongExtra(EXTRA_DUE_DATE, Long.MIN_VALUE)
                 val scheduledAt = intent.getLongExtra(EXTRA_SCHEDULED_AT, 0L)
+                val snoozed = intent.getBooleanExtra(EXTRA_SNOOZE, false)
                 if (medicationId <= 0L || slotIndex < 0 || dueDate == Long.MIN_VALUE) return@launch
                 val database = app.databaseOrNull() ?: return@launch
                 val medication = database.medicationDao().medicationById(medicationId)
@@ -56,6 +57,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         slotIndex = slotIndex,
                         dueDateEpochDay = dueDate,
                         scheduledAtMillis = scheduledAt,
+                        snoozed = snoozed,
                     )
                 }
             } catch (error: Exception) {
@@ -72,6 +74,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_SLOT_INDEX = "slot_index"
         const val EXTRA_DUE_DATE = "due_date"
         const val EXTRA_SCHEDULED_AT = "scheduled_at"
+        const val EXTRA_SNOOZE = "snoozed"
         private const val TAG = "ReminderReceiver"
     }
 }
