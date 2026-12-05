@@ -66,7 +66,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
         slotIndex: Int,
         dueDateEpochDay: Long,
     ) {
-        val database = app.databaseOrNull() ?: return
+        val database = app.databaseOrNull() ?: run {
+            ReminderNotifications.cancel(context, medicationId, slotIndex)
+            return
+        }
         val medication = database.medicationDao().medicationById(medicationId)
             ?.toDomain() ?: run {
             ReminderNotifications.cancel(context, medicationId, slotIndex)
@@ -86,9 +89,12 @@ class ReminderActionReceiver : BroadcastReceiver() {
             slotIndex = slotIndex,
             takenAt = Instant.now(),
         )
+        // Dismiss the reminder and its snooze immediately, before touching the scheduler. A
+        // scheduler failure must not leave a notification for a dose that is now recorded.
+        ReminderNotifications.cancel(context, medicationId, slotIndex)
         app.reminders.cancelSnooze(medicationId, slotIndex)
-        // This also cancels the visible notification and cancels any other pending snoozes.
-        app.reminders.reschedule(medicationId)
+        runCatching { app.reminders.reschedule(medicationId) }
+            .onFailure { Log.e(TAG, "Could not reschedule after Taken", it) }
     }
 
     companion object {
