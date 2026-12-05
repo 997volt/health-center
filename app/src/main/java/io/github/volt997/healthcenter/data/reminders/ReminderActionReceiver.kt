@@ -20,7 +20,12 @@ import kotlinx.coroutines.launch
  */
 class ReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_TAKEN && intent.action != ACTION_SNOOZE) return
+        if (intent.action != ACTION_TAKEN &&
+            intent.action != ACTION_SNOOZE &&
+            intent.action != ACTION_UNDO_TAKEN
+        ) {
+            return
+        }
         val pendingResult = goAsync()
         val app = context.applicationContext as? HealthCenterApplication
         if (app == null) {
@@ -41,6 +46,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_TAKEN = "io.github.volt997.healthcenter.action.REMINDER_TAKEN"
         const val ACTION_SNOOZE = "io.github.volt997.healthcenter.action.REMINDER_SNOOZE"
+        const val ACTION_UNDO_TAKEN = "io.github.volt997.healthcenter.action.REMINDER_UNDO_TAKEN"
         private const val TAG = "ReminderAction"
     }
 }

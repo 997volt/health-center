@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.reminders
 
 import android.app.NotificationManager
+import android.os.Looper
 import android.provider.Settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -8,10 +9,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.domain.AppLanguage
+import io.github.volt997.healthcenter.domain.FrequencyPeriod
+import io.github.volt997.healthcenter.domain.Medication
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.LocalTime
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -39,6 +45,65 @@ class ReminderNotificationsTest {
 
         assertThat(manager.getNotificationChannel(ReminderNotifications.CHANNEL_ID)?.name)
             .isEqualTo("Przypomnienia o dawkach")
+    }
+
+    @Test
+    fun remindersHaveTakenAndSnoozeActionsButThePublicVersionDoesNot() {
+        val medication = Medication(
+            id = 8L,
+            name = "Metformin",
+            createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+            times = 2,
+            period = FrequencyPeriod.DAILY,
+        )
+
+        val notification = ReminderNotifications.createNotification(
+            context = context,
+            medication = medication,
+            slotIndex = 1,
+            dueDateEpochDay = 20_000L,
+            scheduledAtMillis = 1_000L,
+        )
+
+        assertThat(notification.actions.map { it.title.toString() })
+            .containsExactly("Taken", "Snooze ~10 min")
+            .inOrder()
+        val taken = shadowOf(notification.actions.first().actionIntent).savedIntent
+        assertThat(taken.component?.className)
+            .isEqualTo(ReminderActionReceiver::class.java.name)
+        assertThat(taken.action).isEqualTo(ReminderActionReceiver.ACTION_TAKEN)
+        assertThat(taken.getIntExtra(ReminderReceiver.EXTRA_SLOT_INDEX, -1)).isEqualTo(1)
+        assertThat(notification.publicVersion.actions).isNull()
+    }
+
+    @Test
+    fun aSnoozedReminderAndATakenConfirmationHaveTheirOwnCopy() {
+        val medication = Medication(
+            id = 9L,
+            name = "Metformin",
+            createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+            times = 1,
+        )
+
+        val snoozed = ReminderNotifications.createNotification(
+            context = context,
+            medication = medication,
+            slotIndex = 0,
+            dueDateEpochDay = 20_000L,
+            scheduledAtMillis = 1_000L,
+            snoozed = true,
+        )
+        assertThat(snoozed.extras.getCharSequence("android.text").toString()).contains("Snoozed")
+
+        val confirmation = ReminderNotifications.createTakenConfirmation(
+            context = context,
+            medication = medication,
+            slotIndex = 0,
+            dueDateEpochDay = 20_000L,
+            takenAtMillis = 1_000L,
+        )
+        assertThat(confirmation.actions.map { it.title.toString() }).containsExactly("Undo")
+        assertThat(confirmation.publicVersion.actions).isNull()
     }
 
     @Test

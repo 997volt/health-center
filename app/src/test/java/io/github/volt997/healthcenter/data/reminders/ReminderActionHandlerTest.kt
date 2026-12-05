@@ -56,6 +56,27 @@ class ReminderActionHandlerTest {
     }
 
     @Test
+    fun undoRemovesTheRecordedDose() = runBlocking {
+        val id = app.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Action Undo ${System.nanoTime()}", createdAt = 1_000L, times = 1),
+        )
+        val dueDate = LocalDate.now().toEpochDay()
+        handler.handle(takenIntent(id, slotIndex = 0, dueDate = dueDate))
+        assertThat(app.database.medicationDao().intakesForMedication(id)).hasSize(1)
+
+        val handled = handler.handle(
+            Intent(context, ReminderActionReceiver::class.java)
+                .setAction(ReminderActionReceiver.ACTION_UNDO_TAKEN)
+                .putExtra(ReminderReceiver.EXTRA_MEDICATION_ID, id)
+                .putExtra(ReminderReceiver.EXTRA_SLOT_INDEX, 0)
+                .putExtra(ReminderReceiver.EXTRA_DUE_DATE, dueDate),
+        )
+
+        assertThat(handled).isTrue()
+        assertThat(app.database.medicationDao().intakesForMedication(id)).isEmpty()
+    }
+
+    @Test
     fun anUnknownActionIsIgnored() = runBlocking {
         val handled = handler.handle(
             Intent(context, ReminderActionReceiver::class.java).setAction("unknown"),

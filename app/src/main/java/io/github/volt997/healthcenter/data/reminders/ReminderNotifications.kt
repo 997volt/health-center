@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.data.reminders
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -99,6 +100,57 @@ object ReminderNotifications {
     ) {
         ensureChannel(context)
         if (!canPost(context)) return
+        try {
+            NotificationManagerCompat.from(context).notify(
+                idFor(medication.id, slotIndex),
+                createNotification(
+                    context = context,
+                    medication = medication,
+                    slotIndex = slotIndex,
+                    dueDateEpochDay = dueDateEpochDay,
+                    scheduledAtMillis = scheduledAtMillis,
+                    snoozed = snoozed,
+                ),
+            )
+        } catch (_: SecurityException) {
+            // The permission changed between the check and notify; the next alarm gets another chance.
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun showTakenConfirmation(
+        context: Context,
+        medication: Medication,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        takenAtMillis: Long,
+    ) {
+        ensureChannel(context)
+        if (!canPost(context)) return
+        try {
+            NotificationManagerCompat.from(context).notify(
+                idFor(medication.id, slotIndex),
+                createTakenConfirmation(
+                    context = context,
+                    medication = medication,
+                    slotIndex = slotIndex,
+                    dueDateEpochDay = dueDateEpochDay,
+                    takenAtMillis = takenAtMillis,
+                ),
+            )
+        } catch (_: SecurityException) {
+            // The permission changed between the check and notify.
+        }
+    }
+
+    internal fun createNotification(
+        context: Context,
+        medication: Medication,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        scheduledAtMillis: Long,
+        snoozed: Boolean = false,
+    ): Notification {
         val localized = localizedContext(context)
         val locale = localized.resources.configuration.locales.let {
             if (it.isEmpty) Locale.getDefault() else it[0]
@@ -152,24 +204,62 @@ object ReminderNotifications {
                     scheduledAtMillis = scheduledAtMillis,
                 ),
             )
-        val publicNotification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val publicNotification = publicNotification(context, localized).build()
+        privateBuilder.setPublicVersion(publicNotification)
+        return privateBuilder.build()
+    }
+
+    internal fun createTakenConfirmation(
+        context: Context,
+        medication: Medication,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+        takenAtMillis: Long,
+    ): Notification {
+        val localized = localizedContext(context)
+        val locale = localized.resources.configuration.locales.let {
+            if (it.isEmpty) Locale.getDefault() else it[0]
+        }
+        val takenTime = Instant.ofEpochMilli(takenAtMillis)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        val privateBuilder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(localized.getString(R.string.reminder_notification_title))
-            .setContentText(localized.getString(R.string.reminder_notification_public))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentTitle(localized.getString(R.string.reminder_taken_confirmation))
+            .setContentText("${medication.name} · $takenTime")
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(contentIntent(context))
-            .build()
-        privateBuilder.setPublicVersion(publicNotification)
-        try {
-            NotificationManagerCompat.from(context)
-                .notify(idFor(medication.id, slotIndex), privateBuilder.build())
-        } catch (_: SecurityException) {
-            // The permission changed between the check and notify; the next alarm gets another chance.
-        }
+            .addAction(
+                R.drawable.ic_reminder_undo,
+                localized.getString(R.string.reminder_action_undo),
+                actionIntent(
+                    context = context,
+                    action = ReminderActionReceiver.ACTION_UNDO_TAKEN,
+                    medicationId = medication.id,
+                    slotIndex = slotIndex,
+                    dueDateEpochDay = dueDateEpochDay,
+                    scheduledAtMillis = takenAtMillis,
+                ),
+            )
+        privateBuilder.setPublicVersion(publicNotification(context, localized).build())
+        return privateBuilder.build()
     }
+
+    private fun publicNotification(
+        context: Context,
+        localized: Context,
+    ): NotificationCompat.Builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(localized.getString(R.string.reminder_notification_title))
+        .setContentText(localized.getString(R.string.reminder_notification_public))
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setAutoCancel(true)
+        .setContentIntent(contentIntent(context))
 
     fun cancel(context: Context, medicationId: Long, slotIndex: Int) {
         NotificationManagerCompat.from(context).cancel(idFor(medicationId, slotIndex))

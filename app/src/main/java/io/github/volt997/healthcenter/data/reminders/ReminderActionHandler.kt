@@ -3,9 +3,7 @@ package io.github.volt997.healthcenter.data.reminders
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import android.widget.Toast
 import io.github.volt997.healthcenter.HealthCenterApplication
-import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.data.local.toDomain
 import java.time.Instant
 import java.time.LocalDate
@@ -18,7 +16,8 @@ internal class ReminderActionHandler(
     suspend fun handle(intent: Intent): Boolean {
         val action = intent.action
         if (action != ReminderActionReceiver.ACTION_TAKEN &&
-            action != ReminderActionReceiver.ACTION_SNOOZE
+            action != ReminderActionReceiver.ACTION_SNOOZE &&
+            action != ReminderActionReceiver.ACTION_UNDO_TAKEN
         ) {
             return false
         }
@@ -47,6 +46,12 @@ internal class ReminderActionHandler(
                 true
             }
 
+            ReminderActionReceiver.ACTION_UNDO_TAKEN -> undoTaken(
+                medicationId = medicationId,
+                slotIndex = slotIndex,
+                dueDateEpochDay = dueDate,
+            )
+
             else -> false
         }
     }
@@ -73,24 +78,41 @@ internal class ReminderActionHandler(
             ReminderNotifications.cancel(context, medicationId, slotIndex)
             return false
         }
+        val takenAt = Instant.now()
         app.medications.mark(
             medicationId = medicationId,
             dueDate = dueDateEpochDay,
             slotIndex = slotIndex,
-            takenAt = Instant.now(),
+            takenAt = takenAt,
         )
-        // Dismiss immediately; a scheduler failure must not leave a reminder for a taken dose.
+        // Replace the reminder with a confirmation that can undo the write. Reschedule without
+        // clearing notifications so the confirmation can take over the same notification id.
         ReminderNotifications.cancel(context, medicationId, slotIndex)
         app.reminders.cancelSnooze(medicationId, slotIndex)
-        runCatching { app.reminders.reschedule(medicationId) }
-            .onFailure { Log.e(TAG, "Could not reschedule after Taken", it) }
         runCatching {
-            Toast.makeText(
-                ReminderNotifications.localizedContext(context),
-                R.string.reminder_taken_confirmation,
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
+            app.reminders.reschedule(medicationId, cancelNotifications = false)
+        }.onFailure { Log.e(TAG, "Could not reschedule after Taken", it) }
+        ReminderNotifications.showTakenConfirmation(
+            context = context,
+            medication = medication,
+            slotIndex = slotIndex,
+            dueDateEpochDay = dueDateEpochDay,
+            takenAtMillis = takenAt.toEpochMilli(),
+        )
+        return true
+    }
+
+    private suspend fun undoTaken(
+        medicationId: Long,
+        slotIndex: Int,
+        dueDateEpochDay: Long,
+    ): Boolean {
+        app.databaseOrNull() ?: return false
+        // The confirmation is only useful while the dose exists; remove it either way.
+        app.medications.unmark(medicationId, dueDateEpochDay, slotIndex)
+        ReminderNotifications.cancel(context, medicationId, slotIndex)
+        runCatching { app.reminders.reschedule(medicationId) }
+            .onFailure { Log.e(TAG, "Could not reschedule after Undo", it) }
         return true
     }
 
