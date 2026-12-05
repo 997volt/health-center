@@ -34,7 +34,8 @@ class ReminderScheduler(
         val medications = db.medicationDao().allMedications()
         val intakes = db.medicationDao().allIntakes().groupBy { it.medicationId }
         medications.forEach { medication ->
-            cancelSnoozes(medication.id)
+            // Startup rescheduling must not discard a snooze the user just requested; only
+            // explicit data changes and cancellation clear snoozes.
             schedule(
                 medication = medication.toDomain(),
                 taken = intakes[medication.id].orEmpty()
@@ -67,13 +68,14 @@ class ReminderScheduler(
         cancelNotifications(medicationId)
     }
 
-    /** Schedules a single one-off reminder ten minutes from now for this slot. */
+    /** Schedules a single one-off reminder roughly ten minutes from now for this slot. */
     fun snooze(
         medicationId: Long,
         slotIndex: Int,
         dueDateEpochDay: Long,
         scheduledAtMillis: Long,
     ) {
+        synchronized(knownLock) { knownMedicationIds += medicationId }
         val triggerAt = System.currentTimeMillis() + SNOOZE_DELAY_MILLIS
         alarmManager?.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,

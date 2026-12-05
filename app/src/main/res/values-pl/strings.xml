@@ -305,7 +305,7 @@
     <string name="reminder_notification_public">Otwórz Health Center, aby zobaczyć lek.</string>
     <string name="reminder_notification_dose">Dawka %1$d z %2$d</string>
     <string name="reminder_action_taken">Wzięta</string>
-    <string name="reminder_action_snooze">Odłóż o 10 min</string>
+    <string name="reminder_action_snooze">Odłóż ~10 min</string>
     <string name="medication_error_reminder_duplicate">Każde przypomnienie musi mieć inną godzinę.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Wybierz jeden dzień.</item>

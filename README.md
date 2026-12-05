@@ -15,7 +15,7 @@ time.
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
 > The 0.6.0 update adds optional local dose reminders, a **Past dose** action for backfilling a
 > missed dose, and a correctable active medication history (Room v4). **Unreleased on `main`:**
-> reminder notification actions (Taken / Snooze 10 min), a notification-settings shortcut, and a
+> reminder notification actions (Taken / Snooze ~10 min), a notification-settings shortcut, and a
 > notifications-off indicator on medication cards.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
