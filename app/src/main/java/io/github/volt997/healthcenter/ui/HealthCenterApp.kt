@@ -80,14 +80,6 @@ fun HealthCenterApp(
     val medicationActionFailed by viewModel.medicationActionFailed.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(initialTab.name) }
     var handledOpenMedsRequest by rememberSaveable { mutableIntStateOf(0) }
-    // A warm notification tap arrives through onNewIntent. Consume the request once so a
-    // rotation later does not pull the user back to Meds, while a new notification still does.
-    LaunchedEffect(openMedsRequest) {
-        if (openMedsRequest > handledOpenMedsRequest) {
-            handledOpenMedsRequest = openMedsRequest
-            selectedTabName = AppTab.MEDICATIONS.name
-        }
-    }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -192,6 +184,19 @@ fun HealthCenterApp(
         addingMedication = false
         editingMedicationId = null
         viewModel.clearMedicationOperation()
+    }
+
+    // A warm notification tap arrives through onNewIntent. Consume it once and dismiss any
+    // detail screen that would otherwise stay in front of the Meds tab. Do not interrupt an
+    // in-flight save.
+    LaunchedEffect(openMedsRequest) {
+        if (openMedsRequest > handledOpenMedsRequest) {
+            handledOpenMedsRequest = openMedsRequest
+            if (!editorOperation.inProgress) closeEditor()
+            if (!medicationOperation.inProgress) closeMedicationEditor()
+            historyId = null
+            selectedTabName = AppTab.MEDICATIONS.name
+        }
     }
 
     LaunchedEffect(editorOperation.completion) {
