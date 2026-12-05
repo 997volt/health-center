@@ -299,6 +299,7 @@ fun HealthCenterApp(
             onSave = viewModel::saveMedication,
             onArchive = viewModel::archiveMedication,
             onDelete = viewModel::deleteMedication,
+            onNotificationAvailabilityChanged = { notificationsAvailable = it },
         )
         return
     }

@@ -40,6 +40,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -102,6 +103,7 @@ fun MedicationEditorScreen(
     onArchive: (Medication) -> Unit,
     onDelete: (Medication) -> Unit,
     modifier: Modifier = Modifier,
+    onNotificationAvailabilityChanged: (Boolean) -> Unit = {},
 ) {
     val initialId = initial?.id
     val focusManager = LocalFocusManager.current
@@ -174,6 +176,9 @@ fun MedicationEditorScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(notificationsAllowed) {
+        onNotificationAvailabilityChanged(notificationsAllowed)
     }
     val expectedReminders = MedicationSchedule.reminderCount(
         period,

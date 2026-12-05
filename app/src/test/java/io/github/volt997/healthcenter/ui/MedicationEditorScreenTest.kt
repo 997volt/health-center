@@ -70,6 +70,7 @@ class MedicationEditorScreenTest {
         onSave: (Medication) -> Unit = {},
         onArchive: (Medication) -> Unit = {},
         onDelete: (Medication) -> Unit = {},
+        onNotificationAvailabilityChanged: (Boolean) -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -82,6 +83,7 @@ class MedicationEditorScreenTest {
                     onSave = onSave,
                     onArchive = onArchive,
                     onDelete = onDelete,
+                    onNotificationAvailabilityChanged = onNotificationAvailabilityChanged,
                 )
             }
         }
@@ -174,11 +176,13 @@ class MedicationEditorScreenTest {
 
     @Test
     fun missingNotificationPermissionIsShownWhenRemindersAreEnabled() {
+        var availability: Boolean? = null
         editor(
             initial = initialMedication.copy(
                 remindersEnabled = true,
                 reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
             ),
+            onNotificationAvailabilityChanged = { availability = it },
         )
 
         val warning = context.getString(R.string.medication_reminders_notifications_off)
@@ -187,6 +191,7 @@ class MedicationEditorScreenTest {
         compose.onNodeWithText(warning).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.MEDS_EDITOR_NOTIFICATION_SETTINGS)
             .assertIsDisplayed()
+        assertThat(availability).isFalse()
     }
 
     @Test
