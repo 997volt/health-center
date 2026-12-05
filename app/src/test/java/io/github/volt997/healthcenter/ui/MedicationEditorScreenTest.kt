@@ -1,11 +1,14 @@
 package io.github.volt997.healthcenter.ui
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,12 +17,14 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.MAX_MEDICATION_NAME_LENGTH
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.MedicationSchedule
 import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.medications.MedicationEditorScreen
@@ -32,6 +37,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -50,7 +56,7 @@ class MedicationEditorScreenTest {
     }
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val initialMedication = Medication(
@@ -192,6 +198,30 @@ class MedicationEditorScreenTest {
         compose.onNodeWithTag(TestTags.MEDS_EDITOR_NOTIFICATION_SETTINGS)
             .assertIsDisplayed()
         assertThat(availability).isFalse()
+    }
+
+    @Test
+    fun notificationAvailabilityUpdatesWhenPermissionChanges() {
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        ReminderNotifications.ensureChannel(application)
+        shadowOf(application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        var available: Boolean? = null
+        editor(
+            initial = initialMedication.copy(
+                remindersEnabled = true,
+                reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)),
+            ),
+            onNotificationAvailabilityChanged = { available = it },
+        )
+        compose.waitForIdle()
+        assertThat(available).isFalse()
+
+        shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        assertThat(available).isTrue()
     }
 
     @Test
