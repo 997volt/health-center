@@ -13,8 +13,8 @@ import java.time.ZonedDateTime
 
 /**
  * Schedules one inexact-but-idle-allowed alarm per active reminder slot. Inexact alarms avoid
- * the exact-alarm permission and Play restriction; Android may deliver a reminder a few minutes
- * late, which is acceptable for a medication log (and the notification says what it is for).
+ * the exact-alarm permission and Play restriction; Android may deliver a reminder up to about an
+ * hour late (longer in Doze), which the editor states.
  *
  * Each fired alarm reschedules the next occurrence for its slot. The alarm's data URI is stable
  * per medication + slot, so setting the next one replaces the previous one and cancellation is

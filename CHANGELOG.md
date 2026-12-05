@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Reminder notifications now offer **Taken** and **Snooze 10 min** actions. Taken records the dose
+  on its due day at the tap time; Snooze schedules a one-off reminder ten minutes later without
+  replacing the regular next alarm.
+- The reminder warning has an **Open notification settings** button, and medication cards whose
+  reminders are enabled show a small **Notifications off** indicator when notifications are
+  unavailable.
+
 ## 0.6.0 — 2026-12-04
 
 - Optional local dose reminders per medication. Daily schedules get one reminder time per dose;
