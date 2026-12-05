@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
@@ -70,8 +71,21 @@ object ReminderNotifications {
         }
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return false
-        val channel = manager.getNotificationChannel(CHANNEL_ID)
-        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+        val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return false
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Opens this app's notification settings, or the reminder channel when it exists. */
+    fun settingsIntent(context: Context): Intent {
+        val channel = NotificationManagerCompat.from(context).getNotificationChannel(CHANNEL_ID)
+        return if (channel != null) {
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+        } else {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
     }
 
     @SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS and the channel state.
@@ -82,6 +96,7 @@ object ReminderNotifications {
         dueDateEpochDay: Long,
         scheduledAtMillis: Long,
     ) {
+        ensureChannel(context)
         if (!canPost(context)) return
         val localized = localizedContext(context)
         val locale = localized.resources.configuration.locales.let {

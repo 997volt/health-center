@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.reminders
 
 import android.app.NotificationManager
+import android.provider.Settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,6 +39,27 @@ class ReminderNotificationsTest {
 
         assertThat(manager.getNotificationChannel(ReminderNotifications.CHANNEL_ID)?.name)
             .isEqualTo("Przypomnienia o dawkach")
+    }
+
+    @Test
+    fun theSettingsIntentTargetsTheChannelWhenItExists() {
+        ReminderNotifications.ensureChannel(context)
+
+        val intent = ReminderNotifications.settingsIntent(context)
+
+        assertThat(intent.action).isEqualTo(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        assertThat(intent.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+            .isEqualTo(ReminderNotifications.CHANNEL_ID)
+    }
+
+    @Test
+    fun theSettingsIntentFallsBackToTheAppWhenTheChannelIsMissing() {
+        manager.deleteNotificationChannel(ReminderNotifications.CHANNEL_ID)
+
+        val intent = ReminderNotifications.settingsIntent(context)
+
+        assertThat(intent.action).isEqualTo(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        assertThat(intent.getStringExtra(Settings.EXTRA_APP_PACKAGE)).isEqualTo(context.packageName)
     }
 
     @Test

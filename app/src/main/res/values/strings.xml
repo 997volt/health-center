@@ -274,7 +274,7 @@
     <string name="medication_reminder_time">Reminder time</string>
     <string name="medication_reminder_dose_time">Dose %1$d — time</string>
     <string name="medication_reminder_time_title">Reminder time</string>
-    <string name="medication_reminders_notifications_off">Notifications are off for Health Center. Allow them in Android settings to see reminders.</string>
+    <string name="medication_reminders_notifications_off">Reminder notifications are off. Allow them in Android settings to receive reminders.</string>
     <string name="medication_reminders_notifications_off_short">Notifications off</string>
     <string name="medication_reminders_open_settings">Open notification settings</string>
     <string name="reminder_channel_name">Dose reminders</string>
@@ -331,7 +331,7 @@
     <string name="settings_backup_exported">Backup exported.</string>
     <string name="settings_backup_export_failed">Could not export the backup.</string>
     <string name="settings_backup_imported">Backup imported. Readings: %1$d; medications: %2$d; doses: %3$d.</string>
-    <string name="settings_backup_reminders_notifications_off">Reminders were imported, but notifications are off. Allow notifications in Android settings to receive them.</string>
+    <string name="settings_backup_reminders_notifications_off">Reminders were imported, but reminder notifications are off. Allow them in Android settings to receive them.</string>
     <string name="settings_backup_import_failed">Could not import the backup. Check the passphrase and the file.</string>
     <string name="database_unavailable_title">Can’t open your data</string>
     <string name="database_unavailable_key">The key that opens this database is missing from this device, so the database cannot be opened.</string>
