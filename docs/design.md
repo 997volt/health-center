@@ -4,9 +4,10 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.6.0 released, including encrypted storage, the one-file whole-data backup,
-> local dose reminders, notification settings feedback, Past dose backfill and active medication
-> history (Room v4). See the [README](../README.md) for build, test and privacy details.
+> **Status:** 0.6.1 released, including encrypted storage, the one-file whole-data backup,
+> local dose reminders, notification actions with Undo, notification settings feedback, Past dose
+> backfill and active medication history (Room v4). See the [README](../README.md) for build,
+> test and privacy details.
 
 ## Product intent
 

@@ -1,35 +1,33 @@
-# Health Center 0.6.0
+# Health Center 0.6.1
 
-Health Center 0.6.0 adds local medication reminders, a way to record a dose you took on a past day, and a full active-medication history where a dose can be corrected or removed.
+Health Center 0.6.1 focuses on the reminder notification loop.
 
-## Reminders
+## Notification actions
 
-- Optional per-medication reminders, off by default.
-- Daily schedules get one reminder time per dose; weekly and monthly schedules get one time on each assigned day.
-- Reminders skip doses already recorded as taken and are rebuilt after a reboot or a time-zone change.
-- Tap a reminder to open the Meds tab. The lock-screen version says only that a medication reminder exists.
-- The notification permission is requested only when reminders are enabled. If it is off, the editor says so.
+- **Taken** records the dose on the notification's due day at the tap time, dismisses the reminder and shows a **Dose recorded** confirmation.
+- **Undo** on that confirmation removes the dose again and restores the reminder schedule.
+- **Snooze ~10 min** schedules a one-off reminder without replacing the regular next alarm. The reappearing notification is marked **Snoozed**.
+- Reminder snoozes survive application startup rescheduling and are cleaned up by edits, archive/delete and database erase.
 
-Reminder delivery uses Android's inexact alarms: reminders may arrive up to about an hour late, and longer in Doze or battery saver. They are scheduling aids, not time-critical alarms or medical advice.
+Snooze and regular reminders use Android's inexact alarms, so “~10 min” and the scheduled reminder time can be delayed (up to about an hour, longer in Doze or battery saver). They are scheduling aids, not time-critical alarms or medical advice.
 
-## Past doses and history
+## Notification settings
 
-- An active medication card now has a **Past dose** action. The date defaults to yesterday; choose a scheduled dose, adjust the time, and save.
-- Days with no scheduled dose, already-recorded doses and future times cannot be saved.
-- Active medication history is now available from the card. A past dose's time can be changed, or the dose deleted with Undo.
-- Archived medication history stays read-only until the medication is restored.
+- The reminder warning opens this app's reminder notification channel when available, falling back to the app notification page.
+- It now says that reminder notifications are off rather than implying all app notifications are off.
+- Medication cards whose reminders cannot post show a small **Notifications off** indicator, and the editor updates it immediately when permission changes.
+- Tap a reminder to open Meds; any open reading editor, medication editor or history is dismissed unless a save is in progress.
 
-## Compatibility and privacy
+## Compatibility
 
-- Room v4 adds the reminder columns non-destructively. Installing 0.6.0 over 0.5.0 keeps all existing readings, medications and doses.
-- Backups made by 0.5.0 still import; reminder settings are included in new backups.
-- No network permission is added. Reminders are local notifications and never leave the device.
-- The database remains SQLCipher-encrypted at rest.
+- No database schema change. All 0.6.0 readings, medications, reminders and doses remain intact when updating.
+- Backups remain compatible.
+- No new permissions or network access.
 
 ## Assets
 
-- `health-center-0.6.0.apk` — signed, installable on Android 8.0+.
-- `health-center-0.6.0.aab` — signed Android App Bundle for a future store submission.
-- `SHA256SUMS.txt` — checksums for both artifacts.
+- `health-center-0.6.1.apk` — signed, installable on Android 8.0+.
+- `health-center-0.6.1.aab` — signed Android App Bundle.
+- `SHA256SUMS.txt` — checksums for both.
 
 Health Center is a personal record, not a medical device. Talk to a qualified clinician about what your readings or medications mean for you.

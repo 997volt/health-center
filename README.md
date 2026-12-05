@@ -10,13 +10,12 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements, the medications you take, and the direction they form over
 time.
 
-> **Status:** 0.6.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> **Status:** 0.6.1 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
 > for Android 8.0+. The database is encrypted at rest, and Settings exports one passphrase-
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
-> The 0.6.0 update adds optional local dose reminders, a **Past dose** action for backfilling a
-> missed dose, and a correctable active medication history (Room v4). **Unreleased on `main`:**
-> reminder notification actions (Taken / Snooze ~10 min), a notification-settings shortcut, and a
-> notifications-off indicator on medication cards.
+> 0.6.0 added optional local dose reminders, a **Past dose** action and a correctable active
+> medication history (Room v4). **0.6.1** adds Taken/Snooze notification actions with Undo,
+> notification-settings access and a notifications-off card indicator.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -143,7 +142,7 @@ tools/verify-release-permissions.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The release uses R8 and resource shrinking: the 0.1.0 APK was ~12.9 MB, 0.4.0 was ~1.4 MB,
-and 0.6.0 is about 9 MB because it bundles SQLCipher's native library. CI
+and 0.6.1 is about 9 MB because it bundles SQLCipher's native library. CI
 (`.github/workflows/ci.yml`) runs the unit/lint/release gate, the APK permission check, and an
 emulator suite that includes the encryption migration and backup round-trip tests.
 

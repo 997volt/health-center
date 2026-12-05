@@ -1,14 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 — 2026-12-05
 
 - Reminder notifications now offer **Taken** and **Snooze ~10 min** actions. Taken records the dose
   on its due day at the tap time and shows a Dose recorded confirmation with Undo; Snooze schedules
   a one-off reminder about ten minutes later without replacing the regular next alarm, and the
   reappearing notification is marked Snoozed.
-- The reminder warning has an **Open notification settings** button, and medication cards whose
-  reminders are enabled show a small **Notifications off** indicator when notifications are
-  unavailable.
+- The reminder warning opens the reminder notification channel and includes a settings shortcut.
+  Medication cards whose reminders cannot post show a small **Notifications off** indicator, and
+  the editor reports permission changes to the card immediately.
+- Reliability fixes: Taken dismisses its notification and snooze independently of rescheduling,
+  pending snoozes survive application startup rescheduling, missing notification channels are
+  recreated before posting, and reminder taps close any open editor/history so Meds is visible.
+- No database schema change. Existing 0.6.0 data and backups remain compatible.
 
 ## 0.6.0 — 2026-12-04
 
