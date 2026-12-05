@@ -3,8 +3,9 @@
 ## Unreleased
 
 - Reminder notifications now offer **Taken** and **Snooze ~10 min** actions. Taken records the dose
-  on its due day at the tap time; Snooze schedules a one-off reminder about ten minutes later without
-  replacing the regular next alarm.
+  on its due day at the tap time and shows a Dose recorded confirmation with Undo; Snooze schedules
+  a one-off reminder about ten minutes later without replacing the regular next alarm, and the
+  reappearing notification is marked Snoozed.
 - The reminder warning has an **Open notification settings** button, and medication cards whose
   reminders are enabled show a small **Notifications off** indicator when notifications are
   unavailable.

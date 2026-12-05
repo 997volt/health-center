@@ -221,7 +221,7 @@ reschedule every medication.
 
 Notifications are private: the lock-screen public version is generic, while the unlocked content
 names the medication and time. Tapping opens Meds; the private notification also offers **Taken**
-(directly records the dose and confirms with a toast) and **Snooze ~10 min** (one-off, without
+(directly records the dose and shows a Dose recorded confirmation with Undo) and **Snooze ~10 min** (one-off, without
 replacing the regular next alarm; the returning notification is marked Snoozed). The editor's
 notification warning opens Android's notification settings, and reminder cards show a small
 **Notifications off** indicator when posting is unavailable. Marking a dose,

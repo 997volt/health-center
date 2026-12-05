@@ -81,7 +81,7 @@ before discarding it, and an existing reading can be deleted from the top bar.
   the others open. Marking asks for the time; a marked dose can be given a new time or removed
   only through its menu and a confirmation, with Undo. Every card shows the last 30 days of
   doses, and the top of the tab summarises doses taken today. A medication can opt into local
-  dose reminders (with Taken / Snooze actions on the notification), and an active card can record
+  dose reminders (with Taken / Snooze notification actions and Undo on the Taken confirmation), and an active card can record
   a **Past dose** for a missed day. Active cards also open a full history where a dose time can be
   corrected or the dose deleted with Undo. A card shows **Notifications off** if its reminders
   cannot currently post.
@@ -165,7 +165,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 192 tests plus an instrumentation suite for launch, encryption,
+The unit suite currently has 196 tests plus an instrumentation suite for launch, encryption,
 migration and backup; the migration tests run in the unit suite against real v1 and v2 database
 files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
 reports the exact count.
