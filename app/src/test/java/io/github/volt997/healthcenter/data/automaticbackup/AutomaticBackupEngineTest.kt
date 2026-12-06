@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.volt997.healthcenter.domain.BackupContainer
+import io.github.volt997.healthcenter.domain.BackupManifest
+import io.github.volt997.healthcenter.domain.BackupPayload
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.time.Clock
 import java.time.Instant
@@ -43,8 +47,8 @@ class AutomaticBackupEngineTest {
 
         assertThat(result).isEqualTo(AutomaticBackupResult.SUCCESS)
         assertThat(folder.files.map { it.name })
-            .containsExactly("health-center-auto-2026-12-05-193012.hcb")
-        assertThat(folder.contents.values.single()).isEqualTo(byteArrayOf(1, 2, 3))
+            .containsExactly("health-center-auto-2026-12-05-193012-000.hcb")
+        assertThat(folder.contents.values.single()).isNotEmpty()
         assertThat(preferences.state().lastSuccessAt).isEqualTo(now)
         assertThat(preferences.state().failureCount).isEqualTo(0)
         assertThat(notifier.cancelled).isTrue()
@@ -81,6 +85,20 @@ class AutomaticBackupEngineTest {
         assertThat(preferences.state().enabled).isFalse()
         assertThat(scheduler.cancelled).isTrue()
         assertThat(preferences.state().failureCount).isEqualTo(3)
+    }
+
+    @Test
+    fun aCorruptWrittenBackupIsRejectedBeforeRetention(): Unit = runBlocking {
+        preferences.setEnabled(true)
+        val folder = FakeFolder(corruptRead = true).apply {
+            add("health-center-auto-2026-11-01-120000.hcb")
+        }
+
+        val result = engine(folder, FakeSource()).run()
+
+        assertThat(result).isEqualTo(AutomaticBackupResult.RETRY)
+        assertThat(folder.files.map { it.name })
+            .containsExactly("health-center-auto-2026-11-01-120000.hcb")
     }
 
     @Test
@@ -139,11 +157,28 @@ class AutomaticBackupEngineTest {
     private class FakeSource(private val fail: Boolean = false) : AutomaticBackupSource {
         override suspend fun write(output: OutputStream, passphrase: CharArray) {
             if (fail) throw IllegalStateException("boom")
-            output.write(byteArrayOf(1, 2, 3))
+            BackupContainer.write(
+                output = output,
+                payload = BackupPayload(
+                    manifest = BackupManifest(
+                        format = BackupContainer.FORMAT_VERSION,
+                        appVersion = "test",
+                        databaseVersion = 4,
+                        createdAt = Instant.ofEpochSecond(1),
+                        readings = 0,
+                        medications = 0,
+                        doses = 0,
+                        archivedMedications = 0,
+                    ),
+                    readingsCsv = "",
+                    medicationsCsv = "",
+                ),
+                passphrase = passphrase,
+            )
         }
     }
 
-    private class FakeFolder : AutomaticBackupFolder {
+    private class FakeFolder(private val corruptRead: Boolean = false) : AutomaticBackupFolder {
         val files = mutableListOf<AutomaticBackupFile>()
         val contents = mutableMapOf<String, ByteArray>()
         override val displayName: String = "Backups"
@@ -152,6 +187,12 @@ class AutomaticBackupEngineTest {
             add(name)
             contents[name] = bytes
             return Uri.parse("content://test/$name")
+        }
+
+        override fun read(uri: Uri): ByteArray {
+            if (corruptRead) return byteArrayOf(1)
+            return contents[uri.toString().removePrefix("content://test/")]
+                ?: throw IllegalStateException("missing test backup")
         }
 
         override fun listAutomaticBackups(): List<AutomaticBackupFile> = files.toList()

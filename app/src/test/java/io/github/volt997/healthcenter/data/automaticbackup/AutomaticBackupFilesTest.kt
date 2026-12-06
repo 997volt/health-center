@@ -19,14 +19,14 @@ class AutomaticBackupFilesTest {
             ZoneId.of("UTC"),
         )
 
-        assertThat(name).isEqualTo("health-center-auto-2026-12-05-193012.hcb")
+        assertThat(name).isEqualTo("health-center-auto-2026-12-05-193012-000.hcb")
         assertThat(AutomaticBackupFiles.isAutomatic(name)).isTrue()
     }
 
     @Test
     fun manualAndTemporaryFilesAreNotAutomatic() {
         assertThat(AutomaticBackupFiles.isAutomatic("manual-backup.hcb")).isFalse()
-        assertThat(AutomaticBackupFiles.isAutomatic("health-center-auto-2026-12-05-193012.hcb.part"))
+        assertThat(AutomaticBackupFiles.isAutomatic("health-center-auto-2026-12-05-193012-000.hcb.part"))
             .isFalse()
     }
 

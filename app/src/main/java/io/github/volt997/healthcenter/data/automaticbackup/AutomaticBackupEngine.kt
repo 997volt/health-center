@@ -3,6 +3,8 @@ package io.github.volt997.healthcenter.data.automaticbackup
 import android.content.Context
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
+import io.github.volt997.healthcenter.domain.BackupContainer
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.time.Clock
@@ -65,7 +67,19 @@ class AutomaticBackupEngine(
             val bytes = ByteArrayOutputStream()
             source.write(bytes, passphrase)
             val now = clock.instant()
-            folder.write(AutomaticBackupFiles.name(now, clock.zone), bytes.toByteArray())
+            val name = AutomaticBackupFiles.name(now, clock.zone)
+            val writtenUri = folder.write(name, bytes.toByteArray())
+            try {
+                // A provider can report success after a truncated write. Validate the complete
+                // container before the new file is allowed to replace any older backup.
+                val written = folder.read(writtenUri)
+                BackupContainer.read(ByteArrayInputStream(written), passphrase)
+            } catch (error: Exception) {
+                runCatching {
+                    folder.delete(AutomaticBackupFile(writtenUri, name, 0L))
+                }
+                throw error
+            }
             AutomaticBackupFiles.expired(folder.listAutomaticBackups()).forEach(folder::delete)
             preferences.recordSuccess(now)
             notifier.cancel()
