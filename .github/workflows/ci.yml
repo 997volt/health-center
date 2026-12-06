@@ -35,7 +35,7 @@ jobs:
       - name: Release shrink build
         run: ./gradlew --no-daemon assembleRelease
       - name: Verify the APK asks for no network permission
-        run: tools/verify-release-permissions.sh app/build/outputs/apk/debug/app-debug.apk
+        run: tools/verify-release-permissions.sh app/build/outputs/apk/release/app-release.apk
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
