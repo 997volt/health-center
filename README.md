@@ -76,10 +76,12 @@ before discarding it, and an existing reading can be deleted from the top bar.
   safe; it never deletes or overwrites existing data.
 - **Automatic backup** (unreleased) writes an encrypted `.hcb` once a day to a folder you choose
   with Android's file picker. It runs through WorkManager while the app is closed, keeps the
-  newest 7 automatic files, and never touches manual exports or unrelated files. The automatic
-  passphrase is user-set and Keystore-wrapped for automation; it is still required to restore the
-  file elsewhere. WorkManager may delay the daily run (Doze, battery saver, device locked, or a
-  force-stop), and a backup stored only on the phone is lost with the phone.
+  newest 7 automatic files, validates the new file before pruning, and never touches manual
+  exports or unrelated files. The automatic passphrase is user-set and Keystore-wrapped for
+  automation; it is still required to restore the file elsewhere. WorkManager may delay the
+  daily run (Doze, battery saver, device locked, or a force-stop), and a backup stored only on
+  the phone is lost with the phone. Two failed days trigger a low-priority notification; three
+  disable automation until it is fixed and re-enabled.
 - **Delete all** readings with a confirmation dialog and a count of what will be removed.
 - **Medications**: each medication has a schedule — a count plus Daily, Weekly or Monthly, with
   weekly/monthly days assigned automatically and editable. A dose is the unit of record: a
@@ -99,10 +101,11 @@ classifications and no target bands. It is a record, not a diagnosis.
 
 ## Privacy
 
-- No account, no cloud sync, no analytics.
-- **No network permission** is declared. There is nowhere for the data to go.
-- The only runtime permission is **notifications**, requested only when you enable dose reminders;
-  `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. WorkManager adds the normal
+- No account, no analytics. Health Center itself has no cloud service; optional automatic backup
+  writes to a folder you choose, and a cloud-backed folder may be synchronized by its provider.
+- **No network permission** is declared. Automatic backup writes only to the folder you choose.
+- The runtime **notification** permission is requested when you enable dose reminders or
+  automatic-backup failure alerts. `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. WorkManager adds the normal
   `WAKE_LOCK` permission so a background backup can finish; it contributes no network access.
   The built package also carries the signature-level AndroidX receiver permission.
   `tools/verify-release-permissions.sh` fails CI if any other permission, especially `INTERNET`,
@@ -173,7 +176,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 215 tests plus an instrumentation suite for launch, encryption,
+The unit suite currently has 223 tests plus an instrumentation suite for launch, encryption,
 migration, automatic-backup passphrase wrapping and backup; the migration tests run in the unit suite against real v1 and v2 database
 files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
 reports the exact count.

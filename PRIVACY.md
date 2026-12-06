@@ -55,7 +55,9 @@ files from 0.4.0 are rejected. There is no automatic upload, sync, or crash repo
 
 Automatic backup is optional and off by default. When enabled, the app asks you to choose a
 folder with Android's Storage Access Framework and grants itself read/write access to that one
-tree; it declares no broad storage permission. The passphrase setup is described above.
+tree; it declares no broad storage permission. Enabling also asks for notification permission on
+Android 13+ so repeated failures can be reported; if you deny it, backup still runs and errors
+remain in Settings. The passphrase setup is described above.
 
 WorkManager runs a daily worker with no network or charging constraint. The first run happens
 immediately after enabling; later runs are approximately daily and may be delayed by Doze,
@@ -66,13 +68,14 @@ are never deleted.
 
 A backup stored only on the phone is lost with the phone. A folder supplied by a cloud-storage
 app may be synchronized by that provider even though Health Center itself has no network
-permission. If automatic backup fails twice in a row, the app posts a low-priority notification
-that opens Settings. After three consecutive failures it disables automation and records the
-last error in Settings; the encrypted files already written are untouched.
+permission. Failures are counted per local day, not per retry. Two failed days post a low-priority
+notification that opens Settings; three disable automation and record the last error in Settings.
+The encrypted files already written are untouched.
 
-Automatic backups are not included in the database erase operation. Clearing app data removes the
-wrapped passphrase and folder selection, but files already written to the selected folder remain
-there until you delete them.
+Automatic backup is disabled and forgotten when the database is erased: WorkManager is cancelled,
+the folder and failure state are cleared, and the wrapped passphrase is deleted. Files already
+written to the selected folder are not deleted by that operation; remove them separately if you
+want them gone.
 
 ## Reminders
 
@@ -89,8 +92,8 @@ request. Taking a dose or turning reminders off cancels the relevant alarm and n
 
 ## Permissions
 
-The source manifest declares `POST_NOTIFICATIONS` (runtime, requested only when you enable
-reminders) and `RECEIVE_BOOT_COMPLETED` (normal, used only to rebuild reminder alarms). WorkManager
+The source manifest declares `POST_NOTIFICATIONS` (runtime, requested when you enable reminders
+or automatic-backup failure alerts) and `RECEIVE_BOOT_COMPLETED` (normal, used only to rebuild reminder alarms). WorkManager
 merges the normal `WAKE_LOCK` permission so a background backup can finish after the app leaves
 the foreground. The unused `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE` permissions that
 WorkManager also contributes are explicitly removed. It does not declare the network permission.

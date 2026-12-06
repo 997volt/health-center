@@ -68,15 +68,17 @@
 
   <h2>Collection, sharing and network access</h2>
   <ul>
-    <li>No account, no sign-in, no cloud sync, no analytics and no advertising.</li>
+    <li>No account, no sign-in, no Health Center cloud service, no analytics and no advertising.
+    Optional automatic backup writes to a folder you choose; a cloud-backed folder may be
+    synchronized by its provider.</li>
     <li>The app declares no network permission. It cannot send data off the device.</li>
     <li>No data is sold or shared with third parties.</li>
     <li>No Android backup or device-to-device transfer is allowed for the app's data.</li>
-    <li>Notifications are requested only when you enable dose reminders; they are local and never
-    sent anywhere.</li>
+    <li>Notifications are requested when you enable dose reminders or automatic-backup failure
+    alerts; they are local and never sent anywhere.</li>
   </ul>
-  <p>The app declares <code>POST_NOTIFICATIONS</code> (runtime, requested only when you enable
-  reminders) and <code>RECEIVE_BOOT_COMPLETED</code> (normal, used only to rebuild reminder
+  <p>The app declares <code>POST_NOTIFICATIONS</code> (runtime, requested when you enable reminders
+  or automatic-backup failure alerts) and <code>RECEIVE_BOOT_COMPLETED</code> (normal, used only to rebuild reminder
   alarms). WorkManager merges <code>WAKE_LOCK</code> (normal) so a background backup can finish;
   the unused network-state and foreground-service permissions it also contributes are removed.
   The app does not declare the network permission. The built package also contains the
@@ -101,17 +103,20 @@
   <h2>Automatic backup</h2>
   <p>Automatic backup is optional and off by default. You choose a folder through Android's
   Storage Access Framework; the app gets read/write access only to that tree and declares no
-  broad storage permission. You also set a passphrase. The app wraps a copy with a separate
+  broad storage permission. Enabling also asks for the notification permission on Android 13+ so
+  repeated failures can be reported; if denied, errors remain in Settings. You also set a
+  passphrase. The app wraps a copy with a separate
   non-exportable Keystore key in app-private storage so the daily job can run without asking you
   again; the <code>.hcb</code> file still needs that passphrase to be restored elsewhere.</p>
   <p>WorkManager runs the backup about once a day, including while the app is closed, with no
   network or charging constraint. Android may delay it in Doze, battery saver or app standby,
   while the device is locked, or after a force-stop. The app writes a temporary SAF document,
-  renames it into place, and keeps the newest seven automatic files; manual exports and unrelated
-  files are never deleted. A backup stored only on the phone is lost with the phone, and a folder
-  supplied by a cloud app may be synchronized by that provider. Two consecutive failures show a
-  low-priority notification; three disable automation and leave the error in Settings. Files
-  already written stay in the folder, including after you clear app data.</p>
+  validates the completed backup, and keeps the newest seven automatic files; manual exports and
+  unrelated files are never deleted. A backup stored only on the phone is lost with the phone, and
+  a folder supplied by a cloud app may be synchronized by that provider. Failures are counted per
+  local day: two failed days show a low-priority notification, three disable automation and leave
+  the error in Settings. Files already written stay in the folder, including after you clear app
+  data.</p>
 
   <h2>Reminders</h2>
   <p>Dose reminders are optional and off by default. Enabling them asks for the notification
@@ -140,9 +145,10 @@
   recorded doses is archived instead, which keeps every dose and can be restored from its
   history. An individual past dose can be deleted from an active medication's history with Undo;
   archived histories are read-only until restored. Clearing the app's data or uninstalling
-  removes the private database. Because there is no server or account, there is no server-side
-  copy to delete. Export before uninstalling if you want to keep the journal. Automatic backup
-  files already written to your chosen folder are not deleted by clearing app data.</p>
+  removes the private database and disables/forgets automatic backup. Because there is no server
+  or account, there is no server-side copy to delete. Export before uninstalling if you want to
+  keep the journal. Automatic backup files already written to your chosen folder are not deleted
+  by clearing app data.</p>
 
   <h2>Children</h2>
   <p>The app is a personal record and is not directed at children. Its store listing targets an

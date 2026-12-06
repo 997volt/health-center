@@ -141,8 +141,8 @@ button, borrowing the flow shape of the workout measurement editor.
   **archived**; a medication with no doses can be deleted.
 - Active medication cards open a full history and offer **Past dose**. Past doses can be corrected
   or deleted from the active history; archived history stays read-only with Restore.
-- Reminders are optional local notifications; the notification permission is requested only when
-  they are enabled.
+- Reminders are optional local notifications; the notification permission is requested when
+  reminders or automatic-backup failure alerts are enabled.
 
 ### Settings
 
@@ -152,8 +152,9 @@ button, borrowing the flow shape of the workout measurement editor.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
 - Automatic backup (unreleased): choose a folder with SAF, set a passphrase, and enable a daily
   WorkManager backup. The app keeps the newest 7 automatic files; status, last error, **Back up
-  now** and passphrase setup live in this section. A low-priority failure notification opens
-  Settings after repeated failures.
+  now** and passphrase setup live in this section. Enabling asks for notification permission for
+  failure alerts. Failed days, not retries, trigger the low-priority failure notification after
+  two failed days and disable automation after three.
 - Data section: the reading/medication count, **Export data** (one passphrase-optional `.hcb`
   backup), **Import data** (additive, with a confirmation), and **Delete all readings** with its
   own confirmation. Medications are never bulk-deleted; individual doses can be corrected or
@@ -200,9 +201,11 @@ The passphrase is wrapped by a separate non-exportable Keystore key and stored i
 passphrase; deleting app data or losing the Keystore copy does not make existing files readable.
 WorkManager runs the daily worker with no network or charging constraint. The first run is
 immediate after enabling and later runs are approximately daily; Android may delay them. The
-worker writes through a temporary SAF document, renames it into place, then prunes only
-`health-center-auto-*.hcb` files beyond the newest 7. Two consecutive failures show a low-priority
-notification; three disable automation and surface the error in Settings.
+worker writes through a temporary SAF document, reads the completed container back for validation,
+then prunes only `health-center-auto-*.hcb` files beyond the newest 7. Failures are counted per
+local day: two failed days show a low-priority notification, and three disable automation and
+surface the error in Settings. Enabling requests notification permission for those alerts; a
+denial leaves the error status in Settings but does not stop backup.
 
 **Import data** detects a protected file, asks for the passphrase, and merges in one Room
 transaction. Readings deduplicate by recorded time and metric, medications match by exact name,

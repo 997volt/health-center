@@ -7,10 +7,15 @@
   backups are kept, and manual exports or unrelated files are never deleted.
 - The automatic passphrase is user-set and wrapped by a non-exportable Keystore key so the daily
   run needs no prompt. It is still required to restore the backup on another device.
-- Repeated background failures show a low-priority notification that opens Settings; automatic
-  backup disables itself after three consecutive failures.
+- New backups are read back and parsed before retention deletes older files. Failed days, not
+  WorkManager retries, drive the warning/disable thresholds: two failed days show a low-priority
+  notification that opens Settings, and three disable automation. Missing folder/passphrase
+  fails fast instead of retrying forever.
 - WorkManager adds only the normal `WAKE_LOCK` permission. The unused network-state and
   foreground-service permissions it contributes are removed; there is still no `INTERNET`.
+  Enabling automatic backup requests notification permission for failure alerts.
+- Erasing the database now cancels and forgets automatic backup before the empty database can be
+  written to the folder.
 
 ## 0.6.1 — 2026-12-05
 
