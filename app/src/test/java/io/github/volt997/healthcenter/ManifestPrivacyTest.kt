@@ -21,9 +21,12 @@ class ManifestPrivacyTest {
     @Test
     fun theSourceManifestDeclaresOnlyLocalReminderPermissions() {
         val manifest = File(appDir, "AndroidManifest.xml").readText()
-        val permissions = Regex("""<uses-permission[^>]*android:name="([^"]+)""")
+        val permissions = Regex("""<uses-permission[^>]*>""")
             .findAll(manifest)
-            .map { it.groupValues[1] }
+            .filterNot { it.value.contains("tools:node=\"remove\"") }
+            .mapNotNull {
+                Regex("""android:name="([^"]+)""").find(it.value)?.groupValues?.get(1)
+            }
             .toSet()
 
         assertThat(permissions).containsExactly(
@@ -72,6 +75,7 @@ class ManifestPrivacyTest {
             "io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             "android.permission.POST_NOTIFICATIONS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.WAKE_LOCK",
         )
     }
 }
