@@ -99,11 +99,6 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = true
-        // AGP 9.4.1's release-only lintVitalAnalyzeRelease crashes in its K2 UAST compiler with
-        // Kotlin 2.4.21 (NoClassDefFoundError in LLFirBodyLazyResolverKt). Debug lint is the
-        // authoritative source gate and still runs in CI; skipping the duplicate release pass
-        // keeps signed release builds available.
-        checkReleaseBuilds = false
         // A dependency bump is a deliberate maintenance act, not a source error.
         disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
     }
