@@ -86,10 +86,10 @@ fun SettingsScreen(
     onAutomaticBackupPassphrase: suspend (CharArray) -> Boolean,
     onAutomaticBackupEnabled: (Boolean) -> Unit,
     onAutomaticBackupNow: () -> Unit,
-    scrollToAutomaticBackupRequest: Int = 0,
     onDeleteAll: () -> Unit,
     medicationCount: Int,
     modifier: Modifier = Modifier,
+    scrollToAutomaticBackupRequest: Int = 0,
 ) {
     if (state.isLoading) {
         CenteredMessage(

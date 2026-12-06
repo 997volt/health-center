@@ -533,6 +533,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         automaticBackupPreferences.setEnabled(enabled)
         if (enabled) {
             automaticBackupPreferences.resetFailures()
+            BackupFailureNotifier(app).cancel()
             automaticBackupScheduler.schedulePeriodic()
             automaticBackupScheduler.runNow()
             observeBackupWork()
