@@ -358,6 +358,8 @@
     <string name="settings_automatic_backup_background">Android może opóźnić codzienne uruchomienie do odblokowania lub bezczynności telefonu.</string>
     <string name="settings_automatic_backup_cloud_warning">Folder udostępniany przez aplikację chmurową może być synchronizowany przez tę aplikację. Ta aplikacja nie ma dostępu do sieci.</string>
     <string name="settings_automatic_backup_device_warning">Kopia przechowywana tylko na tym telefonie przepada razem z nim.</string>
+    <string name="settings_automatic_backup_notifications_off">Powiadomienia o błędach są wyłączone. Automatyczna kopia nadal działa; błędy pojawiają się tutaj.</string>
+    <string name="settings_automatic_backup_notifications_settings">Otwórz ustawienia powiadomień</string>
     <string name="settings_automatic_backup_now">Utwórz kopię teraz</string>
     <string name="settings_automatic_backup_now_hint">Kolejkuje kopię, nawet jeśli dzisiejsza już się odbyła.</string>
     <string name="settings_automatic_backup_encrypted">Każda automatyczna kopia jest szyfrowana; nie ma opcji bez hasła.</string>

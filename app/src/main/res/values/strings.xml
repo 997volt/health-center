@@ -336,6 +336,8 @@
     <string name="settings_automatic_backup_background">Android may delay the daily run until the phone is unlocked or idle.</string>
     <string name="settings_automatic_backup_cloud_warning">A folder provided by a cloud app may be synced by that app. This app has no network access.</string>
     <string name="settings_automatic_backup_device_warning">A backup stored only on this phone is lost with it.</string>
+    <string name="settings_automatic_backup_notifications_off">Failure notifications are off. Automatic backup still runs; errors appear here.</string>
+    <string name="settings_automatic_backup_notifications_settings">Open notification settings</string>
     <string name="settings_automatic_backup_now">Back up now</string>
     <string name="settings_automatic_backup_now_hint">Queues a backup even if the daily run already happened.</string>
     <string name="settings_automatic_backup_encrypted">Every automatic backup is encrypted; there is no unprotected option.</string>

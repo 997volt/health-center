@@ -1,5 +1,7 @@
 package io.github.volt997.healthcenter.ui
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +27,7 @@ import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
@@ -110,6 +113,26 @@ class SettingsScreenTest {
             .performScrollToNode(hasTestTag(TestTags.SETTINGS_AUTOMATIC_NOW))
         compose.onNodeWithTag(TestTags.SETTINGS_AUTOMATIC_NOW).performClick()
         assertThat(backedUp).isTrue()
+    }
+
+    @Test
+    fun automaticBackupSaysWhenFailureNotificationsAreOff() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        screening(
+            automaticBackup = AutomaticBackupUiState(
+                enabled = true,
+                folderName = "Backups",
+                hasFolder = true,
+                hasPassphrase = true,
+            ),
+        )
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_AUTOMATIC_BACKUP_TOGGLE))
+        compose.onNodeWithText(
+            context.getString(R.string.settings_automatic_backup_notifications_off),
+        ).assertIsDisplayed()
     }
 
     @Test

@@ -1,6 +1,9 @@
 package io.github.volt997.healthcenter.ui.settings
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,8 +40,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.documentfile.provider.DocumentFile
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
 import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.ui.AutomaticBackupUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
@@ -63,6 +72,41 @@ fun AutomaticBackupSection(
     val context = LocalContext.current
     var folderError by rememberSaveable { mutableStateOf(false) }
     var showPassphraseDialog by rememberSaveable { mutableStateOf(false) }
+    var failureNotificationsAllowed by remember {
+        mutableStateOf(BackupFailureNotifier(context).canNotify())
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                failureNotificationsAllowed = BackupFailureNotifier(context).canNotify()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        failureNotificationsAllowed = BackupFailureNotifier(context).canNotify()
+    }
+    fun requestFailureNotificationsIfNeeded() {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+    fun updateEnabled(enabled: Boolean) {
+        onEnabled(enabled)
+        if (enabled) requestFailureNotificationsIfNeeded()
+    }
     val folderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
@@ -98,12 +142,12 @@ fun AutomaticBackupSection(
                 }
                 Switch(
                     checked = state.enabled,
-                    onCheckedChange = onEnabled,
+                    onCheckedChange = ::updateEnabled,
                     enabled = state.enabled || (state.hasFolder && state.hasPassphrase),
                     modifier = Modifier.testTag(TestTags.SETTINGS_AUTOMATIC_BACKUP_TOGGLE),
                 )
             }
-            if (!state.enabled && (!state.hasFolder || !state.hasPassphrase)) {
+            if (!state.hasFolder || !state.hasPassphrase) {
                 Text(
                     text = stringResource(R.string.settings_automatic_backup_prerequisites),
                     style = MaterialTheme.typography.bodySmall,
@@ -131,6 +175,29 @@ fun AutomaticBackupSection(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+            }
+            if (state.enabled && !failureNotificationsAllowed) {
+                Text(
+                    text = stringResource(
+                        R.string.settings_automatic_backup_notifications_off,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(BackupFailureNotifier(context).settingsIntent())
+                        }
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.settings_automatic_backup_notifications_settings,
+                        ),
+                    )
+                }
             }
             Text(
                 text = stringResource(R.string.settings_automatic_backup_retention),
@@ -168,14 +235,14 @@ fun AutomaticBackupSection(
         AppRow(
             headline = stringResource(R.string.settings_automatic_backup_passphrase),
             supporting = when {
+                !state.hasPassphrase -> stringResource(
+                    R.string.settings_automatic_backup_passphrase_missing,
+                )
                 state.enabled -> stringResource(
                     R.string.settings_automatic_backup_passphrase_locked,
                 )
-                state.hasPassphrase -> stringResource(
-                    R.string.settings_automatic_backup_passphrase_set,
-                )
                 else -> stringResource(
-                    R.string.settings_automatic_backup_passphrase_missing,
+                    R.string.settings_automatic_backup_passphrase_set,
                 )
             },
             leading = {

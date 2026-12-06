@@ -490,6 +490,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val folder = runCatching { SafBackupFolder(app, uri) }.getOrNull() ?: return
         automaticBackupPreferences.setFolder(uri.toString(), name ?: folder.displayName)
         automaticBackupPreferences.resetFailures()
+        BackupFailureNotifier(app).cancel()
         if (automaticBackupPreferences.state().enabled) {
             automaticBackupScheduler.runNow()
             observeBackupWork()
@@ -503,6 +504,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             if (!automaticBackupPreferences.state().enabled) {
                 automaticBackupPassphrases.save(passphrase)
                 automaticBackupPreferences.resetFailures()
+                BackupFailureNotifier(app).cancel()
             }
         } finally {
             passphrase.fill('\u0000')
