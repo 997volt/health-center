@@ -26,7 +26,9 @@ internal interface PassphraseCipher {
     fun unwrap(wrapped: ByteArray): ByteArray
 }
 
-internal class KeystorePassphraseCipher : PassphraseCipher {
+internal class KeystorePassphraseCipher(
+    private val keyAlias: String = KEY_ALIAS,
+) : PassphraseCipher {
     override fun wrap(plain: ByteArray): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, keystoreKey())
@@ -48,11 +50,11 @@ internal class KeystorePassphraseCipher : PassphraseCipher {
 
     private fun keystoreKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
+                keyAlias,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -65,7 +67,7 @@ internal class KeystorePassphraseCipher : PassphraseCipher {
 
     fun clearKey() {
         runCatching {
-            KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(KEY_ALIAS)
+            KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(keyAlias)
         }
     }
 
@@ -82,11 +84,12 @@ internal class KeystorePassphraseCipher : PassphraseCipher {
 class BackupPassphraseStore internal constructor(
     context: Context,
     private val cipher: PassphraseCipher,
+    fileName: String = FILE_NAME,
 ) {
     constructor(context: Context) : this(context, KeystorePassphraseCipher())
 
     private val appContext = context.applicationContext
-    private val file = File(appContext.noBackupFilesDir, FILE_NAME)
+    private val file = File(appContext.noBackupFilesDir, fileName)
 
     fun hasStoredPassphrase(): Boolean = file.exists()
 

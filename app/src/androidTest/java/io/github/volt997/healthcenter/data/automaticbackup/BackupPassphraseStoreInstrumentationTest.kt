@@ -14,7 +14,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BackupPassphraseStoreInstrumentationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val store = BackupPassphraseStore(context)
+    private val store = BackupPassphraseStore(
+        context = context,
+        cipher = KeystorePassphraseCipher("test-health-center-automatic-backup-key"),
+        fileName = "test-automatic-backup-passphrase",
+    )
 
     @Before
     @After
@@ -30,7 +34,7 @@ class BackupPassphraseStoreInstrumentationTest {
         val loaded = store.load()
         assertThat(loaded?.concatToString()).isEqualTo("a long backup passphrase")
         loaded?.fill('\u0000')
-        val wrapped = File(context.noBackupFilesDir, "automatic-backup-passphrase").readBytes()
+        val wrapped = File(context.noBackupFilesDir, "test-automatic-backup-passphrase").readBytes()
         assertThat(wrapped.toString(Charsets.UTF_8))
             .doesNotContain("a long backup passphrase")
     }
