@@ -3,6 +3,8 @@ package io.github.volt997.healthcenter.ui
 import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,6 +41,8 @@ class SettingsScreenTest {
         onExportBackup: (Uri, CharArray?) -> Unit = { _, _ -> },
         onImportBackup: (Uri, CharArray?) -> Unit = { _, _ -> },
         automaticBackup: AutomaticBackupUiState = AutomaticBackupUiState(),
+        onAutomaticBackupEnabled: (Boolean) -> Unit = {},
+        onAutomaticBackupNow: () -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -52,8 +56,8 @@ class SettingsScreenTest {
                     automaticBackup = automaticBackup,
                     onAutomaticBackupFolder = { _, _ -> },
                     onAutomaticBackupPassphrase = {},
-                    onAutomaticBackupEnabled = {},
-                    onAutomaticBackupNow = {},
+                    onAutomaticBackupEnabled = onAutomaticBackupEnabled,
+                    onAutomaticBackupNow = onAutomaticBackupNow,
                     onDeleteAll = onDeleteAll,
                     medicationCount = medicationCount,
                 )
@@ -67,6 +71,46 @@ class SettingsScreenTest {
         recordedAt = Instant.parse("2026-05-24T08:00:00Z"),
         weightKg = 72.4,
     )
+
+    @Test
+    fun automaticBackupCannotBeEnabledUntilAFolderAndPassphraseExist() {
+        screening()
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_AUTOMATIC_BACKUP_TOGGLE))
+        compose.onNodeWithTag(TestTags.SETTINGS_AUTOMATIC_BACKUP_TOGGLE)
+            .assertIsNotEnabled()
+        compose.onNodeWithText(
+            context.getString(R.string.settings_automatic_backup_prerequisites),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun automaticBackupCanBeEnabledAndBackedUpImmediatelyWhenConfigured() {
+        var enabled: Boolean? = null
+        var backedUp = false
+        screening(
+            automaticBackup = AutomaticBackupUiState(
+                folderName = "Backups",
+                hasFolder = true,
+                hasPassphrase = true,
+            ),
+            onAutomaticBackupEnabled = { enabled = it },
+            onAutomaticBackupNow = { backedUp = true },
+        )
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_AUTOMATIC_BACKUP_TOGGLE))
+        compose.onNodeWithTag(TestTags.SETTINGS_AUTOMATIC_BACKUP_TOGGLE)
+            .assertIsEnabled()
+            .performClick()
+        assertThat(enabled).isTrue()
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_AUTOMATIC_NOW))
+        compose.onNodeWithTag(TestTags.SETTINGS_AUTOMATIC_NOW).performClick()
+        assertThat(backedUp).isTrue()
+    }
 
     @Test
     fun choosingPolishReportsTheSelection() {
