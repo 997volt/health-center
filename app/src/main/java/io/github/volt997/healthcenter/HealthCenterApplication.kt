@@ -4,7 +4,9 @@ import android.app.Application
 import android.util.Log
 import io.github.volt997.healthcenter.data.BackupService
 import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupPreferences
+import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupScheduler
 import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
+import io.github.volt997.healthcenter.data.automaticbackup.BackupPassphraseStore
 import io.github.volt997.healthcenter.data.crypto.DatabaseBootstrap
 import io.github.volt997.healthcenter.data.crypto.DatabaseState
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
@@ -89,6 +91,14 @@ open class HealthCenterApplication : Application() {
 
     fun eraseDatabase() = synchronized(databaseLock) {
         reminders.cancelAllKnown()
+        // An empty database must not become the newest automatic backup and prune the real files.
+        // WorkManager may not be initialised in tests or when automatic backup was never enabled.
+        runCatching { AutomaticBackupScheduler(this).cancelAll() }
+        automaticBackupPreferences.setEnabled(false)
+        automaticBackupPreferences.setFolder(null, null)
+        automaticBackupPreferences.resetFailures()
+        BackupPassphraseStore(this).clear()
+        BackupFailureNotifier(this).cancel()
         (cachedDatabaseState as? DatabaseState.Ready)?.database?.close()
         DatabaseBootstrap.erase(this)
         cachedDatabaseState = null
