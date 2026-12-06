@@ -4,10 +4,10 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.6.1 released, with automatic local backup unreleased on `main`. The released
-> 0.6.1 has encrypted storage, the one-file whole-data backup, local dose reminders, notification
-> actions with Undo, notification settings feedback, Past dose backfill and active medication
-> history (Room v4). See the [README](../README.md) for build, test and privacy details.
+> **Status:** 0.7.0 released, including encrypted storage, the one-file whole-data backup,
+> optional automatic local backup, local dose reminders, notification actions with Undo,
+> notification settings feedback, Past dose backfill and active medication history (Room v4).
+> See the [README](../README.md) for build, test and privacy details.
 
 ## Product intent
 
@@ -150,7 +150,7 @@ button, borrowing the flow shape of the workout measurement editor.
   persist locally and reload the app; both languages are declared for Android's per-app
   language setting.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
-- Automatic backup (unreleased): choose a folder with SAF, set a passphrase, and enable a daily
+- Automatic backup: choose a folder with SAF, set a passphrase, and enable a daily
   WorkManager backup. The app keeps the newest 7 automatic files; status, last error, **Back up
   now** and passphrase setup live in this section. Enabling asks for notification permission for
   failure alerts. Failed days, not retries, trigger the low-priority failure notification after
@@ -195,7 +195,7 @@ requires an explicit acknowledgement that the file will be readable by anyone. T
 every reading, every active and archived medication, and every recorded dose. App preferences and
 the database key are not included.
 
-**Automatic backup** (unreleased) uses the same `.hcb` writer with a mandatory user passphrase.
+**Automatic backup** uses the same `.hcb` writer with a mandatory user passphrase.
 The passphrase is wrapped by a separate non-exportable Keystore key and stored in
 `noBackupFilesDir`, so WorkManager can run without a prompt. The file remains portable with the
 passphrase; deleting app data or losing the Keystore copy does not make existing files readable.

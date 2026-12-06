@@ -10,13 +10,13 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements, the medications you take, and the direction they form over
 time.
 
-> **Status:** 0.6.1 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> **Status:** 0.7.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
 > for Android 8.0+. The database is encrypted at rest, and Settings exports one passphrase-
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
 > 0.6.0 added optional local dose reminders, a **Past dose** action and a correctable active
-> medication history (Room v4). **0.6.1** adds Taken/Snooze notification actions with Undo,
-> notification-settings access and a notifications-off card indicator. **Unreleased on `main`:**
-> optional daily automatic local backup to a user-selected folder.
+> medication history (Room v4). **0.6.1** added Taken/Snooze notification actions with Undo,
+> notification-settings access and a notifications-off card indicator. **0.7.0** adds optional
+> daily automatic local backup to a user-selected folder.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -74,7 +74,7 @@ before discarding it, and an existing reading can be deleted from the top bar.
   passphrase-protected (or deliberately unprotected) `.hcb` file through Android's file picker.
   Import merges by reading time/metric and medication name, so importing the same file twice is
   safe; it never deletes or overwrites existing data.
-- **Automatic backup** (unreleased) writes an encrypted `.hcb` once a day to a folder you choose
+- **Automatic backup** writes an encrypted `.hcb` once a day to a folder you choose
   with Android's file picker. It runs through WorkManager while the app is closed, keeps the
   newest 7 automatic files, validates the new file before pruning, and never touches manual
   exports or unrelated files. The automatic passphrase is user-set and Keystore-wrapped for

@@ -10,7 +10,7 @@
 > **0.6.0** release (GitHub only, not submitted to Play) adds optional local dose reminders,
 > Past dose backfill and active medication history; it adds a notification permission and
 > boot-time alarm rescheduling. The **0.6.1** patch (GitHub only) adds Taken/Snooze notification
-> actions with Undo, notification settings access and a notifications-off card indicator. The data-deletion answers below reflect the current behaviour;
+> actions with Undo, notification settings access and a notifications-off card indicator. The **0.7.0** release (GitHub only) adds optional automatic local backup to a user-selected SAF folder, with a Keystore-wrapped passphrase and failure notifications. The data-deletion answers below reflect the current behaviour;
 > the listing copy, release notes and screenshots must be revisited before a Play submission.
 
 **Status:** the app code, signed AAB, store copy and graphics are ready. The app is **not yet

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-06
 
 - Optional **Automatic backup**: a daily encrypted `.hcb` copy in a folder selected through
   Android's file picker. WorkManager runs it while the app is closed; the newest 7 automatic
@@ -16,6 +16,7 @@
   Enabling automatic backup requests notification permission for failure alerts.
 - Erasing the database now cancels and forgets automatic backup before the empty database can be
   written to the folder.
+- No database schema change. Existing 0.6.1 data and `.hcb` backups remain compatible.
 
 ## 0.6.1 — 2026-12-05
 
