@@ -3,6 +3,7 @@ package io.github.volt997.healthcenter.data.automaticbackup
 import android.content.Context
 import androidx.core.content.edit
 import java.time.Instant
+import java.time.ZoneId
 
 /** Persisted configuration and last-run state for automatic local backups. */
 data class AutomaticBackupState(
@@ -58,14 +59,26 @@ class AutomaticBackupPreferences(context: Context) {
             putLong(KEY_LAST_SUCCESS, now.toEpochMilli())
             putLong(KEY_LAST_ATTEMPT, now.toEpochMilli())
             putInt(KEY_FAILURE_COUNT, 0)
+            remove(KEY_LAST_FAILURE_DAY)
             remove(KEY_LAST_ERROR)
         }
     }
 
+    /**
+     * Counts a failed day, not a failed WorkManager attempt. Retries within the same local date
+     * update the error but do not accelerate the two-day notification/three-day disable rules.
+     */
     fun recordFailure(now: Instant, error: String) {
-        val failures = preferences.getInt(KEY_FAILURE_COUNT, 0) + 1
+        val today = now.atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        val lastFailureDay = preferences.getLong(KEY_LAST_FAILURE_DAY, Long.MIN_VALUE)
+        val failures = if (lastFailureDay == today) {
+            preferences.getInt(KEY_FAILURE_COUNT, 0)
+        } else {
+            preferences.getInt(KEY_FAILURE_COUNT, 0) + 1
+        }
         preferences.edit {
             putLong(KEY_LAST_ATTEMPT, now.toEpochMilli())
+            putLong(KEY_LAST_FAILURE_DAY, today)
             putInt(KEY_FAILURE_COUNT, failures)
             putString(KEY_LAST_ERROR, error)
         }
@@ -74,6 +87,7 @@ class AutomaticBackupPreferences(context: Context) {
     fun resetFailures() {
         preferences.edit {
             putInt(KEY_FAILURE_COUNT, 0)
+            remove(KEY_LAST_FAILURE_DAY)
             remove(KEY_LAST_ERROR)
         }
     }
@@ -86,6 +100,7 @@ class AutomaticBackupPreferences(context: Context) {
         const val KEY_LAST_SUCCESS = "last-success"
         const val KEY_LAST_ATTEMPT = "last-attempt"
         const val KEY_FAILURE_COUNT = "failure-count"
+        const val KEY_LAST_FAILURE_DAY = "last-failure-day"
         const val KEY_LAST_ERROR = "last-error"
     }
 }

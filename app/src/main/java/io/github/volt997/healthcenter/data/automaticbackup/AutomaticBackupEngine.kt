@@ -57,13 +57,11 @@ class AutomaticBackupEngine(
     private suspend fun runLocked(force: Boolean): AutomaticBackupResult {
         val state = preferences.state()
         if (!state.enabled && !force) return AutomaticBackupResult.SKIPPED
-        val passphrase = runCatching { passphrases.load() }.getOrNull() ?: return failure(
-            message(R.string.automatic_backup_error_passphrase),
-        )
+        val passphrase = runCatching { passphrases.load() }.getOrNull()
+            ?: return configurationFailure(message(R.string.automatic_backup_error_passphrase))
         return try {
-            val folder = state.folderUri?.let(folders::open) ?: return failure(
-                message(R.string.automatic_backup_error_folder),
-            )
+            val folder = state.folderUri?.let(folders::open)
+                ?: return configurationFailure(message(R.string.automatic_backup_error_folder))
             val bytes = ByteArrayOutputStream()
             source.write(bytes, passphrase)
             val now = clock.instant()
@@ -108,6 +106,15 @@ class AutomaticBackupEngine(
             return AutomaticBackupResult.PERMANENT_FAILURE
         }
         return AutomaticBackupResult.RETRY
+    }
+
+    /** A missing folder/passphrase cannot be fixed by retrying; tell the user and stop. */
+    private fun configurationFailure(message: String): AutomaticBackupResult {
+        preferences.recordFailure(clock.instant(), message)
+        notifier.notifyFailure(message)
+        preferences.setEnabled(false)
+        scheduler.cancelAll()
+        return AutomaticBackupResult.PERMANENT_FAILURE
     }
 
     companion object {

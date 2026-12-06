@@ -69,18 +69,37 @@ class AutomaticBackupEngineTest {
     }
 
     @Test
-    fun repeatedFailuresNotifyThenDisableAutomaticBackup() = runBlocking {
+    fun retriesWithinOneDayDoNotAccelerateDisabling() = runBlocking {
+        preferences.setEnabled(true)
+        val notifier = FakeNotifier()
+        val failing = FakeSource(fail = true)
+        val engine = engine(FakeFolder(), failing, notifier, FakeScheduler(), clock)
+
+        repeat(3) { assertThat(engine.run()).isEqualTo(AutomaticBackupResult.RETRY) }
+
+        assertThat(preferences.state().failureCount).isEqualTo(1)
+        assertThat(preferences.state().enabled).isTrue()
+        assertThat(notifier.messages).isEmpty()
+    }
+
+    @Test
+    fun failuresOnSeparateDaysNotifyThenDisableAutomaticBackup() = runBlocking {
         preferences.setEnabled(true)
         val notifier = FakeNotifier()
         val scheduler = FakeScheduler()
         val failing = FakeSource(fail = true)
-        val engine = engine(FakeFolder(), failing, notifier, scheduler)
+        val day1 = clockAt("2026-12-01T12:00:00Z")
+        val day2 = clockAt("2026-12-02T12:00:00Z")
+        val day3 = clockAt("2026-12-03T12:00:00Z")
 
-        assertThat(engine.run()).isEqualTo(AutomaticBackupResult.RETRY)
+        assertThat(engine(FakeFolder(), failing, notifier, scheduler, day1).run())
+            .isEqualTo(AutomaticBackupResult.RETRY)
         assertThat(notifier.messages).isEmpty()
-        assertThat(engine.run()).isEqualTo(AutomaticBackupResult.RETRY)
+        assertThat(engine(FakeFolder(), failing, notifier, scheduler, day2).run())
+            .isEqualTo(AutomaticBackupResult.RETRY)
         assertThat(notifier.messages).hasSize(1)
-        assertThat(engine.run()).isEqualTo(AutomaticBackupResult.PERMANENT_FAILURE)
+        assertThat(engine(FakeFolder(), failing, notifier, scheduler, day3).run())
+            .isEqualTo(AutomaticBackupResult.PERMANENT_FAILURE)
 
         assertThat(preferences.state().enabled).isFalse()
         assertThat(scheduler.cancelled).isTrue()
@@ -117,8 +136,9 @@ class AutomaticBackupEngineTest {
             clock = clock,
         ).run()
 
-        assertThat(result).isEqualTo(AutomaticBackupResult.RETRY)
+        assertThat(result).isEqualTo(AutomaticBackupResult.PERMANENT_FAILURE)
         assertThat(folder.files).isEmpty()
+        assertThat(preferences.state().enabled).isFalse()
     }
 
     @Test
@@ -143,6 +163,7 @@ class AutomaticBackupEngineTest {
         source: FakeSource,
         notifier: FakeNotifier = FakeNotifier(),
         scheduler: FakeScheduler = FakeScheduler(),
+        clock: Clock = this.clock,
     ) = AutomaticBackupEngine(
         context = context,
         preferences = preferences,
@@ -153,6 +174,9 @@ class AutomaticBackupEngineTest {
         scheduler = scheduler,
         clock = clock,
     )
+
+    private fun clockAt(instant: String): Clock =
+        Clock.fixed(Instant.parse(instant), ZoneId.of("UTC"))
 
     private class FakeSource(private val fail: Boolean = false) : AutomaticBackupSource {
         override suspend fun write(output: OutputStream, passphrase: CharArray) {

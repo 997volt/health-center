@@ -41,13 +41,13 @@ class AutomaticBackupPreferencesTest {
 
     @Test
     fun failuresAccumulateUntilSuccessResetsThem() {
-        preferences.recordFailure(Instant.ofEpochMilli(1_000), "folder missing")
-        preferences.recordFailure(Instant.ofEpochMilli(2_000), "write failed")
+        preferences.recordFailure(Instant.parse("2026-12-01T12:00:00Z"), "folder missing")
+        preferences.recordFailure(Instant.parse("2026-12-02T12:00:00Z"), "write failed")
 
         assertThat(preferences.state().failureCount).isEqualTo(2)
         assertThat(preferences.state().lastError).isEqualTo("write failed")
 
-        preferences.recordSuccess(Instant.ofEpochMilli(3_000))
+        preferences.recordSuccess(Instant.parse("2026-12-03T12:00:00Z"))
 
         assertThat(preferences.state().failureCount).isEqualTo(0)
         assertThat(preferences.state().lastError).isNull()

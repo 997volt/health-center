@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.automaticbackup
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -18,6 +19,7 @@ class AutomaticBackupScheduler(context: Context) : AutomaticBackupScheduling {
             // The immediate request covers the first day; otherwise some devices run the first
             // periodic occurrence right away and write a duplicate backup.
             .setInitialDelay(1, TimeUnit.DAYS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .addTag(TAG)
             .build()
         workManager.enqueueUniquePeriodicWork(
@@ -34,6 +36,7 @@ class AutomaticBackupScheduler(context: Context) : AutomaticBackupScheduling {
 
     override fun runNow() {
         val request = OneTimeWorkRequestBuilder<AutomaticBackupWorker>()
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .setInputData(workDataOf(AutomaticBackupWorker.KEY_FORCE to true))
             .addTag(TAG)
             .build()
