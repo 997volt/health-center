@@ -60,7 +60,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AutomaticBackupSection(
@@ -72,6 +74,7 @@ fun AutomaticBackupSection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var folderError by rememberSaveable { mutableStateOf(false) }
     var showPassphraseDialog by rememberSaveable { mutableStateOf(false) }
     var failureNotificationsAllowed by remember {
@@ -113,18 +116,23 @@ fun AutomaticBackupSection(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val permission = runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-            DocumentFile.fromTreeUri(context, uri)?.takeIf { it.canWrite() }
-        }.getOrNull()
-        if (permission == null) {
-            folderError = true
-        } else {
-            folderError = false
-            onFolder(uri, permission.name)
+        scope.launch {
+            val permission = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                    DocumentFile.fromTreeUri(context, uri)?.takeIf { it.canWrite() }
+                }.getOrNull()
+            }
+            if (permission == null) {
+                folderError = true
+            } else {
+                folderError = false
+                onFolder(uri, permission.name)
+            }
         }
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {

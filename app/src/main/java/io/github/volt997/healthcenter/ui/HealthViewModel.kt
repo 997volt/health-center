@@ -15,7 +15,6 @@ import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupPrefer
 import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupScheduler
 import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
 import io.github.volt997.healthcenter.data.automaticbackup.BackupPassphraseStore
-import io.github.volt997.healthcenter.data.automaticbackup.SafBackupFolder
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
@@ -497,8 +496,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setAutomaticBackupFolder(uri: Uri, name: String?) {
-        val folder = runCatching { SafBackupFolder(app, uri) }.getOrNull() ?: return
-        automaticBackupPreferences.setFolder(uri.toString(), name ?: folder.displayName)
+        if (uri.scheme.isNullOrBlank()) return
+        automaticBackupPreferences.setFolder(uri.toString(), name)
         automaticBackupPreferences.resetFailures()
         BackupFailureNotifier(app).cancel()
         if (automaticBackupPreferences.state().enabled) {
