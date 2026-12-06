@@ -15,7 +15,8 @@ time.
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
 > 0.6.0 added optional local dose reminders, a **Past dose** action and a correctable active
 > medication history (Room v4). **0.6.1** adds Taken/Snooze notification actions with Undo,
-> notification-settings access and a notifications-off card indicator.
+> notification-settings access and a notifications-off card indicator. **Unreleased on `main`:**
+> optional daily automatic local backup to a user-selected folder.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -73,6 +74,12 @@ before discarding it, and an existing reading can be deleted from the top bar.
   passphrase-protected (or deliberately unprotected) `.hcb` file through Android's file picker.
   Import merges by reading time/metric and medication name, so importing the same file twice is
   safe; it never deletes or overwrites existing data.
+- **Automatic backup** (unreleased) writes an encrypted `.hcb` once a day to a folder you choose
+  with Android's file picker. It runs through WorkManager while the app is closed, keeps the
+  newest 7 automatic files, and never touches manual exports or unrelated files. The automatic
+  passphrase is user-set and Keystore-wrapped for automation; it is still required to restore the
+  file elsewhere. WorkManager may delay the daily run (Doze, battery saver, device locked, or a
+  force-stop), and a backup stored only on the phone is lost with the phone.
 - **Delete all** readings with a confirmation dialog and a count of what will be removed.
 - **Medications**: each medication has a schedule — a count plus Daily, Weekly or Monthly, with
   weekly/monthly days assigned automatically and editable. A dose is the unit of record: a
@@ -95,9 +102,11 @@ classifications and no target bands. It is a record, not a diagnosis.
 - No account, no cloud sync, no analytics.
 - **No network permission** is declared. There is nowhere for the data to go.
 - The only runtime permission is **notifications**, requested only when you enable dose reminders;
-  `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. The built package also carries
-  the signature-level AndroidX receiver permission. `tools/verify-release-permissions.sh` fails
-  CI if any other permission, especially `INTERNET`, appears in an APK.
+  `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. WorkManager adds the normal
+  `WAKE_LOCK` permission so a background backup can finish; it contributes no network access.
+  The built package also carries the signature-level AndroidX receiver permission.
+  `tools/verify-release-permissions.sh` fails CI if any other permission, especially `INTERNET`,
+  appears in an APK.
 - Dose reminders are local notifications. They use Android's inexact alarms, so they can arrive
   up to about an hour late (longer in Doze or battery saver), and never leave the device.
 - Android backup and device-to-device transfer are excluded in
@@ -160,12 +169,12 @@ machine can supply a normal JDK/SDK instead.
 | Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, medication list/taken toggle/editor/delete, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
 | Localisation | Every translatable resource has Polish copy, placeholders match, Polish genitive dates |
 | Locale | `MainActivity` applies the persisted language before content; `FLAG_SECURE` is set |
-| Manifest | Source/merged reminder permissions, no network, backup/transfer wiring |
+| Manifest | Source/merged reminder permissions, WorkManager WAKE_LOCK, no network, backup/transfer wiring |
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 196 tests plus an instrumentation suite for launch, encryption,
-migration and backup; the migration tests run in the unit suite against real v1 and v2 database
+The unit suite currently has 215 tests plus an instrumentation suite for launch, encryption,
+migration, automatic-backup passphrase wrapping and backup; the migration tests run in the unit suite against real v1 and v2 database
 files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
 reports the exact count.
 
@@ -178,7 +187,7 @@ MainActivity
        ├─ TrendsScreen      metric/range + charts (pulse has its own)
        ├─ TodayScreen       latest readings, log action, snapshot
        ├─ MedicationsScreen schedules, dose controls, 30-day strip, archive
-       ├─ SettingsScreen    units, language, export/import, delete-all readings
+       ├─ SettingsScreen    units, language, automatic/manual backup, delete-all readings
        ├─ ReadingEditorScreen
        │    ├─ EditorFields  metric selector + numeric fields
        │    └─ EditorChrome  date/time card + save bar
@@ -189,8 +198,12 @@ HealthViewModel
   ├─ MedicationRepository Flow<List<Medication>> + recorded doses
   ├─ ReadingCsv           canonical-units CSV encode/decode
   ├─ MedicationCsv        schedules, archive state + doses encode/decode
-  ├─ HealthDatabase       Room, version 3, v1 → v2 → v3 migrations, schemas committed
-  └─ HealthPreferences    unit and language choices
+  ├─ HealthDatabase       Room, version 4, migrations, schemas committed
+  ├─ HealthPreferences    unit and language choices
+  ├─ AutomaticBackupWorker   WorkManager daily encrypted SAF copy
+  ├─ AutomaticBackupEngine   retention, failure threshold, serialisation
+  ├─ BackupPassphraseStore   Keystore-wrapped automatic passphrase
+  └─ SafBackupFolder         persisted folder tree + automatic file prefix
 ```
 
 - **Kotlin + Jetpack Compose + Material 3**, fixed dark theme, no dynamic colour.

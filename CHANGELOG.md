@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Optional **Automatic backup**: a daily encrypted `.hcb` copy in a folder selected through
+  Android's file picker. WorkManager runs it while the app is closed; the newest 7 automatic
+  backups are kept, and manual exports or unrelated files are never deleted.
+- The automatic passphrase is user-set and wrapped by a non-exportable Keystore key so the daily
+  run needs no prompt. It is still required to restore the backup on another device.
+- Repeated background failures show a low-priority notification that opens Settings; automatic
+  backup disables itself after three consecutive failures.
+- WorkManager adds only the normal `WAKE_LOCK` permission. The unused network-state and
+  foreground-service permissions it contributes are removed; there is still no `INTERNET`.
+
 ## 0.6.1 — 2026-12-05
 
 - Reminder notifications now offer **Taken** and **Snooze ~10 min** actions. Taken records the dose

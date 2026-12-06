@@ -28,20 +28,51 @@ file in place.
 
 ## What leaves the device
 
-Nothing, unless you choose **Settings → Export data**. That opens Android's file picker and writes
-one `.hcb` backup containing every reading, every medication (active or archived), and every
-recorded dose. From that moment it is your file, outside the app.
+Nothing, unless you choose **Settings → Export data** or enable **Automatic backup**. Both write
+one `.hcb` file containing every reading, every medication (active or archived), and every
+recorded dose to a location you select through Android's file picker. From that moment it is your
+file, outside the app.
 
-The backup is **protected with a passphrase by default**. The passphrase is never stored by the
+Manual export is **protected with a passphrase by default**. That passphrase is not stored by the
 app and cannot be recovered; without it the file cannot be imported. You may turn protection off
 before exporting; the app warns that anyone who obtains the unprotected file can read your
 readings and medications. An unprotected file is not encrypted, even though the database on the
 device is.
 
+Automatic backups are **always encrypted**. A separate automatic-backup passphrase is set by you
+and wrapped by a non-exportable AES-256-GCM key in the Android Keystore, then stored in
+app-private `noBackupFilesDir`; this wrapped copy exists only so the daily job can run without a
+prompt. The file itself is portable only with the passphrase. If you forget it, the app cannot
+recover it. Existing files remain encrypted even if the wrapped copy is later lost; they still
+need the passphrase you set.
+
 **Import data** reads a `.hcb` file you explicitly pick. It merges readings (deduplicated by time
 and metric), medications (matched by name) and doses (matched by day and dose number). It never
 deletes or overwrites what is already on the device. The old separate readings/medications CSV
 files from 0.4.0 are rejected. There is no automatic upload, sync, or crash report.
+
+## Automatic backup
+
+Automatic backup is optional and off by default. When enabled, the app asks you to choose a
+folder with Android's Storage Access Framework and grants itself read/write access to that one
+tree; it declares no broad storage permission. The passphrase setup is described above.
+
+WorkManager runs a daily worker with no network or charging constraint. The first run happens
+immediately after enabling; later runs are approximately daily and may be delayed by Doze,
+battery saver, app standby, a locked device, or a force-stop. After a reboot the worker resumes
+once the device is unlocked. The app writes `health-center-auto-YYYY-MM-DD-HHmmss.hcb`, renames
+it into place, and keeps the newest 7 files with that prefix. Manual exports and unrelated files
+are never deleted.
+
+A backup stored only on the phone is lost with the phone. A folder supplied by a cloud-storage
+app may be synchronized by that provider even though Health Center itself has no network
+permission. If automatic backup fails twice in a row, the app posts a low-priority notification
+that opens Settings. After three consecutive failures it disables automation and records the
+last error in Settings; the encrypted files already written are untouched.
+
+Automatic backups are not included in the database erase operation. Clearing app data removes the
+wrapped passphrase and folder selection, but files already written to the selected folder remain
+there until you delete them.
 
 ## Reminders
 
@@ -59,8 +90,11 @@ request. Taking a dose or turning reminders off cancels the relevant alarm and n
 ## Permissions
 
 The source manifest declares `POST_NOTIFICATIONS` (runtime, requested only when you enable
-reminders) and `RECEIVE_BOOT_COMPLETED` (normal, used only to rebuild reminder alarms). It does not
-declare the network permission. The built package also contains the signature-level
+reminders) and `RECEIVE_BOOT_COMPLETED` (normal, used only to rebuild reminder alarms). WorkManager
+merges the normal `WAKE_LOCK` permission so a background backup can finish after the app leaves
+the foreground. The unused `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE` permissions that
+WorkManager also contributes are explicitly removed. It does not declare the network permission.
+The built package also contains the signature-level
 `io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX defines
 for its own dynamically registered receiver. `tools/verify-release-permissions.sh` fails CI if any
 other permission, especially `android.permission.INTERNET`, appears in a built APK.
@@ -80,15 +114,19 @@ confirmation.
 
 `android:allowBackup="false"` and the rules in `res/xml/data_extraction_rules.xml` and
 `res/xml/backup_rules.xml` keep the database out of cloud backup and device-to-device transfer.
-That is deliberate, and it is why the one-file export exists: a device change, uninstall, or lost
-phone would otherwise lose the journal. A backup protected with a passphrase can be imported on
-another device; the database key itself is device-bound and is never included.
+That is deliberate, and it is why the one-file export and optional automatic local backup exist:
+a device change, uninstall, or lost phone would otherwise lose the journal. A backup protected
+with a passphrase can be imported on another device; the database key itself is device-bound and
+is never included. Android's own backup/transfer never includes the app's files.
 
 ## Security
 
 Readings and medication records live in app-private storage and are encrypted at rest with
-SQLCipher. The database key is protected by the Android Keystore. Backups are only as safe as the
-choice made at export: a passphrase-protected file is encrypted; an unprotected file is not.
+SQLCipher. The database key and the automatic-backup passphrase are protected by separate
+non-exportable Android Keystore keys. Manual backups are only as safe as the choice made at
+export: a passphrase-protected file is encrypted; an unprotected file is not. Automatic backups
+are always encrypted, but their safety still depends on the passphrase and on where you chose to
+store the folder.
 Screenshots and screen recordings are blocked with `FLAG_SECURE`, so health data does not appear
 in the recents thumbnail or the app switcher. A reminder notification shows its content only on an
 unlocked device; the lock-screen public version says only that a medication reminder exists.

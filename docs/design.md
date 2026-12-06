@@ -4,10 +4,10 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.6.1 released, including encrypted storage, the one-file whole-data backup,
-> local dose reminders, notification actions with Undo, notification settings feedback, Past dose
-> backfill and active medication history (Room v4). See the [README](../README.md) for build,
-> test and privacy details.
+> **Status:** 0.6.1 released, with automatic local backup unreleased on `main`. The released
+> 0.6.1 has encrypted storage, the one-file whole-data backup, local dose reminders, notification
+> actions with Undo, notification settings feedback, Past dose backfill and active medication
+> history (Room v4). See the [README](../README.md) for build, test and privacy details.
 
 ## Product intent
 
@@ -18,7 +18,7 @@ fitness template.
 - **No interpretation:** readings are recorded and displayed without a diagnosis or a
   good/bad judgement. The app never invents a target range, and an unmarked medication day is
   not labelled as a failure because the free-text frequency is not a schedule.
-- **Private by construction:** no account, no network permission, no automatic backup.
+- **Private by construction:** no account and no network permission. Backup is manual, or an optional local automatic copy into a folder the user chooses.
 
 ## Visual language
 
@@ -150,6 +150,10 @@ button, borrowing the flow shape of the workout measurement editor.
   persist locally and reload the app; both languages are declared for Android's per-app
   language setting.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
+- Automatic backup (unreleased): choose a folder with SAF, set a passphrase, and enable a daily
+  WorkManager backup. The app keeps the newest 7 automatic files; status, last error, **Back up
+  now** and passphrase setup live in this section. A low-priority failure notification opens
+  Settings after repeated failures.
 - Data section: the reading/medication count, **Export data** (one passphrase-optional `.hcb`
   backup), **Import data** (additive, with a confirmation), and **Delete all readings** with its
   own confirmation. Medications are never bulk-deleted; individual doses can be corrected or
@@ -189,6 +193,16 @@ encryption layer (PBKDF2-HMAC-SHA256, 600,000 iterations), and a ZIP of `manifes
 requires an explicit acknowledgement that the file will be readable by anyone. The backup carries
 every reading, every active and archived medication, and every recorded dose. App preferences and
 the database key are not included.
+
+**Automatic backup** (unreleased) uses the same `.hcb` writer with a mandatory user passphrase.
+The passphrase is wrapped by a separate non-exportable Keystore key and stored in
+`noBackupFilesDir`, so WorkManager can run without a prompt. The file remains portable with the
+passphrase; deleting app data or losing the Keystore copy does not make existing files readable.
+WorkManager runs the daily worker with no network or charging constraint. The first run is
+immediate after enabling and later runs are approximately daily; Android may delay them. The
+worker writes through a temporary SAF document, renames it into place, then prunes only
+`health-center-auto-*.hcb` files beyond the newest 7. Two consecutive failures show a low-priority
+notification; three disable automation and surface the error in Settings.
 
 **Import data** detects a protected file, asks for the passphrase, and merges in one Room
 transaction. Readings deduplicate by recorded time and metric, medications match by exact name,
