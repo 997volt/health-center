@@ -1,0 +1,91 @@
+package io.github.volt997.healthcenter.data.automaticbackup
+
+import android.content.Context
+import io.github.volt997.healthcenter.R
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.time.Clock
+
+enum class AutomaticBackupResult { SUCCESS, SKIPPED, RETRY, PERMANENT_FAILURE }
+
+fun interface AutomaticBackupSource {
+    suspend fun write(output: OutputStream, passphrase: CharArray)
+}
+
+fun interface AutomaticBackupFolderProvider {
+    fun open(uri: String): AutomaticBackupFolder?
+}
+
+fun interface BackupPassphraseProvider {
+    fun load(): CharArray?
+}
+
+interface AutomaticBackupFailureNotifier {
+    fun notifyFailure(message: String)
+    fun cancel()
+}
+
+interface AutomaticBackupScheduling {
+    fun schedulePeriodic()
+    fun cancelAll()
+    fun runNow()
+}
+
+/**
+ * One backup attempt. Kept independent of WorkManager so the daily/success/failure/retention
+ * rules can be tested without a background scheduler.
+ */
+class AutomaticBackupEngine(
+    private val context: Context,
+    private val preferences: AutomaticBackupPreferences,
+    private val passphrases: BackupPassphraseProvider,
+    private val folders: AutomaticBackupFolderProvider,
+    private val source: AutomaticBackupSource,
+    private val notifier: AutomaticBackupFailureNotifier,
+    private val scheduler: AutomaticBackupScheduling,
+    private val clock: Clock = Clock.systemDefaultZone(),
+) {
+    suspend fun run(force: Boolean = false): AutomaticBackupResult {
+        val state = preferences.state()
+        if (!state.enabled && !force) return AutomaticBackupResult.SKIPPED
+        val passphrase = passphrases.load() ?: return failure(
+            context.getString(R.string.automatic_backup_error_passphrase),
+        )
+        return try {
+            val folder = state.folderUri?.let(folders::open) ?: return failure(
+                context.getString(R.string.automatic_backup_error_folder),
+            )
+            val bytes = ByteArrayOutputStream()
+            source.write(bytes, passphrase)
+            val now = clock.instant()
+            folder.write(AutomaticBackupFiles.name(now, clock.zone), bytes.toByteArray())
+            AutomaticBackupFiles.expired(folder.listAutomaticBackups()).forEach(folder::delete)
+            preferences.recordSuccess(now)
+            notifier.cancel()
+            AutomaticBackupResult.SUCCESS
+        } catch (_: Exception) {
+            failure(context.getString(R.string.automatic_backup_error_write))
+        } finally {
+            passphrase.fill('\u0000')
+        }
+    }
+
+    private fun failure(message: String): AutomaticBackupResult {
+        preferences.recordFailure(clock.instant(), message)
+        val failures = preferences.state().failureCount
+        if (failures >= FAILURE_NOTIFICATION_THRESHOLD) {
+            notifier.notifyFailure(message)
+        }
+        if (failures >= FAILURE_DISABLE_THRESHOLD) {
+            preferences.setEnabled(false)
+            scheduler.cancelAll()
+            return AutomaticBackupResult.PERMANENT_FAILURE
+        }
+        return AutomaticBackupResult.RETRY
+    }
+
+    companion object {
+        const val FAILURE_NOTIFICATION_THRESHOLD = 2
+        const val FAILURE_DISABLE_THRESHOLD = 3
+    }
+}

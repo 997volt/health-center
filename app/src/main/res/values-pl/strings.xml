@@ -356,6 +356,13 @@
     <string name="settings_backup_exported">Wyeksportowano kopię zapasową.</string>
     <string name="settings_backup_export_failed">Nie udało się wyeksportować kopii zapasowej.</string>
     <string name="settings_backup_imported">Zaimportowano kopię. Odczyty: %1$d; leki: %2$d; dawki: %3$d.</string>
+    <string name="automatic_backup_error_passphrase">Hasło automatycznej kopii jest niedostępne. Ustaw je ponownie.</string>
+    <string name="automatic_backup_error_folder">Folder automatycznej kopii jest niedostępny. Wybierz go ponownie.</string>
+    <string name="automatic_backup_error_write">Nie udało się zapisać automatycznej kopii.</string>
+    <string name="automatic_backup_failure_title">Automatyczna kopia nie powiodła się</string>
+    <string name="automatic_backup_failure_text">Dotknij, aby sprawdzić ustawienia automatycznej kopii.</string>
+    <string name="automatic_backup_failure_channel_name">Błędy kopii zapasowej</string>
+    <string name="automatic_backup_failure_channel_description">Powtarzające się błędy lokalnej automatycznej kopii.</string>
     <string name="settings_backup_reminders_notifications_off">Zaimportowano przypomnienia, ale powiadomienia o przypomnieniach są wyłączone. Włącz je w ustawieniach Androida, aby je otrzymywać.</string>
     <string name="settings_backup_import_failed">Nie udało się zaimportować kopii. Sprawdź hasło i plik.</string>
     <string name="database_unavailable_title">Nie można otworzyć danych</string>

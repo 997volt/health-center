@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_ALLOW_SCREENSHOTS = "allow_screenshots"
         const val EXTRA_OPEN_MEDS = "open_meds"
+        const val EXTRA_OPEN_SETTINGS = "open_settings"
     }
 
     /**

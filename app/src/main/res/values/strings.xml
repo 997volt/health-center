@@ -334,6 +334,13 @@
     <string name="settings_backup_exported">Backup exported.</string>
     <string name="settings_backup_export_failed">Could not export the backup.</string>
     <string name="settings_backup_imported">Backup imported. Readings: %1$d; medications: %2$d; doses: %3$d.</string>
+    <string name="automatic_backup_error_passphrase">The automatic backup passphrase is unavailable. Set it again.</string>
+    <string name="automatic_backup_error_folder">The automatic backup folder is unavailable. Choose it again.</string>
+    <string name="automatic_backup_error_write">The automatic backup could not be written.</string>
+    <string name="automatic_backup_failure_title">Automatic backup failed</string>
+    <string name="automatic_backup_failure_text">Tap to check the automatic backup settings.</string>
+    <string name="automatic_backup_failure_channel_name">Backup failures</string>
+    <string name="automatic_backup_failure_channel_description">Repeated failures of the local automatic backup.</string>
     <string name="settings_backup_reminders_notifications_off">Reminders were imported, but reminder notifications are off. Allow them in Android settings to receive them.</string>
     <string name="settings_backup_import_failed">Could not import the backup. Check the passphrase and the file.</string>
     <string name="database_unavailable_title">Can’t open your data</string>
