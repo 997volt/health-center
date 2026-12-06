@@ -3,9 +3,13 @@ package io.github.volt997.healthcenter.data.automaticbackup
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import io.github.volt997.healthcenter.domain.BackupContainer
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -90,35 +94,45 @@ class BackupPassphraseStore internal constructor(
         require(passphrase.size >= BackupContainer.MIN_PASSPHRASE_LENGTH) {
             "The backup passphrase is too short"
         }
-        val bytes = passphrase.concatToString().toByteArray(Charsets.UTF_8)
+        val encoded = Charsets.UTF_8.encode(CharBuffer.wrap(passphrase))
+        val bytes = ByteArray(encoded.remaining())
+        encoded.get(bytes)
+        if (encoded.hasArray()) encoded.array().fill(0)
+        val temporary = File(file.parentFile, "$FILE_NAME.tmp")
         try {
             val wrapped = cipher.wrap(bytes)
-            val temporary = File(file.parentFile, "$FILE_NAME.tmp")
             temporary.writeBytes(wrapped)
             check(temporary.renameTo(file)) { "Could not persist the wrapped backup passphrase" }
         } finally {
             bytes.fill(0)
+            if (temporary.exists()) temporary.delete()
         }
     }
 
     fun load(): CharArray? {
         if (!file.exists()) return null
         val wrapped = runCatching { file.readBytes() }.getOrElse {
-            file.delete()
+            // A transient read error must not destroy the only wrapped copy.
             return null
         }
         val plain = try {
             cipher.unwrap(wrapped)
-        } catch (_: Exception) {
-            // A changed/invalidated Keystore key makes the stored copy unusable. Forget it so the
-            // UI can ask for the passphrase again; existing .hcb files remain valid.
-            file.delete()
+        } catch (error: Exception) {
+            // Only a cryptographic mismatch or an invalidated key proves the wrapped copy is
+            // unusable. Transient Keystore/IO errors should be retried, not erase the passphrase.
+            if (error is AEADBadTagException || error is KeyPermanentlyInvalidatedException) {
+                file.delete()
+            }
             return null
         } finally {
             wrapped.fill(0)
         }
         return try {
-            plain.toString(Charsets.UTF_8).toCharArray()
+            val decoded = Charsets.UTF_8.decode(ByteBuffer.wrap(plain))
+            val chars = CharArray(decoded.remaining())
+            decoded.get(chars)
+            if (decoded.hasArray()) decoded.array().fill('\u0000')
+            chars
         } finally {
             plain.fill(0)
         }

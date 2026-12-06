@@ -10,6 +10,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.Assert.assertThrows
+import java.security.KeyStoreException
+import javax.crypto.AEADBadTagException
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -21,7 +23,9 @@ class BackupPassphraseStoreTest {
             byteArrayOf(0x55, 0x66) + plain.map { (it.toInt() xor 0x5A).toByte() }.toByteArray()
 
         override fun unwrap(wrapped: ByteArray): ByteArray {
-            check(wrapped.size > 2 && wrapped[0] == 0x55.toByte() && wrapped[1] == 0x66.toByte())
+            if (wrapped.size <= 2 || wrapped[0] != 0x55.toByte() || wrapped[1] != 0x66.toByte()) {
+                throw AEADBadTagException("corrupt")
+            }
             return wrapped.copyOfRange(2, wrapped.size)
                 .map { (it.toInt() xor 0x5A).toByte() }
                 .toByteArray()
@@ -56,6 +60,22 @@ class BackupPassphraseStoreTest {
             store.save("short".toCharArray())
         }
         assertThat(store.hasStoredPassphrase()).isFalse()
+    }
+
+    @Test
+    fun aTransientKeystoreFailureDoesNotEraseTheWrappedCopy() {
+        val transient = object : PassphraseCipher {
+            override fun wrap(plain: ByteArray): ByteArray = byteArrayOf(0x55, 0x66) + plain
+
+            override fun unwrap(wrapped: ByteArray): ByteArray =
+                throw KeyStoreException("temporarily unavailable")
+        }
+        val transientStore = BackupPassphraseStore(context, transient)
+        transientStore.save("a long backup passphrase".toCharArray())
+
+        assertThat(transientStore.load()).isNull()
+        assertThat(transientStore.hasStoredPassphrase()).isTrue()
+        transientStore.clear()
     }
 
     @Test
