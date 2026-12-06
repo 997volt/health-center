@@ -521,6 +521,7 @@ fun HealthCenterApp(
                     onAutomaticBackupPassphrase = viewModel::saveAutomaticBackupPassphrase,
                     onAutomaticBackupEnabled = viewModel::setAutomaticBackupEnabled,
                     onAutomaticBackupNow = viewModel::runAutomaticBackupNow,
+                    scrollToAutomaticBackupRequest = openSettingsRequest,
                     onDeleteAll = {
                         viewModel.clearAll(
                             onCleared = {

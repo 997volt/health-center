@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteForever
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,8 +69,9 @@ import java.time.LocalDate
 /**
  * The narrow settings surface: units, the record's local ownership, and deletion.
  *
- * There is no account toggle and no cloud switch to fill the screen. The whole privacy
- * model is that there is nowhere for the data to go, and this screen says so once.
+ * There is no account toggle and no cloud switch to fill the screen. Health Center itself
+ * exposes no network path; the optional automatic backup writes only to a folder the user
+ * chooses, which a cloud provider may synchronize.
  */
 @Composable
 fun SettingsScreen(
@@ -83,6 +86,7 @@ fun SettingsScreen(
     onAutomaticBackupPassphrase: suspend (CharArray) -> Boolean,
     onAutomaticBackupEnabled: (Boolean) -> Unit,
     onAutomaticBackupNow: () -> Unit,
+    scrollToAutomaticBackupRequest: Int = 0,
     onDeleteAll: () -> Unit,
     medicationCount: Int,
     modifier: Modifier = Modifier,
@@ -106,6 +110,14 @@ fun SettingsScreen(
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
     var importPassphrase by remember { mutableStateOf("") }
     var pendingExportPassphrase by remember { mutableStateOf<CharArray?>(null) }
+    val settingsListState = rememberLazyListState()
+    LaunchedEffect(scrollToAutomaticBackupRequest) {
+        if (scrollToAutomaticBackupRequest > 0) {
+            // Items before the automatic section: language header/item, units header,
+            // glucose item and weight item.
+            settingsListState.animateScrollToItem(AUTOMATIC_BACKUP_HEADER_INDEX)
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(BackupContainer.MIME_TYPE),
@@ -305,6 +317,7 @@ fun SettingsScreen(
     }
 
     LazyColumn(
+        state = settingsListState,
         modifier = modifier
             .fillMaxSize()
             .testTag(TestTags.SETTINGS_LIST),
@@ -548,6 +561,8 @@ fun SettingsScreen(
         }
     }
 }
+
+private const val AUTOMATIC_BACKUP_HEADER_INDEX = 5
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
