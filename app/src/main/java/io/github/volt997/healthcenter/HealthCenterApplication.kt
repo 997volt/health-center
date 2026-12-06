@@ -3,6 +3,8 @@ package io.github.volt997.healthcenter
 import android.app.Application
 import android.util.Log
 import io.github.volt997.healthcenter.data.BackupService
+import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupPreferences
+import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
 import io.github.volt997.healthcenter.data.crypto.DatabaseBootstrap
 import io.github.volt997.healthcenter.data.crypto.DatabaseState
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
@@ -30,6 +32,7 @@ open class HealthCenterApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         ReminderNotifications.ensureChannel(this)
+        BackupFailureNotifier(this).ensureChannel()
     }
 
     /**
@@ -99,4 +102,7 @@ open class HealthCenterApplication : Application() {
     val medications: MedicationRepository by lazy { MedicationRepository(database.medicationDao()) }
     val backup: BackupService by lazy { BackupService(database, medications, BuildConfig.VERSION_NAME) }
     val preferences: HealthPreferences by lazy { HealthPreferences(this) }
+    val automaticBackupPreferences: AutomaticBackupPreferences by lazy {
+        AutomaticBackupPreferences(this)
+    }
 }

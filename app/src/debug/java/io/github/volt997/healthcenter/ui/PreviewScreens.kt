@@ -85,6 +85,11 @@ private fun SettingsPreview() {
             onWeightUnit = {},
             onExportBackup = { _, _ -> },
             onImportBackup = { _, _ -> },
+            automaticBackup = AutomaticBackupUiState(),
+            onAutomaticBackupFolder = { _, _ -> },
+            onAutomaticBackupPassphrase = {},
+            onAutomaticBackupEnabled = {},
+            onAutomaticBackupNow = {},
             onDeleteAll = {},
             medicationCount = 2,
         )

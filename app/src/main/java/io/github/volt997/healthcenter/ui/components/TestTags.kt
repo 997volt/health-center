@@ -65,5 +65,10 @@ object TestTags {
     const val SETTINGS_CLEAR_MEDICATIONS = "settings-clear-medications"
     const val SETTINGS_EXPORT = "settings-export"
     const val SETTINGS_IMPORT = "settings-import"
+    const val SETTINGS_AUTOMATIC_BACKUP = "settings-automatic-backup"
+    const val SETTINGS_AUTOMATIC_BACKUP_TOGGLE = "settings-automatic-backup-toggle"
+    const val SETTINGS_AUTOMATIC_FOLDER = "settings-automatic-folder"
+    const val SETTINGS_AUTOMATIC_PASSPHRASE = "settings-automatic-passphrase"
+    const val SETTINGS_AUTOMATIC_NOW = "settings-automatic-now"
     const val SETTINGS_LANGUAGE_PREFIX = "settings-language-"
 }

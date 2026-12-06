@@ -71,6 +71,7 @@ fun HealthCenterApp(
     onLanguageChanged: () -> Unit = {},
     initialTab: AppTab = AppTab.TODAY,
     openMedsRequest: Int = 0,
+    openSettingsRequest: Int = 0,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editorOperation by viewModel.editorOperation.collectAsStateWithLifecycle()
@@ -78,8 +79,10 @@ fun HealthCenterApp(
     val medicationOperation by viewModel.medicationEditorOperation.collectAsStateWithLifecycle()
     val pendingMedicationIds by viewModel.pendingMedicationIds.collectAsStateWithLifecycle()
     val medicationActionFailed by viewModel.medicationActionFailed.collectAsStateWithLifecycle()
+    val automaticBackup by viewModel.automaticBackup.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(initialTab.name) }
     var handledOpenMedsRequest by rememberSaveable { mutableIntStateOf(0) }
+    var handledOpenSettingsRequest by rememberSaveable { mutableIntStateOf(0) }
     val selectedTab = AppTab.valueOf(selectedTabName)
     val tabStateHolder = rememberSaveableStateHolder()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -92,6 +95,7 @@ fun HealthCenterApp(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 notificationsAvailable = ReminderNotifications.canPost(context)
+                viewModel.refreshAutomaticBackup()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -196,6 +200,17 @@ fun HealthCenterApp(
             if (!medicationOperation.inProgress) closeMedicationEditor()
             historyId = null
             selectedTabName = AppTab.MEDICATIONS.name
+        }
+    }
+
+    LaunchedEffect(openSettingsRequest) {
+        if (openSettingsRequest > handledOpenSettingsRequest) {
+            handledOpenSettingsRequest = openSettingsRequest
+            if (!editorOperation.inProgress) closeEditor()
+            if (!medicationOperation.inProgress) closeMedicationEditor()
+            historyId = null
+            selectedTabName = AppTab.SETTINGS.name
+            viewModel.refreshAutomaticBackup()
         }
     }
 
@@ -497,6 +512,11 @@ fun HealthCenterApp(
                             onFailed = { showMessage(backupImportFailed) },
                         )
                     },
+                    automaticBackup = automaticBackup,
+                    onAutomaticBackupFolder = viewModel::setAutomaticBackupFolder,
+                    onAutomaticBackupPassphrase = viewModel::saveAutomaticBackupPassphrase,
+                    onAutomaticBackupEnabled = viewModel::setAutomaticBackupEnabled,
+                    onAutomaticBackupNow = viewModel::runAutomaticBackupNow,
                     onDeleteAll = {
                         viewModel.clearAll(
                             onCleared = {

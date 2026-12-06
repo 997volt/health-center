@@ -38,6 +38,7 @@ class SettingsScreenTest {
         medicationCount: Int = 0,
         onExportBackup: (Uri, CharArray?) -> Unit = { _, _ -> },
         onImportBackup: (Uri, CharArray?) -> Unit = { _, _ -> },
+        automaticBackup: AutomaticBackupUiState = AutomaticBackupUiState(),
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -48,6 +49,11 @@ class SettingsScreenTest {
                     onWeightUnit = {},
                     onExportBackup = onExportBackup,
                     onImportBackup = onImportBackup,
+                    automaticBackup = automaticBackup,
+                    onAutomaticBackupFolder = { _, _ -> },
+                    onAutomaticBackupPassphrase = {},
+                    onAutomaticBackupEnabled = {},
+                    onAutomaticBackupNow = {},
                     onDeleteAll = onDeleteAll,
                     medicationCount = medicationCount,
                 )

@@ -51,6 +51,7 @@ import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.GlucoseUnit
 import io.github.volt997.healthcenter.domain.WeightUnit
+import io.github.volt997.healthcenter.ui.AutomaticBackupUiState
 import io.github.volt997.healthcenter.ui.HealthUiState
 import io.github.volt997.healthcenter.ui.components.AppCard
 import io.github.volt997.healthcenter.ui.components.AppFilterChip
@@ -77,6 +78,11 @@ fun SettingsScreen(
     onWeightUnit: (WeightUnit) -> Unit,
     onExportBackup: (Uri, CharArray?) -> Unit,
     onImportBackup: (Uri, CharArray?) -> Unit,
+    automaticBackup: AutomaticBackupUiState,
+    onAutomaticBackupFolder: (Uri, String?) -> Unit,
+    onAutomaticBackupPassphrase: (CharArray) -> Unit,
+    onAutomaticBackupEnabled: (Boolean) -> Unit,
+    onAutomaticBackupNow: () -> Unit,
     onDeleteAll: () -> Unit,
     medicationCount: Int,
     modifier: Modifier = Modifier,
@@ -357,6 +363,22 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        item(key = "automatic_backup_header") {
+            SectionHeader(
+                text = stringResource(R.string.settings_automatic_backup),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        item(key = "automatic_backup") {
+            AutomaticBackupSection(
+                state = automaticBackup,
+                onFolder = onAutomaticBackupFolder,
+                onPassphrase = onAutomaticBackupPassphrase,
+                onEnabled = onAutomaticBackupEnabled,
+                onBackupNow = onAutomaticBackupNow,
+            )
         }
 
         item(key = "data_header") {

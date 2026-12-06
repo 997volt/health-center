@@ -26,6 +26,7 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val openMedsRequest = mutableIntStateOf(0)
+    private val openSettingsRequest = mutableIntStateOf(0)
 
     companion object {
         const val EXTRA_ALLOW_SCREENSHOTS = "allow_screenshots"
@@ -61,6 +62,9 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_MEDS, false)) {
             openMedsRequest.intValue += 1
         }
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+            openSettingsRequest.intValue += 1
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,6 +86,10 @@ class MainActivity : ComponentActivity() {
         if (startOnMeds) {
             openMedsRequest.intValue = maxOf(openMedsRequest.intValue, 1)
         }
+        val startOnSettings = intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
+        if (startOnSettings) {
+            openSettingsRequest.intValue = maxOf(openSettingsRequest.intValue, 1)
+        }
         setContent {
             HealthCenterTheme {
                 when (val state = app.databaseState()) {
@@ -95,8 +103,13 @@ class MainActivity : ComponentActivity() {
                         ) {
                             HealthCenterApp(
                                 onLanguageChanged = ::recreate,
-                                initialTab = if (startOnMeds) AppTab.MEDICATIONS else AppTab.TODAY,
+                                initialTab = when {
+                                    startOnMeds -> AppTab.MEDICATIONS
+                                    startOnSettings -> AppTab.SETTINGS
+                                    else -> AppTab.TODAY
+                                },
                                 openMedsRequest = openMedsRequest.intValue,
+                                openSettingsRequest = openSettingsRequest.intValue,
                             )
                         }
                     }

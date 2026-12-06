@@ -8,6 +8,11 @@ import androidx.lifecycle.viewModelScope
 import io.github.volt997.healthcenter.HealthCenterApplication
 import io.github.volt997.healthcenter.data.BackupImportCounts
 import io.github.volt997.healthcenter.data.BackupPreview
+import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupPreferences
+import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupScheduler
+import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
+import io.github.volt997.healthcenter.data.automaticbackup.BackupPassphraseStore
+import io.github.volt997.healthcenter.data.automaticbackup.SafBackupFolder
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
@@ -35,6 +40,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+data class AutomaticBackupUiState(
+    val enabled: Boolean = false,
+    val folderName: String? = null,
+    val hasFolder: Boolean = false,
+    val hasPassphrase: Boolean = false,
+    val lastSuccessAt: Instant? = null,
+    val lastAttemptAt: Instant? = null,
+    val failureCount: Int = 0,
+    val lastError: String? = null,
+)
 
 data class HealthUiState(
     val isLoading: Boolean = true,
@@ -130,6 +146,12 @@ data class EditorOperationState(
  */
 class HealthViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as HealthCenterApplication
+    private val automaticBackupPreferences: AutomaticBackupPreferences = app.automaticBackupPreferences
+    private val automaticBackupScheduler by lazy { AutomaticBackupScheduler(app) }
+    private val automaticBackupPassphrases = BackupPassphraseStore(app)
+
+    private val _automaticBackup = MutableStateFlow(readAutomaticBackup())
+    val automaticBackup: StateFlow<AutomaticBackupUiState> = _automaticBackup.asStateFlow()
 
     private val readings: StateFlow<List<HealthReading>?> = app.readings.readings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
@@ -458,6 +480,65 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setWeightUnit(unit: WeightUnit) {
         app.preferences.setWeightUnit(unit)
+    }
+
+    fun setAutomaticBackupFolder(uri: Uri, name: String?) {
+        val folder = runCatching { SafBackupFolder(app, uri) }.getOrNull() ?: return
+        automaticBackupPreferences.setFolder(uri.toString(), name ?: folder.displayName)
+        if (automaticBackupPreferences.state().enabled) automaticBackupScheduler.runNow()
+        refreshAutomaticBackup()
+    }
+
+    /** Only available while automatic backup is off, so old files never silently change keys. */
+    fun saveAutomaticBackupPassphrase(passphrase: CharArray) {
+        try {
+            if (!automaticBackupPreferences.state().enabled) {
+                automaticBackupPassphrases.save(passphrase)
+            }
+        } finally {
+            passphrase.fill('\u0000')
+        }
+        refreshAutomaticBackup()
+    }
+
+    fun setAutomaticBackupEnabled(enabled: Boolean) {
+        val state = _automaticBackup.value
+        if (enabled && (!state.hasFolder || !state.hasPassphrase)) return
+        automaticBackupPreferences.setEnabled(enabled)
+        if (enabled) {
+            automaticBackupScheduler.schedulePeriodic()
+            automaticBackupScheduler.runNow()
+        } else {
+            automaticBackupScheduler.cancelAll()
+            BackupFailureNotifier(app).cancel()
+            automaticBackupPreferences.resetFailures()
+        }
+        refreshAutomaticBackup()
+    }
+
+    fun runAutomaticBackupNow() {
+        automaticBackupScheduler.runNow()
+    }
+
+    fun refreshAutomaticBackup() {
+        _automaticBackup.value = readAutomaticBackup()
+    }
+
+    private fun readAutomaticBackup(): AutomaticBackupUiState {
+        val stored = automaticBackupPreferences.state()
+        val passphrase = automaticBackupPassphrases.load()
+        val hasPassphrase = passphrase != null
+        passphrase?.fill('\u0000')
+        return AutomaticBackupUiState(
+            enabled = stored.enabled,
+            folderName = stored.folderName,
+            hasFolder = stored.hasFolder,
+            hasPassphrase = hasPassphrase,
+            lastSuccessAt = stored.lastSuccessAt,
+            lastAttemptAt = stored.lastAttemptAt,
+            failureCount = stored.failureCount,
+            lastError = stored.lastError,
+        )
     }
 
     fun setLanguage(language: AppLanguage) {
