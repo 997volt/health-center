@@ -80,7 +80,7 @@ fun SettingsScreen(
     onImportBackup: (Uri, CharArray?) -> Unit,
     automaticBackup: AutomaticBackupUiState,
     onAutomaticBackupFolder: (Uri, String?) -> Unit,
-    onAutomaticBackupPassphrase: (CharArray) -> Unit,
+    onAutomaticBackupPassphrase: suspend (CharArray) -> Boolean,
     onAutomaticBackupEnabled: (Boolean) -> Unit,
     onAutomaticBackupNow: () -> Unit,
     onDeleteAll: () -> Unit,

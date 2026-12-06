@@ -87,7 +87,7 @@ private fun SettingsPreview() {
             onImportBackup = { _, _ -> },
             automaticBackup = AutomaticBackupUiState(),
             onAutomaticBackupFolder = { _, _ -> },
-            onAutomaticBackupPassphrase = {},
+            onAutomaticBackupPassphrase = { _ -> true },
             onAutomaticBackupEnabled = {},
             onAutomaticBackupNow = {},
             onDeleteAll = {},

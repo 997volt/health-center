@@ -58,7 +58,7 @@ class SettingsScreenTest {
                     onImportBackup = onImportBackup,
                     automaticBackup = automaticBackup,
                     onAutomaticBackupFolder = { _, _ -> },
-                    onAutomaticBackupPassphrase = {},
+                    onAutomaticBackupPassphrase = { _ -> true },
                     onAutomaticBackupEnabled = onAutomaticBackupEnabled,
                     onAutomaticBackupNow = onAutomaticBackupNow,
                     onDeleteAll = onDeleteAll,

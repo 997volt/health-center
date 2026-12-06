@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,12 +60,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun AutomaticBackupSection(
     state: AutomaticBackupUiState,
     onFolder: (Uri, String?) -> Unit,
-    onPassphrase: (CharArray) -> Unit,
+    onPassphrase: suspend (CharArray) -> Boolean,
     onEnabled: (Boolean) -> Unit,
     onBackupNow: () -> Unit,
     modifier: Modifier = Modifier,
@@ -311,10 +313,7 @@ fun AutomaticBackupSection(
     if (showPassphraseDialog) {
         PassphraseDialog(
             onDismiss = { showPassphraseDialog = false },
-            onConfirm = { passphrase ->
-                showPassphraseDialog = false
-                onPassphrase(passphrase)
-            },
+            onConfirm = onPassphrase,
         )
     }
 }
@@ -331,11 +330,14 @@ private fun Chevron() {
 @Composable
 private fun PassphraseDialog(
     onDismiss: () -> Unit,
-    onConfirm: (CharArray) -> Unit,
+    onConfirm: suspend (CharArray) -> Boolean,
 ) {
+    val scope = rememberCoroutineScope()
     var passphrase by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf(false) }
+    var saveError by rememberSaveable { mutableStateOf(false) }
+    var saving by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_automatic_backup_passphrase_dialog_title)) },
@@ -350,7 +352,7 @@ private fun PassphraseDialog(
                     label = { Text(stringResource(R.string.settings_automatic_backup_passphrase)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    isError = error,
+                    isError = error || saveError,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -364,7 +366,7 @@ private fun PassphraseDialog(
                     },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    isError = error,
+                    isError = error || saveError,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
@@ -384,6 +386,15 @@ private fun PassphraseDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                if (saveError) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_automatic_backup_passphrase_save_error,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -395,11 +406,29 @@ private fun PassphraseDialog(
                     ) {
                         error = true
                     } else {
-                        onConfirm(passphrase.toCharArray())
-                        passphrase = ""
-                        confirmation = ""
+                        val chars = passphrase.toCharArray()
+                        scope.launch {
+                            saving = true
+                            saveError = false
+                            val saved = try {
+                                onConfirm(chars)
+                            } catch (_: Exception) {
+                                false
+                            } finally {
+                                chars.fill('\u0000')
+                            }
+                            saving = false
+                            if (saved) {
+                                passphrase = ""
+                                confirmation = ""
+                                onDismiss()
+                            } else {
+                                saveError = true
+                            }
+                        }
                     }
                 },
+                enabled = !saving,
             ) {
                 Text(stringResource(R.string.settings_automatic_backup_passphrase_save))
             }

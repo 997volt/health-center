@@ -33,6 +33,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -153,9 +155,16 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val automaticBackupScheduler by lazy { AutomaticBackupScheduler(app) }
     private val automaticBackupPassphrases = BackupPassphraseStore(app)
     private val backupWorkObservers = mutableMapOf<String, Observer<List<WorkInfo>>>()
+    private var automaticBackupRefresh: Job? = null
 
-    private val _automaticBackup = MutableStateFlow(readAutomaticBackup())
+    private val _automaticBackup = MutableStateFlow(
+        readAutomaticBackup(automaticBackupPassphrases.hasStoredPassphrase()),
+    )
     val automaticBackup: StateFlow<AutomaticBackupUiState> = _automaticBackup.asStateFlow()
+
+    init {
+        refreshAutomaticBackup()
+    }
 
     private val readings: StateFlow<List<HealthReading>?> = app.readings.readings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
@@ -499,17 +508,23 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Only available while automatic backup is off, so old files never silently change keys. */
-    fun saveAutomaticBackupPassphrase(passphrase: CharArray) {
+    suspend fun saveAutomaticBackupPassphrase(passphrase: CharArray): Boolean {
+        var saved = false
         try {
             if (!automaticBackupPreferences.state().enabled) {
-                automaticBackupPassphrases.save(passphrase)
-                automaticBackupPreferences.resetFailures()
-                BackupFailureNotifier(app).cancel()
+                saved = withContext(Dispatchers.IO) {
+                    runCatching { automaticBackupPassphrases.save(passphrase) }.isSuccess
+                }
+                if (saved) {
+                    automaticBackupPreferences.resetFailures()
+                    BackupFailureNotifier(app).cancel()
+                }
             }
         } finally {
             passphrase.fill('\u0000')
         }
         refreshAutomaticBackup()
+        return saved
     }
 
     fun setAutomaticBackupEnabled(enabled: Boolean) {
@@ -563,14 +578,18 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshAutomaticBackup() {
-        _automaticBackup.value = readAutomaticBackup()
+        automaticBackupRefresh?.cancel()
+        automaticBackupRefresh = viewModelScope.launch(Dispatchers.IO) {
+            val passphrase = runCatching { automaticBackupPassphrases.load() }.getOrNull()
+            val hasPassphrase = passphrase != null
+            passphrase?.fill('\u0000')
+            ensureActive()
+            _automaticBackup.value = readAutomaticBackup(hasPassphrase)
+        }
     }
 
-    private fun readAutomaticBackup(): AutomaticBackupUiState {
+    private fun readAutomaticBackup(hasPassphrase: Boolean): AutomaticBackupUiState {
         val stored = automaticBackupPreferences.state()
-        val passphrase = automaticBackupPassphrases.load()
-        val hasPassphrase = passphrase != null
-        passphrase?.fill('\u0000')
         return AutomaticBackupUiState(
             enabled = stored.enabled,
             folderName = stored.folderName,
