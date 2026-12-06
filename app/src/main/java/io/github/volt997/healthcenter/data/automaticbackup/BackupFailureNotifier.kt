@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.automaticbackup
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -35,6 +36,7 @@ class BackupFailureNotifier(context: Context) : AutomaticBackupFailureNotifier {
         )
     }
 
+    @SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS and the channel state.
     override fun notifyFailure(message: String) {
         ensureChannel()
         if (!canPost()) return

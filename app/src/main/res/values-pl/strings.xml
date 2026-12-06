@@ -349,6 +349,7 @@
     <string name="settings_automatic_backup_passphrase_confirm">Potwierdź hasło</string>
     <string name="settings_automatic_backup_passphrase_save">Zapisz hasło</string>
     <string name="settings_automatic_backup_passphrase_error">Hasła muszą być takie same i mieć co najmniej 10 znaków.</string>
+    <string name="settings_automatic_backup_passphrase_change_warning">Zmiana hasła dotyczy tylko nowych kopii. Pliki już znajdujące się w folderze nadal wymagają poprzedniego hasła.</string>
     <string name="settings_automatic_backup_passphrase_warning">Aplikacja przechowuje kopię hasła w Keystore tylko po to, by działać automatycznie. Jeśli je zapomnisz, kopii nie da się przywrócić; nie ma odzyskiwania.</string>
     <string name="settings_automatic_backup_never">Ostatnia kopia: nigdy</string>
     <string name="settings_automatic_backup_last">Ostatnia kopia: %1$s</string>

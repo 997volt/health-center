@@ -103,7 +103,10 @@ class BackupPassphraseStore internal constructor(
 
     fun load(): CharArray? {
         if (!file.exists()) return null
-        val wrapped = runCatching { file.readBytes() }.getOrNull() ?: return null
+        val wrapped = runCatching { file.readBytes() }.getOrElse {
+            file.delete()
+            return null
+        }
         val plain = try {
             cipher.unwrap(wrapped)
         } catch (_: Exception) {

@@ -1,7 +1,7 @@
 package io.github.volt997.healthcenter.data.automaticbackup
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.volt997.healthcenter.HealthCenterApplication
@@ -21,7 +21,7 @@ class AutomaticBackupWorker(
             passphrases = { BackupPassphraseStore(applicationContext).load() },
             folders = { uri ->
                 runCatching {
-                    SafBackupFolder(applicationContext, Uri.parse(uri))
+                    SafBackupFolder(applicationContext, uri.toUri())
                 }.getOrNull()
             },
             source = ApplicationBackupSource(app),

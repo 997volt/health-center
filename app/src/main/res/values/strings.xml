@@ -327,6 +327,7 @@
     <string name="settings_automatic_backup_passphrase_confirm">Confirm passphrase</string>
     <string name="settings_automatic_backup_passphrase_save">Save passphrase</string>
     <string name="settings_automatic_backup_passphrase_error">Passphrases must match and be at least 10 characters.</string>
+    <string name="settings_automatic_backup_passphrase_change_warning">Changing the passphrase only affects new backups. Files already in the folder still need the previous passphrase.</string>
     <string name="settings_automatic_backup_passphrase_warning">The app keeps a Keystore-wrapped copy only to run backups. If you forget this passphrase, the backups cannot be restored; there is no recovery.</string>
     <string name="settings_automatic_backup_never">Last backup: never</string>
     <string name="settings_automatic_backup_last">Last backup: %1$s</string>

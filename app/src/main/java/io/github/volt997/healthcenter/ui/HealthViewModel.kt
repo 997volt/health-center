@@ -4,7 +4,10 @@ import android.app.Application
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Observer
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import io.github.volt997.healthcenter.HealthCenterApplication
 import io.github.volt997.healthcenter.data.BackupImportCounts
 import io.github.volt997.healthcenter.data.BackupPreview
@@ -149,6 +152,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val automaticBackupPreferences: AutomaticBackupPreferences = app.automaticBackupPreferences
     private val automaticBackupScheduler by lazy { AutomaticBackupScheduler(app) }
     private val automaticBackupPassphrases = BackupPassphraseStore(app)
+    private val backupWorkObservers = mutableMapOf<String, Observer<List<WorkInfo>>>()
 
     private val _automaticBackup = MutableStateFlow(readAutomaticBackup())
     val automaticBackup: StateFlow<AutomaticBackupUiState> = _automaticBackup.asStateFlow()
@@ -485,7 +489,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun setAutomaticBackupFolder(uri: Uri, name: String?) {
         val folder = runCatching { SafBackupFolder(app, uri) }.getOrNull() ?: return
         automaticBackupPreferences.setFolder(uri.toString(), name ?: folder.displayName)
-        if (automaticBackupPreferences.state().enabled) automaticBackupScheduler.runNow()
+        automaticBackupPreferences.resetFailures()
+        if (automaticBackupPreferences.state().enabled) {
+            automaticBackupScheduler.runNow()
+            observeBackupWork()
+        }
         refreshAutomaticBackup()
     }
 
@@ -494,6 +502,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         try {
             if (!automaticBackupPreferences.state().enabled) {
                 automaticBackupPassphrases.save(passphrase)
+                automaticBackupPreferences.resetFailures()
             }
         } finally {
             passphrase.fill('\u0000')
@@ -506,8 +515,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         if (enabled && (!state.hasFolder || !state.hasPassphrase)) return
         automaticBackupPreferences.setEnabled(enabled)
         if (enabled) {
+            automaticBackupPreferences.resetFailures()
             automaticBackupScheduler.schedulePeriodic()
             automaticBackupScheduler.runNow()
+            observeBackupWork()
         } else {
             automaticBackupScheduler.cancelAll()
             BackupFailureNotifier(app).cancel()
@@ -518,6 +529,35 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun runAutomaticBackupNow() {
         automaticBackupScheduler.runNow()
+        observeBackupWork()
+    }
+
+    private fun observeBackupWork() {
+        listOf(
+            AutomaticBackupScheduler.IMMEDIATE_NAME,
+            AutomaticBackupScheduler.PERIODIC_NAME,
+        ).filterNot(backupWorkObservers::containsKey).forEach { name ->
+            val observer = Observer<List<WorkInfo>> { infos ->
+                if (infos.isNotEmpty()) refreshAutomaticBackup()
+            }
+            backupWorkObservers[name] = observer
+            WorkManager.getInstance(app)
+                .getWorkInfosForUniqueWorkLiveData(name)
+                .observeForever(observer)
+        }
+    }
+
+    private fun clearBackupWorkObservers() {
+        if (backupWorkObservers.isEmpty()) return
+        val workManager = WorkManager.getInstance(app)
+        backupWorkObservers.forEach { (name, observer) ->
+            workManager.getWorkInfosForUniqueWorkLiveData(name).removeObserver(observer)
+        }
+        backupWorkObservers.clear()
+    }
+
+    override fun onCleared() {
+        clearBackupWorkObservers()
     }
 
     fun refreshAutomaticBackup() {

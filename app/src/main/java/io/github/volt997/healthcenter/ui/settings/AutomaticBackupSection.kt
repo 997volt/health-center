@@ -206,6 +206,15 @@ fun AutomaticBackupSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (state.hasPassphrase && !state.enabled) {
+            Text(
+                text = stringResource(
+                    R.string.settings_automatic_backup_passphrase_change_warning,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             text = stringResource(R.string.settings_automatic_backup_cloud_warning),
             style = MaterialTheme.typography.bodySmall,
