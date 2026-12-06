@@ -15,19 +15,31 @@ class AutomaticBackupScheduler(context: Context) : AutomaticBackupScheduling {
     private val workManager = WorkManager.getInstance(appContext)
 
     override fun schedulePeriodic() {
-        val request = PeriodicWorkRequestBuilder<AutomaticBackupWorker>(1, TimeUnit.DAYS)
+        workManager.enqueueUniquePeriodicWork(
+            PERIODIC_NAME,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            periodicRequest(),
+        )
+    }
+
+    /** Recreates work lost across a process death/update without resetting an existing delay. */
+    fun ensurePeriodicIfEnabled() {
+        if (!AutomaticBackupPreferences(appContext).state().enabled) return
+        workManager.enqueueUniquePeriodicWork(
+            PERIODIC_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            periodicRequest(),
+        )
+    }
+
+    private fun periodicRequest() =
+        PeriodicWorkRequestBuilder<AutomaticBackupWorker>(1, TimeUnit.DAYS)
             // The immediate request covers the first day; otherwise some devices run the first
             // periodic occurrence right away and write a duplicate backup.
             .setInitialDelay(1, TimeUnit.DAYS)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .addTag(TAG)
             .build()
-        workManager.enqueueUniquePeriodicWork(
-            PERIODIC_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request,
-        )
-    }
 
     override fun cancelAll() {
         workManager.cancelUniqueWork(PERIODIC_NAME)

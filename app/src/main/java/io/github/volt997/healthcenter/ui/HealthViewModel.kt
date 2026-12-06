@@ -164,6 +164,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         refreshAutomaticBackup()
+        if (automaticBackupPreferences.state().enabled) observeBackupWork()
     }
 
     private val readings: StateFlow<List<HealthReading>?> = app.readings.readings
@@ -547,6 +548,13 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun runAutomaticBackupNow() {
         automaticBackupScheduler.runNow()
         observeBackupWork()
+    }
+
+    fun ensureAutomaticBackupScheduled() {
+        if (automaticBackupPreferences.state().enabled) {
+            automaticBackupScheduler.ensurePeriodicIfEnabled()
+            observeBackupWork()
+        }
     }
 
     private fun observeBackupWork() {

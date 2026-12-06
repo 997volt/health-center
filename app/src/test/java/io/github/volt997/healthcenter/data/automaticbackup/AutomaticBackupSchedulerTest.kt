@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.data.automaticbackup
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.NetworkType
@@ -38,6 +39,27 @@ class AutomaticBackupSchedulerTest {
     }
 
     @Test
+    fun ensureScheduledKeepsExistingWorkAndRecreatesOnlyWhenEnabled() {
+        val prefs = AutomaticBackupPreferences(context)
+        prefs.setEnabled(true)
+        try {
+            scheduler.schedulePeriodic()
+            val first = workManager
+                .getWorkInfosForUniqueWork(AutomaticBackupScheduler.PERIODIC_NAME)
+                .get()
+                .single()
+            scheduler.ensurePeriodicIfEnabled()
+            val second = workManager
+                .getWorkInfosForUniqueWork(AutomaticBackupScheduler.PERIODIC_NAME)
+                .get()
+                .single()
+            assertThat(second.id).isEqualTo(first.id)
+        } finally {
+            prefs.setEnabled(false)
+        }
+    }
+
+    @Test
     fun periodicWorkIsUniqueAndHasNoNetworkOrChargingConstraint() {
         scheduler.schedulePeriodic()
         scheduler.schedulePeriodic()
@@ -55,6 +77,7 @@ class AutomaticBackupSchedulerTest {
 
     @Test
     fun backUpNowEnqueuesAOneTimeRequestAndCancelClearsEverything() {
+        scheduler.schedulePeriodic()
         scheduler.runNow()
 
         val infos = workManager

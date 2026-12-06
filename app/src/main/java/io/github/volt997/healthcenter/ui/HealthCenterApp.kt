@@ -203,6 +203,10 @@ fun HealthCenterApp(
         }
     }
 
+    LaunchedEffect(automaticBackup.enabled) {
+        if (automaticBackup.enabled) viewModel.ensureAutomaticBackupScheduled()
+    }
+
     LaunchedEffect(openSettingsRequest) {
         if (openSettingsRequest > handledOpenSettingsRequest) {
             handledOpenSettingsRequest = openSettingsRequest
