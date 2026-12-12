@@ -299,6 +299,39 @@ class HealthViewModelTest {
     }
 
     @Test
+    fun changingAnEarlyRecordsTimeKeepsItsTakenDay() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-26T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+        val dueDate = LocalDate.of(2026, 5, 25)
+        // An import or a westward zone shift can leave a record that displays before its due day.
+        val originalTakenAt = Instant.parse("2026-05-24T09:00:00Z")
+        application.database.medicationDao().insertIntake(
+            MedicationIntakeEntity(
+                medicationId = id,
+                dueDate = dueDate.toEpochDay(),
+                slotIndex = 0,
+                takenAt = originalTakenAt.toEpochMilli(),
+            ),
+        )
+        val intake = awaitIntake(id) { it.takenAt == originalTakenAt }
+        val newTakenAt = Instant.parse("2026-05-24T08:30:00Z")
+
+        viewModel.changeDoseTime(medication, intake, newTakenAt)
+
+        val updated = awaitIntake(id) { it.takenAt == newTakenAt }
+        assertThat(updated.dueDate).isEqualTo(dueDate.toEpochDay())
+        assertThat(updated.takenAt).isEqualTo(newTakenAt)
+    }
+
+    @Test
     fun importingABackupSchedulesItsReminder() = runTest {
         val source = Room.inMemoryDatabaseBuilder(application, HealthDatabase::class.java)
             .allowMainThreadQueries()

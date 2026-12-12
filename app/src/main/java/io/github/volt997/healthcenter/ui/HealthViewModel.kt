@@ -424,14 +424,18 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /**
      * Corrects the time of an existing dose. A late dose keeps its actual taken day; the new
-     * instant may not be in the future or before the dose's due day.
+     * instant may not be in the future. A record that already displays before its due day — an
+     * import or a westward time-zone shift — may keep that day and only change its time, so its
+     * history stays correctable; moving it to a different day before the due day is rejected.
      */
     fun changeDoseTime(medication: Medication, intake: MedicationIntake, takenAt: Instant) {
         if (!claimMedicationWrite(medication.id)) return
         val now = Instant.now(clock)
         val dueDate = LocalDate.ofEpochDay(intake.dueDate)
         val takenDate = takenAt.atZone(clock.zone).toLocalDate()
-        if (takenAt.isAfter(now) || takenDate.isBefore(dueDate)) {
+        val existingTakenDate = intake.takenAt.atZone(clock.zone).toLocalDate()
+        val movedBeforeDue = takenDate.isBefore(dueDate) && takenDate != existingTakenDate
+        if (takenAt.isAfter(now) || movedBeforeDue) {
             releaseMedicationWrite(medication.id)
             _medicationActionFailed.value = true
             return
@@ -645,9 +649,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun setDaySummaryEnabled(enabled: Boolean) {
         app.preferences.setDaySummaryEnabled(enabled)
         if (enabled) {
-            DaySummaryScheduler(app).schedule()
+            scheduleDaySummary()
         } else {
-            DaySummaryScheduler(app).cancel()
+            cancelDaySummaryAlarm()
             DaySummaryNotifications.cancel(app)
             HealthPreferences.clearDaySummaryPosted(app)
         }
@@ -656,8 +660,22 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun setDaySummaryTime(time: LocalTime) {
         app.preferences.setDaySummaryTime(time)
         if (app.preferences.daySummary.value.enabled) {
-            DaySummaryScheduler(app).schedule()
+            scheduleDaySummary()
         }
+    }
+
+    private fun scheduleDaySummary() {
+        runCatching { DaySummaryScheduler(app).schedule() }
+            .onFailure {
+                Log.e("HealthViewModel", "Could not schedule the end-of-day summary", it)
+            }
+    }
+
+    private fun cancelDaySummaryAlarm() {
+        runCatching { DaySummaryScheduler(app).cancel() }
+            .onFailure {
+                Log.e("HealthViewModel", "Could not cancel the end-of-day summary", it)
+            }
     }
 
     /** Re-evaluates today's summary after the app returns to the foreground. */
