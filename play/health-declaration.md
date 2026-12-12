@@ -17,9 +17,9 @@ Use these notes for Play Console's Health apps declaration and the store listing
   entered by the user and stored in the app's private SQLCipher-encrypted Room database. The
   database key is protected by the Android Keystore. There is no account and no server.
 - The app has **no network permission** and makes no network requests. It cannot transmit data.
-- Optional dose reminders are local device notifications; the notification permission is
-  requested only when reminders are enabled, and the boot permission only rebuilds those alarms.
-  There is no reminder server.
+- Optional dose reminders and the end-of-day summary are local device notifications; the
+  notification permission is requested only when reminders or the summary are enabled, and the
+  boot permission only rebuilds those alarms. There is no reminder server.
 - No data is sold, shared with advertisers, or shared with third parties.
 - Export is initiated by the user through Android's file picker and writes one local `.hcb`
   backup (readings, medications and doses) to the location the user chooses. The backup is

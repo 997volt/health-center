@@ -189,7 +189,7 @@ machine can supply a normal JDK/SDK instead.
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 273 tests plus an instrumentation suite for launch, encryption,
+The unit suite currently has 287 tests plus an instrumentation suite for launch, encryption,
 migration, automatic-backup passphrase wrapping and backup; the migration tests run in the unit
 suite against real v1 and v2 database files, and Robolectric covers reminder validation, occurrence
 calculation and alarm registration, the end-of-day summary pipeline and late-dose entry.
