@@ -354,21 +354,74 @@ class MedicationsScreenTest {
     }
 
     @Test
-    fun aDayWithNoScheduledDoseCannotBeSavedAsPast() {
-        val yesterday = today.minusDays(1)
-        val unassignedDay = (yesterday.dayOfWeek.value % 7) + 1
+    fun aPastDoseCanBeRecordedAsTakenToday() {
+        var savedDate: LocalDate? = null
+        var savedInstant: Instant? = null
         content(
             state = MedicationsUiState(
                 isLoading = false,
-                active = listOf(
-                    item(
-                        medication.copy(
-                            times = 1,
-                            period = FrequencyPeriod.WEEKLY,
-                            days = listOf(unassignedDay),
-                        ),
-                    ),
-                ),
+                active = listOf(item()),
+            ),
+            onMarkPastDose = { _, date, _, instant ->
+                savedDate = date
+                savedInstant = instant
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}"))
+        compose.onNodeWithTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}").performClick()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_TAKEN_DATE).assertExists()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_TODAY).performClick()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_LATE_HINT).assertExists()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_SAVE).performClick()
+
+        assertThat(savedDate).isEqualTo(today.minusDays(1))
+        assertThat(savedInstant?.atZone(ZoneId.systemDefault())?.toLocalDate())
+            .isEqualTo(today)
+    }
+
+    @Test
+    fun aDoseFromAPreviousDayTakenTodayIsShownOnTheCard() {
+        val late = MedicationIntake(
+            id = 11L,
+            medicationId = medication.id,
+            dueDate = today.minusDays(1).toEpochDay(),
+            slotIndex = 0,
+            takenAt = now.minusSeconds(60),
+        )
+        content(
+            MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(intakes = listOf(late))),
+            ),
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasText("Taken late today", substring = true))
+        compose.onNodeWithText("Taken late today", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aDayWithNoScheduledDoseCannotBeSavedAsPast() {
+        // The only scheduled day in the window is already recorded, so the dialog falls back to
+        // yesterday — an unscheduled day for a monthly medication.
+        val monthly = medication.copy(
+            times = 1,
+            period = FrequencyPeriod.MONTHLY,
+            days = listOf(1),
+        )
+        val recordedOnSchedule = MedicationIntake(
+            id = 21L,
+            medicationId = monthly.id,
+            dueDate = today.withDayOfMonth(1).toEpochDay(),
+            slotIndex = 0,
+            takenAt = Instant.parse("2026-05-14T08:00:00Z"),
+        )
+        content(
+            state = MedicationsUiState(
+                isLoading = false,
+                active = listOf(item(medication = monthly, intakes = listOf(recordedOnSchedule))),
             ),
         )
 

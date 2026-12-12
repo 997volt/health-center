@@ -13,10 +13,12 @@ import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.data.MedicationRepository
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
+import io.github.volt997.healthcenter.data.local.MedicationIntakeEntity
 import io.github.volt997.healthcenter.data.reminders.DaySummaryScheduler
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.Medication
+import io.github.volt997.healthcenter.domain.MedicationIntake
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import java.time.Clock
 import java.time.Instant
@@ -51,6 +53,21 @@ class HealthViewModelTest {
     fun disableDaySummary() {
         HealthPreferences(application).setDaySummaryEnabled(false)
         DaySummaryScheduler(application).cancel()
+    }
+
+    private suspend fun awaitIntake(
+        medicationId: Long,
+        predicate: (MedicationIntake) -> Boolean = { true },
+    ): MedicationIntake {
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            val intake = application.medications.intakes
+                .first { rows -> rows.any { it.medicationId == medicationId } }
+                .firstOrNull { it.medicationId == medicationId }
+            if (intake != null && predicate(intake)) return intake
+            Thread.sleep(10)
+        }
+        error("The dose was not written")
     }
 
     @Test
@@ -165,6 +182,120 @@ class HealthViewModelTest {
         assertThat(application.medications.intakes.first { it.isEmpty() }).isEmpty()
         assertThat(viewModel.medicationActionFailed.value).isTrue()
         assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+    }
+
+    @Test
+    fun aDoseTakenOnALaterDayKeepsItsScheduledDay() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-26T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+        val dueDate = LocalDate.of(2026, 5, 25)
+        val takenAt = Instant.parse("2026-05-26T09:00:00Z")
+
+        viewModel.markPastDose(medication, dueDate, 0, takenAt)
+
+        val intake = awaitIntake(id)
+        assertThat(intake.dueDate).isEqualTo(dueDate.toEpochDay())
+        assertThat(intake.takenAt).isEqualTo(takenAt)
+    }
+
+    @Test
+    fun aDoseTakenBeforeItsScheduledDayIsRejected() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-25T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+
+        viewModel.markPastDose(
+            medication = medication,
+            dueDate = LocalDate.of(2026, 5, 25),
+            slotIndex = 0,
+            takenAt = Instant.parse("2026-05-24T09:00:00Z"),
+        )
+
+        assertThat(application.medications.intakes.first { it.isEmpty() }).isEmpty()
+        assertThat(viewModel.medicationActionFailed.value).isTrue()
+        assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+    }
+
+    @Test
+    fun changingALateDosesTimeKeepsItsTakenDay() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-26T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+        val dueDate = LocalDate.of(2026, 5, 25)
+        val originalTakenAt = Instant.parse("2026-05-26T09:00:00Z")
+        application.database.medicationDao().insertIntake(
+            MedicationIntakeEntity(
+                medicationId = id,
+                dueDate = dueDate.toEpochDay(),
+                slotIndex = 0,
+                takenAt = originalTakenAt.toEpochMilli(),
+            ),
+        )
+        val intake = awaitIntake(id) { it.takenAt == originalTakenAt }
+        val newTakenAt = Instant.parse("2026-05-26T08:30:00Z")
+
+        viewModel.changeDoseTime(medication, intake, newTakenAt)
+
+        val updated = awaitIntake(id) { it.takenAt == newTakenAt }
+        assertThat(updated.dueDate).isEqualTo(dueDate.toEpochDay())
+        assertThat(updated.takenAt).isEqualTo(newTakenAt)
+    }
+
+    @Test
+    fun changingALateDosesTimeToBeforeItsDueDayIsRejected() = runTest {
+        val id = application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val medication = application.medications.medications.first { rows ->
+            rows.any { it.id == id }
+        }.first { it.id == id }
+        viewModel.clock = Clock.fixed(
+            Instant.parse("2026-05-26T10:00:00Z"),
+            ZoneId.of("UTC"),
+        )
+        val dueDate = LocalDate.of(2026, 5, 25)
+        val originalTakenAt = Instant.parse("2026-05-26T09:00:00Z")
+        application.database.medicationDao().insertIntake(
+            MedicationIntakeEntity(
+                medicationId = id,
+                dueDate = dueDate.toEpochDay(),
+                slotIndex = 0,
+                takenAt = originalTakenAt.toEpochMilli(),
+            ),
+        )
+        val intake = awaitIntake(id) { it.takenAt == originalTakenAt }
+
+        viewModel.changeDoseTime(
+            medication,
+            intake,
+            Instant.parse("2026-05-24T09:00:00Z"),
+        )
+
+        assertThat(viewModel.medicationActionFailed.value).isTrue()
+        assertThat(viewModel.pendingMedicationIds.value).doesNotContain(id)
+        assertThat(awaitIntake(id).takenAt).isEqualTo(originalTakenAt)
     }
 
     @Test

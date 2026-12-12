@@ -197,7 +197,9 @@ fun MedicationHistoryScreen(
 
     timeTarget?.let { intake ->
         DoseTimeDialog(
-            date = LocalDate.ofEpochDay(intake.dueDate),
+            // Use the actual taken day so correcting a late dose cannot silently move it back to
+            // its scheduled day.
+            date = intake.takenAt.atZone(zone).toLocalDate(),
             initial = intake.takenAt,
             now = now,
             title = stringResource(R.string.medication_change_time),
@@ -243,7 +245,9 @@ private fun DoseHistoryRow(
     onChangeTime: (() -> Unit)?,
     onRemove: (() -> Unit)?,
 ) {
-    val day = LocalDate.ofEpochDay(intake.dueDate)
+    val dueDay = LocalDate.ofEpochDay(intake.dueDate)
+    val takenDay = intake.takenAt.atZone(zone).toLocalDate()
+    val late = takenDay.isAfter(dueDay)
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
@@ -252,17 +256,25 @@ private fun DoseHistoryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(day),
+            text = DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(dueDay),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.width(120.dp),
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = timeLabel(intake.takenAt, zone, locale),
+            text = if (late) {
+                stringResource(
+                    R.string.medication_history_late_time,
+                    DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(takenDay),
+                    timeLabel(intake.takenAt, zone, locale),
+                )
+            } else {
+                timeLabel(intake.takenAt, zone, locale)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.weight(1f))
         if (medication.times > 1 && medication.period == io.github.volt997.healthcenter.domain.FrequencyPeriod.DAILY) {
             Text(
                 text = stringResource(R.string.medication_dose_number, intake.slotIndex + 1),

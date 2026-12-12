@@ -77,6 +77,7 @@ class MedicationHistoryScreenTest {
         onRestore: (() -> Unit)? = {},
         onChangeTime: ((MedicationIntake, Instant) -> Unit)? = null,
         onRemoveDose: ((MedicationIntake) -> Unit)? = null,
+        intakes: List<MedicationIntake> = this.intakes,
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -156,6 +157,49 @@ class MedicationHistoryScreenTest {
         compose.onNodeWithText(compose.activity.getString(R.string.action_save)).performClick()
 
         assertThat(changed).isNotNull()
+    }
+
+    @Test
+    fun aLateDoseShowsTheActualTakenDay() {
+        val late = MedicationIntake(
+            id = 3L,
+            medicationId = medication.id,
+            dueDate = LocalDate.of(2026, 11, 18).toEpochDay(),
+            slotIndex = 0,
+            takenAt = Instant.parse("2026-11-19T12:00:00Z"),
+        )
+        history(intakes = listOf(late))
+
+        compose.onNodeWithText("Late · taken", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun changingALateDosesTimeKeepsItsTakenDay() {
+        var changed: Instant? = null
+        val late = MedicationIntake(
+            id = 4L,
+            medicationId = medication.id,
+            dueDate = LocalDate.of(2026, 11, 18).toEpochDay(),
+            slotIndex = 0,
+            takenAt = Instant.parse("2026-11-19T12:00:00Z"),
+        )
+        history(
+            onRestore = null,
+            onChangeTime = { _, instant -> changed = instant },
+            onRemoveDose = { },
+            intakes = listOf(late),
+        )
+
+        compose.onNodeWithTag("${TestTags.MEDS_HISTORY_DOSE_MENU_PREFIX}${late.id}").performClick()
+        compose.onNodeWithText(
+            compose.activity.getString(R.string.medication_change_time),
+        ).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.action_save)).performClick()
+
+        val result = requireNotNull(changed)
+        assertThat(result.atZone(ZoneId.systemDefault()).toLocalDate())
+            .isEqualTo(late.takenAt.atZone(ZoneId.systemDefault()).toLocalDate())
+        assertThat(result).isEqualTo(late.takenAt)
     }
 
     @Test

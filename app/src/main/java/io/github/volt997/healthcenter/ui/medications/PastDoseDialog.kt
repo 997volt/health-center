@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -47,11 +49,15 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * Records a dose on a day before today.
+ * Records a dose that was due on an earlier day and, optionally, was taken later.
  *
- * The date defaults to yesterday so the common "I forgot to log it" case is one tap plus Save.
- * The date picker stops at today, the slot must exist on that day's schedule, and a time on today
- * cannot be in the future. Times are prefilled from the medication's reminders when available.
+ * The scheduled day is the dose's identity: choosing Monday and "Taken on Tuesday" records
+ * Monday's dose with Tuesday's instant, so weekly/monthly progress still credits the period the
+ * dose belonged to. The date defaults to the most recent missed scheduled day, and the Today
+ * shortcut turns the common "missed Monday, taking it Tuesday" case into two taps.
+ *
+ * The scheduled date stops at today, the taken date stays between the scheduled date and today,
+ * and the instant cannot be in the future. The ViewModel validates the same rules again.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -80,30 +86,57 @@ fun PastDoseDialog(
         return if (date == today && base.isAfter(nowLocal)) nowLocal else base
     }
 
-    val initialDate = remember(medication.id) { today.minusDays(1) }
-    var selectedDate by remember(medication.id) { mutableStateOf(initialDate) }
+    fun mostRecentMissedDay(): LocalDate {
+        for (offset in 1..30) {
+            val day = today.minusDays(offset.toLong())
+            if (availableSlots(day).isNotEmpty()) return day
+        }
+        return today.minusDays(1)
+    }
+
+    val initialDate = remember(medication.id) { mostRecentMissedDay() }
+    var scheduledDate by remember(medication.id) { mutableStateOf(initialDate) }
     var selectedSlot by remember(medication.id) {
         mutableIntStateOf(availableSlots(initialDate).firstOrNull() ?: 0)
     }
+    var takenDate by remember(medication.id) { mutableStateOf(initialDate) }
     var selectedTime by remember(medication.id) {
         mutableStateOf(defaultTime(initialDate, selectedSlot))
     }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var showScheduledDatePicker by remember { mutableStateOf(false) }
+    var showTakenDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    val dosesOnDate = medication.dosesOn(selectedDate)
-    val taken = takenSlots(selectedDate)
+    val dosesOnDate = medication.dosesOn(scheduledDate)
+    val taken = takenSlots(scheduledDate)
     val slotScheduled = selectedSlot in 0 until dosesOnDate
     val slotTaken = selectedSlot in taken
-    val selectedInstant = selectedDate.atTime(selectedTime).atZone(zone).toInstant()
-    val future = selectedInstant.isAfter(now)
-    val canSave = slotScheduled && !slotTaken && !future
+    val takenInstant = takenDate.atTime(selectedTime).atZone(zone).toInstant()
+    val future = takenInstant.isAfter(now)
+    val beforeDue = takenDate.isBefore(scheduledDate)
+    val late = takenDate.isAfter(scheduledDate)
+    val canSave = slotScheduled && !slotTaken && !beforeDue && !future
 
-    fun chooseDate(date: LocalDate) {
-        selectedDate = date
+    fun formatDate(date: LocalDate): String =
+        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+
+    fun chooseScheduledDate(date: LocalDate) {
+        scheduledDate = date
         selectedSlot = availableSlots(date).firstOrNull() ?: 0
+        takenDate = date
         selectedTime = defaultTime(date, selectedSlot)
-        showDatePicker = false
+        showScheduledDatePicker = false
+    }
+
+    fun chooseTakenDate(date: LocalDate) {
+        takenDate = date
+        if (date == today && selectedTime.isAfter(nowLocal)) selectedTime = nowLocal
+        showTakenDatePicker = false
+    }
+
+    fun chooseToday() {
+        takenDate = today
+        selectedTime = nowLocal
     }
 
     AlertDialog(
@@ -111,7 +144,10 @@ fun PastDoseDialog(
         modifier = modifier,
         title = { Text(stringResource(R.string.past_dose_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     text = medication.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -127,15 +163,10 @@ fun PastDoseDialog(
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
-                        onClick = { showDatePicker = true },
+                        onClick = { showScheduledDatePicker = true },
                         modifier = Modifier.testTag(TestTags.PAST_DOSE_DATE),
                     ) {
-                        Text(
-                            text = selectedDate.format(
-                                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                                    .withLocale(locale),
-                            ),
-                        )
+                        Text(formatDate(scheduledDate))
                     }
                 }
 
@@ -155,7 +186,7 @@ fun PastDoseDialog(
                                 selected = slot == selectedSlot,
                                 onClick = {
                                     selectedSlot = slot
-                                    selectedTime = defaultTime(selectedDate, slot)
+                                    selectedTime = defaultTime(takenDate, slot)
                                 },
                                 label = stringResource(R.string.past_dose_slot, slot + 1),
                                 enabled = slot !in taken,
@@ -163,12 +194,37 @@ fun PastDoseDialog(
                             )
                         }
                     }
-                    if (slotTaken || availableSlots(selectedDate).isEmpty()) {
+                    if (slotTaken || availableSlots(scheduledDate).isEmpty()) {
                         Text(
                             text = stringResource(R.string.past_dose_already),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.past_dose_taken_on),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (scheduledDate.isBefore(today)) {
+                        TextButton(
+                            onClick = ::chooseToday,
+                            modifier = Modifier.testTag(TestTags.PAST_DOSE_TODAY),
+                        ) {
+                            Text(stringResource(R.string.past_dose_today))
+                        }
+                    }
+                    TextButton(
+                        onClick = { showTakenDatePicker = true },
+                        modifier = Modifier.testTag(TestTags.PAST_DOSE_TAKEN_DATE),
+                    ) {
+                        Text(formatDate(takenDate))
                     }
                 }
 
@@ -195,6 +251,19 @@ fun PastDoseDialog(
                     }
                 }
 
+                if (late) {
+                    Text(
+                        text = stringResource(
+                            R.string.past_dose_late_hint,
+                            formatDate(scheduledDate),
+                            formatDate(takenDate),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag(TestTags.PAST_DOSE_LATE_HINT),
+                    )
+                }
+
                 if (future) {
                     Text(
                         text = stringResource(R.string.past_dose_future),
@@ -206,7 +275,7 @@ fun PastDoseDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(selectedDate, selectedSlot, selectedInstant) },
+                onClick = { onSave(scheduledDate, selectedSlot, takenInstant) },
                 enabled = canSave,
                 modifier = Modifier.testTag(TestTags.PAST_DOSE_SAVE),
             ) {
@@ -220,17 +289,17 @@ fun PastDoseDialog(
         },
     )
 
-    if (showDatePicker) {
+    if (showScheduledDatePicker) {
         val dateState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedDate.utcStartMillis(),
+            initialSelectedDateMillis = scheduledDate.utcStartMillis(),
             selectableDates = PastDateSelectable(today),
         )
         DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
+            onDismissRequest = { showScheduledDatePicker = false },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        dateState.selectedDateMillis?.let { chooseDate(it.utcDate()) }
+                        dateState.selectedDateMillis?.let { chooseScheduledDate(it.utcDate()) }
                     },
                     enabled = dateState.selectedDateMillis != null,
                 ) {
@@ -238,7 +307,34 @@ fun PastDoseDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(onClick = { showScheduledDatePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = dateState, showModeToggle = false)
+        }
+    }
+
+    if (showTakenDatePicker) {
+        val dateState = rememberDatePickerState(
+            initialSelectedDateMillis = takenDate.utcStartMillis(),
+            selectableDates = TakenDateSelectable(scheduledDate, today),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showTakenDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        dateState.selectedDateMillis?.let { chooseTakenDate(it.utcDate()) }
+                    },
+                    enabled = dateState.selectedDateMillis != null,
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTakenDatePicker = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -285,6 +381,19 @@ private class PastDateSelectable(private val today: LocalDate) : SelectableDates
 
     override fun isSelectableYear(year: Int): Boolean =
         year in (today.year - 10)..today.year
+}
+
+private class TakenDateSelectable(
+    private val start: LocalDate,
+    private val end: LocalDate,
+) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val date = utcTimeMillis.utcDate()
+        return !date.isBefore(start) && !date.isAfter(end)
+    }
+
+    override fun isSelectableYear(year: Int): Boolean =
+        year in start.year..end.year
 }
 
 private fun LocalDate.utcStartMillis(): Long =

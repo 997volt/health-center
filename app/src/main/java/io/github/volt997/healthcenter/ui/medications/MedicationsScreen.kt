@@ -576,6 +576,30 @@ private fun MedicationCard(
                 }
             }
         }
+
+        // A dose from an earlier scheduled day taken today is not one of today's controls, but
+        // it should still be visible on the card that the user just used to record it.
+        val lateToday = item.intakesByDay.entries
+            .asSequence()
+            .filter { (day, _) -> LocalDate.ofEpochDay(day).isBefore(today) }
+            .flatMap { (_, dayIntakes) -> dayIntakes.asSequence() }
+            .filter { intake -> intake.takenAt.atZone(zone).toLocalDate() == today }
+            .sortedBy { it.takenAt }
+            .toList()
+        lateToday.forEach { intake ->
+            Text(
+                text = stringResource(
+                    R.string.medication_late_today,
+                    timeLabel(intake.takenAt, zone, locale),
+                    DateTimeFormatter.ofPattern("EEE, d MMM", locale)
+                        .format(LocalDate.ofEpochDay(intake.dueDate)),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+
         Spacer(Modifier.height(8.dp))
         Text(
             text = progressLabel(medication, item, today),

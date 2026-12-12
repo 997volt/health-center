@@ -327,9 +327,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /**
-     * Records a dose from a past day. The date must not be in the future and the slot must exist
-     * on that day's schedule; the taken instant must fall on the same local day. This is separate
-     * from [markDose], which always uses the day read at write time.
+     * Records a dose for a scheduled day. The due day must not be in the future and the slot must
+     * exist on that day's schedule. The taken instant may be on the due day or later — a late
+     * dose — but not before the due day and not in the future. This is separate from [markDose],
+     * which always uses the day read at write time.
      */
     fun markPastDose(
         medication: Medication,
@@ -341,9 +342,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         if (!claimMedicationWrite(medication.id)) return
         val now = Instant.now(clock)
         val today = now.atZone(clock.zone).toLocalDate()
+        val takenDate = takenAt.atZone(clock.zone).toLocalDate()
         val valid = !dueDate.isAfter(today) &&
             slotIndex in 0 until medication.dosesOn(dueDate) &&
-            takenAt.atZone(clock.zone).toLocalDate() == dueDate &&
+            !takenDate.isBefore(dueDate) &&
             !takenAt.isAfter(now)
         if (!valid) {
             releaseMedicationWrite(medication.id)
@@ -420,8 +422,20 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Corrects the time of an existing dose. A late dose keeps its actual taken day; the new
+     * instant may not be in the future or before the dose's due day.
+     */
     fun changeDoseTime(medication: Medication, intake: MedicationIntake, takenAt: Instant) {
         if (!claimMedicationWrite(medication.id)) return
+        val now = Instant.now(clock)
+        val dueDate = LocalDate.ofEpochDay(intake.dueDate)
+        val takenDate = takenAt.atZone(clock.zone).toLocalDate()
+        if (takenAt.isAfter(now) || takenDate.isBefore(dueDate)) {
+            releaseMedicationWrite(medication.id)
+            _medicationActionFailed.value = true
+            return
+        }
         viewModelScope.launch {
             try {
                 app.medications.changeTime(

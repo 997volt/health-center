@@ -261,14 +261,19 @@
     <string name="medication_reminders">Reminders</string>
     <string name="medication_past_dose">Past dose</string>
     <string name="past_dose_title">Record a past dose</string>
-    <string name="past_dose_date">Date</string>
+    <string name="past_dose_date">Scheduled day</string>
     <string name="past_dose_slot">Dose %1$d</string>
-    <string name="past_dose_time">Time</string>
+    <string name="past_dose_taken_on">Taken on</string>
+    <string name="past_dose_today">Today</string>
+    <string name="past_dose_time">Taken at</string>
+    <string name="past_dose_late_hint">The dose due on %1$s will be recorded as taken on %2$s.</string>
     <string name="past_dose_no_schedule">No dose is scheduled on this day.</string>
     <string name="past_dose_already">This dose is already recorded.</string>
     <string name="past_dose_future">Choose a time that has already passed.</string>
     <string name="past_dose_save">Save dose</string>
     <string name="past_dose_recorded">Past dose recorded.</string>
+    <string name="medication_late_today">Taken late today: %1$s (for %2$s)</string>
+    <string name="medication_history_late_time">Late · taken %1$s at %2$s</string>
     <string name="medications_reminders_summary">Reminders · %1$s</string>
     <string name="medication_reminders_hint">Local notifications; Android may deliver them up to an hour late.</string>
     <string name="medication_reminder_time">Reminder time</string>
@@ -292,7 +297,10 @@
     <string name="day_summary_public_title">Dose summary</string>
     <string name="day_summary_public_text">Open Health Center to review your medications.</string>
     <string name="day_summary_tap_hint">Tap to open Meds.</string>
-    <string name="day_summary_more">and %1$d more</string>
+    <plurals name="day_summary_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
     <plurals name="day_summary_title">
         <item quantity="one">%1$d dose not recorded</item>
         <item quantity="other">%1$d doses not recorded</item>

@@ -283,14 +283,19 @@
     <string name="medication_reminders">Przypomnienia</string>
     <string name="medication_past_dose">Miniona dawka</string>
     <string name="past_dose_title">Zapisz minioną dawkę</string>
-    <string name="past_dose_date">Data</string>
+    <string name="past_dose_date">Zaplanowany dzień</string>
     <string name="past_dose_slot">Dawka %1$d</string>
-    <string name="past_dose_time">Godzina</string>
+    <string name="past_dose_taken_on">Przyjęto</string>
+    <string name="past_dose_today">Dziś</string>
+    <string name="past_dose_time">Godzina przyjęcia</string>
+    <string name="past_dose_late_hint">Dawka z dnia %1$s zostanie zapisana jako przyjęta %2$s.</string>
     <string name="past_dose_no_schedule">W tym dniu nie zaplanowano dawki.</string>
     <string name="past_dose_already">Ta dawka jest już zapisana.</string>
     <string name="past_dose_future">Wybierz godzinę, która już minęła.</string>
     <string name="past_dose_save">Zapisz dawkę</string>
     <string name="past_dose_recorded">Zapisano minioną dawkę.</string>
+    <string name="medication_late_today">Przyjęta później dziś: %1$s (za %2$s)</string>
+    <string name="medication_history_late_time">Później · przyjęto %1$s o %2$s</string>
     <string name="medications_reminders_summary">Przypomnienia · %1$s</string>
     <string name="medication_reminders_hint">Lokalne powiadomienia; Android może dostarczyć je nawet godzinę później.</string>
     <string name="medication_reminder_time">Godzina przypomnienia</string>
@@ -314,7 +319,12 @@
     <string name="day_summary_public_title">Podsumowanie dawek</string>
     <string name="day_summary_public_text">Otwórz Health Center, aby przejrzeć leki.</string>
     <string name="day_summary_tap_hint">Dotknij, aby otworzyć Leki.</string>
-    <string name="day_summary_more">i jeszcze %1$d</string>
+    <plurals name="day_summary_more">
+        <item quantity="one">i jeszcze %1$d</item>
+        <item quantity="few">i jeszcze %1$d</item>
+        <item quantity="many">i jeszcze %1$d</item>
+        <item quantity="other">i jeszcze %1$d</item>
+    </plurals>
     <plurals name="day_summary_title">
         <item quantity="one">%1$d niezapisana dawka</item>
         <item quantity="few">%1$d niezapisane dawki</item>

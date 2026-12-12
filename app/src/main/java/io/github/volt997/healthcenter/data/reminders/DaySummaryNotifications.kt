@@ -130,9 +130,11 @@ object DaySummaryNotifications {
             )
         }.toMutableList()
         if (summary.medications.size > MAX_MEDICATION_LINES) {
-            lines += localized.getString(
-                R.string.day_summary_more,
-                summary.medications.size - MAX_MEDICATION_LINES,
+            val remaining = summary.medications.size - MAX_MEDICATION_LINES
+            lines += localized.resources.getQuantityString(
+                R.plurals.day_summary_more,
+                remaining,
+                remaining,
             )
         }
         val bigText = (
@@ -145,9 +147,11 @@ object DaySummaryNotifications {
             .take(MAX_COLLAPSED_NAMES)
             .joinToString(", ") { it.medicationName }
         val contentText = if (summary.medications.size > MAX_COLLAPSED_NAMES) {
-            collapsedNames + " " + localized.getString(
-                R.string.day_summary_more,
-                summary.medications.size - MAX_COLLAPSED_NAMES,
+            val remaining = summary.medications.size - MAX_COLLAPSED_NAMES
+            collapsedNames + " " + localized.resources.getQuantityString(
+                R.plurals.day_summary_more,
+                remaining,
+                remaining,
             )
         } else {
             collapsedNames
