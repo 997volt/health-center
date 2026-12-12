@@ -92,6 +92,8 @@ internal class ReminderActionHandler(
         runCatching {
             app.reminders.reschedule(medicationId, cancelNotifications = false)
         }.onFailure { Log.e(TAG, "Could not reschedule after Taken", it) }
+        runCatching { DaySummaryRefresher.refresh(context, app) }
+            .onFailure { Log.e(TAG, "Could not refresh the day summary after Taken", it) }
         ReminderNotifications.showTakenConfirmation(
             context = context,
             medication = medication,
@@ -113,6 +115,8 @@ internal class ReminderActionHandler(
         ReminderNotifications.cancel(context, medicationId, slotIndex)
         runCatching { app.reminders.reschedule(medicationId) }
             .onFailure { Log.e(TAG, "Could not reschedule after Undo", it) }
+        runCatching { DaySummaryRefresher.refresh(context, app) }
+            .onFailure { Log.e(TAG, "Could not refresh the day summary after Undo", it) }
         return true
     }
 

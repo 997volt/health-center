@@ -325,6 +325,14 @@
     <string name="settings_units">Units</string>
     <string name="settings_glucose_hint">The unit used on every blood sugar reading and chart.</string>
     <string name="settings_weight_hint">The unit used on every weight reading and chart.</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_day_summary">End-of-day summary</string>
+    <string name="settings_day_summary_hint">One notification listing doses you have not recorded. Tap it to open Meds.</string>
+    <string name="settings_day_summary_time">Summary time</string>
+    <string name="settings_day_summary_time_hint">Set this after your last dose of the day; doses scheduled after this time are counted as not recorded.</string>
+    <string name="settings_day_summary_time_title">Summary time</string>
+    <string name="settings_day_summary_notifications_off">Notifications are off. The summary cannot appear.</string>
+    <string name="settings_day_summary_notifications_settings">Open notification settings</string>
     <string name="settings_automatic_backup">Automatic backup</string>
     <string name="settings_automatic_backup_hint">A daily encrypted copy of everything, saved only to a folder you choose.</string>
     <string name="settings_automatic_backup_folder">Backup folder</string>

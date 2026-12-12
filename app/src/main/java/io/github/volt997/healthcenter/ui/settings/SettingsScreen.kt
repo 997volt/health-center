@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.volt997.healthcenter.BuildConfig
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.data.DaySummarySettings
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.GlucoseUnit
@@ -65,6 +66,7 @@ import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.theme.Crimson
 import io.github.volt997.healthcenter.ui.theme.TileAccent
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * The narrow settings surface: units, the record's local ownership, and deletion.
@@ -89,6 +91,9 @@ fun SettingsScreen(
     onDeleteAll: () -> Unit,
     medicationCount: Int,
     modifier: Modifier = Modifier,
+    daySummary: DaySummarySettings = DaySummarySettings(),
+    onDaySummaryEnabled: (Boolean) -> Unit = {},
+    onDaySummaryTime: (LocalTime) -> Unit = {},
     scrollToAutomaticBackupRequest: Int = 0,
 ) {
     if (state.isLoading) {
@@ -114,7 +119,7 @@ fun SettingsScreen(
     LaunchedEffect(scrollToAutomaticBackupRequest) {
         if (scrollToAutomaticBackupRequest > 0) {
             // Items before the automatic section: language header/item, units header,
-            // glucose item and weight item.
+            // glucose item, weight item, notifications header and the day summary card.
             settingsListState.animateScrollToItem(AUTOMATIC_BACKUP_HEADER_INDEX)
         }
     }
@@ -378,6 +383,20 @@ fun SettingsScreen(
             }
         }
 
+        item(key = "notifications_header") {
+            SectionHeader(
+                text = stringResource(R.string.settings_notifications),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        item(key = "day_summary") {
+            DaySummarySection(
+                settings = daySummary,
+                onEnabled = onDaySummaryEnabled,
+                onTime = onDaySummaryTime,
+            )
+        }
+
         item(key = "automatic_backup_header") {
             SectionHeader(
                 text = stringResource(R.string.settings_automatic_backup),
@@ -562,7 +581,7 @@ fun SettingsScreen(
     }
 }
 
-private const val AUTOMATIC_BACKUP_HEADER_INDEX = 5
+private const val AUTOMATIC_BACKUP_HEADER_INDEX = 7
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

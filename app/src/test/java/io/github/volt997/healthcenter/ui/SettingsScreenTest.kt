@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.R
+import io.github.volt997.healthcenter.data.DaySummarySettings
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.HealthReading
 import io.github.volt997.healthcenter.domain.MetricType
@@ -24,6 +25,8 @@ import io.github.volt997.healthcenter.ui.components.TestTags
 import io.github.volt997.healthcenter.ui.settings.SettingsScreen
 import io.github.volt997.healthcenter.ui.theme.HealthCenterTheme
 import java.time.Instant
+import java.time.LocalTime
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +39,12 @@ class SettingsScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    @Before
+    fun grantNotificationPermission() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
     private fun screening(
         state: HealthUiState = HealthUiState(isLoading = false),
         onLanguage: (AppLanguage) -> Unit = {},
@@ -46,6 +55,9 @@ class SettingsScreenTest {
         automaticBackup: AutomaticBackupUiState = AutomaticBackupUiState(),
         onAutomaticBackupEnabled: (Boolean) -> Unit = {},
         onAutomaticBackupNow: () -> Unit = {},
+        daySummary: DaySummarySettings = DaySummarySettings(),
+        onDaySummaryEnabled: (Boolean) -> Unit = {},
+        onDaySummaryTime: (LocalTime) -> Unit = {},
     ) {
         compose.setContent {
             HealthCenterTheme {
@@ -63,6 +75,9 @@ class SettingsScreenTest {
                     onAutomaticBackupNow = onAutomaticBackupNow,
                     onDeleteAll = onDeleteAll,
                     medicationCount = medicationCount,
+                    daySummary = daySummary,
+                    onDaySummaryEnabled = onDaySummaryEnabled,
+                    onDaySummaryTime = onDaySummaryTime,
                 )
             }
         }
@@ -202,6 +217,50 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_delete_confirm)).performClick()
 
         assertThat(deleted).isTrue()
+    }
+
+    @Test
+    fun theDaySummaryIsOffByDefaultAndCanBeEnabled() {
+        var enabled: Boolean? = null
+        screening(onDaySummaryEnabled = { enabled = it })
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_DAY_SUMMARY_TOGGLE))
+        compose.onNodeWithTag(TestTags.SETTINGS_DAY_SUMMARY_TOGGLE)
+            .assertIsDisplayed()
+            .performClick()
+
+        assertThat(enabled).isTrue()
+    }
+
+    @Test
+    fun theDaySummaryTimeOpensAPickerAndReportsTheChoice() {
+        var chosen: LocalTime? = null
+        screening(
+            daySummary = DaySummarySettings(enabled = true, time = LocalTime.of(22, 0)),
+            onDaySummaryTime = { chosen = it },
+        )
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_DAY_SUMMARY_TIME))
+        compose.onNodeWithTag(TestTags.SETTINGS_DAY_SUMMARY_TIME).performClick()
+        compose.onNodeWithText(context.getString(R.string.action_save)).performClick()
+
+        assertThat(chosen).isEqualTo(LocalTime.of(22, 0))
+    }
+
+    @Test
+    fun theDaySummarySaysWhenNotificationsAreOff() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        screening(daySummary = DaySummarySettings(enabled = true))
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_DAY_SUMMARY_NOTIFICATIONS))
+        compose.onNodeWithText(context.getString(R.string.settings_day_summary_notifications_off))
+            .assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SETTINGS_DAY_SUMMARY_NOTIFICATIONS)
+            .assertIsDisplayed()
     }
 
     @Test

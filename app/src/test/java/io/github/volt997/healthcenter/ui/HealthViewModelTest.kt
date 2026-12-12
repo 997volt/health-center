@@ -9,9 +9,11 @@ import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.HealthCenterApplication
 import io.github.volt997.healthcenter.data.BackupImportCounts
 import io.github.volt997.healthcenter.data.BackupService
+import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.data.MedicationRepository
 import io.github.volt997.healthcenter.data.local.HealthDatabase
 import io.github.volt997.healthcenter.data.local.MedicationEntity
+import io.github.volt997.healthcenter.data.reminders.DaySummaryScheduler
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
 import io.github.volt997.healthcenter.domain.Medication
@@ -27,6 +29,7 @@ import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +46,12 @@ class HealthViewModelTest {
     private val application: HealthCenterApplication =
         ApplicationProvider.getApplicationContext()
     private val viewModel = HealthViewModel(application)
+
+    @After
+    fun disableDaySummary() {
+        HealthPreferences(application).setDaySummaryEnabled(false)
+        DaySummaryScheduler(application).cancel()
+    }
 
     @Test
     fun aSecondWriteIsIgnoredWhileTheFirstIsInFlight() {
@@ -263,5 +272,28 @@ class HealthViewModelTest {
 
         // Polish order puts Ł between L and M and Ż after Z; ASCII NOCASE would not.
         assertThat(ordered).containsExactly("Łosoś", "Mleko", "Zyrtec", "Żelazo").inOrder()
+    }
+
+    @Test
+    fun enablingTheDaySummarySchedulesItsAlarmAndDisablingCancelsIt() {
+        val alarmManager = application.getSystemService(AlarmManager::class.java)
+
+        viewModel.setDaySummaryEnabled(true)
+
+        assertThat(HealthPreferences.readDaySummarySettings(application).enabled).isTrue()
+        assertThat(shadowOf(alarmManager).scheduledAlarms).hasSize(1)
+
+        viewModel.setDaySummaryEnabled(false)
+
+        assertThat(HealthPreferences.readDaySummarySettings(application).enabled).isFalse()
+        assertThat(shadowOf(alarmManager).scheduledAlarms).isEmpty()
+    }
+
+    @Test
+    fun theDaySummaryTimeIsPersisted() {
+        viewModel.setDaySummaryTime(LocalTime.of(20, 30))
+
+        assertThat(HealthPreferences.readDaySummarySettings(application).time)
+            .isEqualTo(LocalTime.of(20, 30))
     }
 }

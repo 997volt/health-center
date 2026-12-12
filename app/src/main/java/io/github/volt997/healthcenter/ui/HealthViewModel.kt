@@ -11,10 +11,15 @@ import androidx.work.WorkManager
 import io.github.volt997.healthcenter.HealthCenterApplication
 import io.github.volt997.healthcenter.data.BackupImportCounts
 import io.github.volt997.healthcenter.data.BackupPreview
+import io.github.volt997.healthcenter.data.DaySummarySettings
+import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupPreferences
 import io.github.volt997.healthcenter.data.automaticbackup.AutomaticBackupScheduler
 import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
 import io.github.volt997.healthcenter.data.automaticbackup.BackupPassphraseStore
+import io.github.volt997.healthcenter.data.reminders.DaySummaryNotifications
+import io.github.volt997.healthcenter.data.reminders.DaySummaryRefresher
+import io.github.volt997.healthcenter.data.reminders.DaySummaryScheduler
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.BackupContainer
@@ -30,6 +35,7 @@ import java.text.Collator
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -161,6 +167,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     )
     val automaticBackup: StateFlow<AutomaticBackupUiState> = _automaticBackup.asStateFlow()
 
+    /** The device-local end-of-day summary toggle and time. */
+    val daySummary: StateFlow<DaySummarySettings> = app.preferences.daySummary
+
     init {
         refreshAutomaticBackup()
         if (automaticBackupPreferences.state().enabled) observeBackupWork()
@@ -250,6 +259,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         val saved = app.medications.save(medication)
         app.reminders.reschedule(saved.id)
+        refreshDaySummaryNow()
     }
 
     /** Hard delete is only offered when no dose was ever recorded. */
@@ -261,6 +271,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         app.medications.delete(medication.id)
         app.reminders.cancel(medication.id)
+        refreshDaySummaryNow()
     }
 
     fun archiveMedication(medication: Medication) = runEditorOperation(
@@ -271,6 +282,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         app.medications.archive(medication.id)
         app.reminders.cancel(medication.id)
+        refreshDaySummaryNow()
     }
 
     fun restoreMedication(
@@ -282,6 +294,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 app.medications.restore(medication.id)
                 app.reminders.reschedule(medication.id)
+                refreshDaySummaryNow()
                 onRestored()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -309,6 +322,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 releaseMedicationWrite(medication.id)
             }
             runCatching { app.reminders.reschedule(medication.id) }
+            refreshDaySummaryNow()
         }
     }
 
@@ -351,6 +365,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 releaseMedicationWrite(medication.id)
             }
             runCatching { app.reminders.reschedule(medication.id) }
+            refreshDaySummaryNow()
         }
     }
 
@@ -374,6 +389,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 releaseMedicationWrite(medication.id)
             }
             runCatching { app.reminders.reschedule(medication.id) }
+            refreshDaySummaryNow()
         }
     }
 
@@ -400,6 +416,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 releaseMedicationWrite(intake.medicationId)
             }
             runCatching { app.reminders.reschedule(intake.medicationId) }
+            refreshDaySummaryNow()
         }
     }
 
@@ -421,6 +438,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 releaseMedicationWrite(medication.id)
             }
             runCatching { app.reminders.reschedule(medication.id) }
+            refreshDaySummaryNow()
         }
     }
 
@@ -610,11 +628,40 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
+    fun setDaySummaryEnabled(enabled: Boolean) {
+        app.preferences.setDaySummaryEnabled(enabled)
+        if (enabled) {
+            DaySummaryScheduler(app).schedule()
+        } else {
+            DaySummaryScheduler(app).cancel()
+            DaySummaryNotifications.cancel(app)
+            HealthPreferences.clearDaySummaryPosted(app)
+        }
+    }
+
+    fun setDaySummaryTime(time: LocalTime) {
+        app.preferences.setDaySummaryTime(time)
+        if (app.preferences.daySummary.value.enabled) {
+            DaySummaryScheduler(app).schedule()
+        }
+    }
+
+    /** Re-evaluates today's summary after the app returns to the foreground. */
+    fun refreshDaySummary() {
+        viewModelScope.launch { refreshDaySummaryNow() }
+    }
+
+    private suspend fun refreshDaySummaryNow() {
+        runCatching { DaySummaryRefresher.refresh(app, app, LocalDate.now(clock)) }
+            .onFailure { Log.e("HealthViewModel", "Could not refresh the day summary", it) }
+    }
+
     fun setLanguage(language: AppLanguage) {
         app.preferences.setLanguage(language)
         // Notification channels and content are built outside the activity, so refresh the
         // channel's localized name/description after the preference is durable.
         ReminderNotifications.ensureChannel(app)
+        DaySummaryNotifications.ensureChannel(app)
     }
 
     /** Writes one whole-data `.hcb` backup. A null passphrase means an unprotected file. */
@@ -718,6 +765,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                     // into a failed one.
                     runCatching { app.reminders.rescheduleAll() }
                         .onFailure { Log.e("HealthViewModel", "Could not reschedule reminders", it) }
+                    refreshDaySummaryNow()
                     imported
                 }
                 onImported(counts)

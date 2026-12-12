@@ -351,6 +351,14 @@
     <string name="settings_units">Jednostki</string>
     <string name="settings_glucose_hint">Jednostka używana dla wszystkich pomiarów i wykresów cukru we krwi.</string>
     <string name="settings_weight_hint">Jednostka używana dla wszystkich pomiarów i wykresów wagi.</string>
+    <string name="settings_notifications">Powiadomienia</string>
+    <string name="settings_day_summary">Podsumowanie dnia</string>
+    <string name="settings_day_summary_hint">Jedno powiadomienie z listą dawek, których nie zapisano. Dotknij go, aby otworzyć Leki.</string>
+    <string name="settings_day_summary_time">Godzina podsumowania</string>
+    <string name="settings_day_summary_time_hint">Ustaw ją po ostatniej dawce dnia; dawki zaplanowane po tej godzinie będą liczone jako niezapisane.</string>
+    <string name="settings_day_summary_time_title">Godzina podsumowania</string>
+    <string name="settings_day_summary_notifications_off">Powiadomienia są wyłączone. Podsumowanie nie może się pojawić.</string>
+    <string name="settings_day_summary_notifications_settings">Otwórz ustawienia powiadomień</string>
     <string name="settings_automatic_backup">Automatyczna kopia zapasowa</string>
     <string name="settings_automatic_backup_hint">Codzienna zaszyfrowana kopia wszystkiego, zapisywana tylko w wybranym folderze.</string>
     <string name="settings_automatic_backup_folder">Folder kopii</string>

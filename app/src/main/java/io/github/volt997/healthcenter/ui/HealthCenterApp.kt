@@ -80,6 +80,7 @@ fun HealthCenterApp(
     val pendingMedicationIds by viewModel.pendingMedicationIds.collectAsStateWithLifecycle()
     val medicationActionFailed by viewModel.medicationActionFailed.collectAsStateWithLifecycle()
     val automaticBackup by viewModel.automaticBackup.collectAsStateWithLifecycle()
+    val daySummary by viewModel.daySummary.collectAsStateWithLifecycle()
     var selectedTabName by rememberSaveable { mutableStateOf(initialTab.name) }
     var handledOpenMedsRequest by rememberSaveable { mutableIntStateOf(0) }
     var handledOpenSettingsRequest by rememberSaveable { mutableIntStateOf(0) }
@@ -96,6 +97,7 @@ fun HealthCenterApp(
             if (event == Lifecycle.Event.ON_RESUME) {
                 notificationsAvailable = ReminderNotifications.canPost(context)
                 viewModel.refreshAutomaticBackup()
+                viewModel.refreshDaySummary()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -534,6 +536,9 @@ fun HealthCenterApp(
                     },
                     medicationCount = medicationsState.active.size +
                         medicationsState.archived.size,
+                    daySummary = daySummary,
+                    onDaySummaryEnabled = viewModel::setDaySummaryEnabled,
+                    onDaySummaryTime = viewModel::setDaySummaryTime,
                 )
             }
             }
