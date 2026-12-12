@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.data.reminders
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -13,6 +14,8 @@ import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.DaySummary
 import io.github.volt997.healthcenter.domain.MissingDose
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -65,7 +68,7 @@ class DaySummaryNotificationsTest {
 
     @Test
     fun theNotificationStatesTheDoseCountAndNamesEachMedication() {
-        val notification = DaySummaryNotifications.createNotification(context, summary)
+        val notification = DaySummaryNotifications.createNotification(context, summary, now = summary.date)
 
         assertThat(notification.extras.getCharSequence("android.title").toString())
             .isEqualTo("3 doses not recorded")
@@ -80,7 +83,7 @@ class DaySummaryNotificationsTest {
 
     @Test
     fun thePublicVersionNeverNamesAMedication() {
-        val notification = DaySummaryNotifications.createNotification(context, summary)
+        val notification = DaySummaryNotifications.createNotification(context, summary, now = summary.date)
 
         val public = requireNotNull(notification.publicVersion)
         assertThat(public.extras.getCharSequence("android.title").toString())
@@ -93,7 +96,7 @@ class DaySummaryNotificationsTest {
 
     @Test
     fun tappingOpensTheMedsTab() {
-        val notification = DaySummaryNotifications.createNotification(context, summary)
+        val notification = DaySummaryNotifications.createNotification(context, summary, now = summary.date)
 
         val intent = shadowOf(notification.contentIntent).savedIntent
 
@@ -111,12 +114,112 @@ class DaySummaryNotificationsTest {
             },
         )
 
-        val notification = DaySummaryNotifications.createNotification(context, many)
+        val notification = DaySummaryNotifications.createNotification(context, many, now = many.date)
 
         assertThat(notification.extras.getCharSequence("android.text").toString())
             .isEqualTo("Medication 1, Medication 2, Medication 3 and 2 more")
         assertThat(notification.extras.getCharSequence("android.bigText").toString())
             .contains("Medication 5 — 1 dose")
+    }
+
+    @Test
+    fun aSingleDoseUsesTheSingularTitleAndLine() {
+        val one = summary.copy(
+            medications = listOf(MissingDose(1L, "Metformin", missing = 1, scheduled = 1)),
+        )
+
+        val notification = DaySummaryNotifications.createNotification(
+            context,
+            one,
+            now = one.date,
+        )
+
+        assertThat(notification.extras.getCharSequence("android.title").toString())
+            .isEqualTo("1 dose not recorded")
+        assertThat(notification.extras.getCharSequence("android.bigText").toString())
+            .contains("Metformin — 1 dose")
+    }
+
+    @Test
+    fun aSummaryDeliveredOnAnotherDayNamesTheDayInTheCollapsedText() {
+        val notification = DaySummaryNotifications.createNotification(
+            context,
+            summary,
+            now = summary.date.plusDays(1),
+        )
+
+        val content = notification.extras.getCharSequence("android.text").toString()
+        val expectedDay = summary.date.format(
+            DateTimeFormatter.ofPattern("EEE, d MMM", Locale.US),
+        )
+        assertThat(content).startsWith(expectedDay)
+        assertThat(content).contains("Metformin")
+    }
+
+    @Test
+    fun theAlertFlagIsOnlySetForASameDayRefresh() {
+        val quiet = DaySummaryNotifications.createNotification(
+            context,
+            summary,
+            now = summary.date,
+            alertAgain = false,
+        )
+        val fresh = DaySummaryNotifications.createNotification(
+            context,
+            summary,
+            now = summary.date,
+            alertAgain = true,
+        )
+
+        assertThat(quiet.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+            .isNotEqualTo(0)
+        assertThat(fresh.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+            .isEqualTo(0)
+    }
+
+    @Test
+    fun polishContentUsesPolishPlurals() {
+        HealthPreferences(context).setLanguage(AppLanguage.POLISH)
+        val polish = summary.copy(
+            medications = listOf(
+                MissingDose(1L, "Metformina", missing = 2, scheduled = 2),
+                MissingDose(2L, "Witamina D", missing = 1, scheduled = 1),
+            ),
+        )
+
+        val notification = DaySummaryNotifications.createNotification(
+            context,
+            polish,
+            now = polish.date,
+        )
+
+        assertThat(notification.extras.getCharSequence("android.title").toString())
+            .isEqualTo("3 niezapisane dawki")
+        val bigText = notification.extras.getCharSequence("android.bigText").toString()
+        assertThat(bigText).contains("Metformina — 2 dawki")
+        assertThat(bigText).contains("Witamina D — 1 dawka")
+    }
+
+    @Test
+    fun moreThanSixMedicationsAreCapped() {
+        val eight = summary.copy(
+            medications = (1..8).map { index ->
+                MissingDose(index.toLong(), "Medication $index", missing = 1, scheduled = 1)
+            },
+        )
+
+        val notification = DaySummaryNotifications.createNotification(
+            context,
+            eight,
+            now = eight.date,
+        )
+
+        val bigText = notification.extras.getCharSequence("android.bigText").toString()
+        assertThat(bigText).contains("Medication 6 — 1 dose")
+        assertThat(bigText).doesNotContain("Medication 7")
+        assertThat(bigText).contains("and 2 more")
+        assertThat(notification.extras.getCharSequence("android.text").toString())
+            .isEqualTo("Medication 1, Medication 2, Medication 3 and 5 more")
     }
 
     @Test

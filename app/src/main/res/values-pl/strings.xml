@@ -319,6 +319,7 @@
     <string name="day_summary_public_title">Podsumowanie dawek</string>
     <string name="day_summary_public_text">Otwórz Health Center, aby przejrzeć leki.</string>
     <string name="day_summary_tap_hint">Dotknij, aby otworzyć Leki.</string>
+    <string name="day_summary_dated_content">%1$s · %2$s</string>
     <plurals name="day_summary_more">
         <item quantity="one">i jeszcze %1$d</item>
         <item quantity="few">i jeszcze %1$d</item>

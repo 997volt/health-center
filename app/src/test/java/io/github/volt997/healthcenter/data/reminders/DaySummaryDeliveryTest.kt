@@ -1,6 +1,7 @@
 package io.github.volt997.healthcenter.data.reminders
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -62,6 +63,29 @@ class DaySummaryDeliveryTest {
         assertThat(notification).isNotNull()
         assertThat(notification!!.extras.getCharSequence("android.title").toString())
             .isEqualTo("2 doses not recorded")
+    }
+
+    @Test
+    fun aNewDayIsPostedAsAFreshAlertAndASameDayRefreshStaysQuiet() = runBlocking {
+        application.database.medicationDao().insertMedication(
+            MedicationEntity(name = "Metformin", createdAt = 1_000L, times = 1),
+        )
+        val delivery = DaySummaryDelivery(context, application)
+
+        delivery.deliver(day)
+        val first = shadowOf(manager)
+            .getNotification(DaySummaryNotifications.NOTIFICATION_ID)!!
+        assertThat(first.flags and Notification.FLAG_ONLY_ALERT_ONCE).isEqualTo(0)
+
+        delivery.deliver(day)
+        val sameDay = shadowOf(manager)
+            .getNotification(DaySummaryNotifications.NOTIFICATION_ID)!!
+        assertThat(sameDay.flags and Notification.FLAG_ONLY_ALERT_ONCE).isNotEqualTo(0)
+
+        delivery.deliver(day.plusDays(1))
+        val nextDay = shadowOf(manager)
+            .getNotification(DaySummaryNotifications.NOTIFICATION_ID)!!
+        assertThat(nextDay.flags and Notification.FLAG_ONLY_ALERT_ONCE).isEqualTo(0)
     }
 
     @Test

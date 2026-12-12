@@ -24,8 +24,15 @@ internal class DaySummaryDelivery(
             return false
         }
         val summary = readDaySummary(app, day) ?: return false
+        val previouslyPosted = HealthPreferences.readDaySummaryPostedDay(context)
         return if (!summary.isEmpty && DaySummaryNotifications.canPost(context)) {
-            DaySummaryNotifications.show(context, summary)
+            // A new day replaces the previous notification and should alert; a refresh of the
+            // same day stays quiet.
+            DaySummaryNotifications.show(
+                context = context,
+                summary = summary,
+                alertAgain = previouslyPosted != day,
+            )
             HealthPreferences.markDaySummaryPosted(context, day)
             true
         } else {

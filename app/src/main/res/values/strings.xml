@@ -297,6 +297,7 @@
     <string name="day_summary_public_title">Dose summary</string>
     <string name="day_summary_public_text">Open Health Center to review your medications.</string>
     <string name="day_summary_tap_hint">Tap to open Meds.</string>
+    <string name="day_summary_dated_content">%1$s · %2$s</string>
     <plurals name="day_summary_more">
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>

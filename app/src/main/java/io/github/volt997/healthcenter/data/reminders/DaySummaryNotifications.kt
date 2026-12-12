@@ -18,6 +18,7 @@ import androidx.core.net.toUri
 import io.github.volt997.healthcenter.MainActivity
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.DaySummary
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -94,21 +95,39 @@ object DaySummaryNotifications {
         }
     }
 
+    /**
+     * [alertAgain] is true for a new day's summary and false for a same-day refresh: a refresh
+     * keeps `setOnlyAlertOnce` so it does not buzz twice, while a fresh day cancels the old
+     * notification and posts one that can alert. [now] is the delivery day, used to make a
+     * post-midnight summary say which day it covers.
+     */
     @SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS and the channel state.
-    fun show(context: Context, summary: DaySummary) {
+    fun show(
+        context: Context,
+        summary: DaySummary,
+        alertAgain: Boolean = false,
+        now: LocalDate = LocalDate.now(),
+    ) {
         ensureChannel(context)
         if (!canPost(context)) return
         try {
-            NotificationManagerCompat.from(context).notify(
+            val manager = NotificationManagerCompat.from(context)
+            if (alertAgain) manager.cancel(NOTIFICATION_ID)
+            manager.notify(
                 NOTIFICATION_ID,
-                createNotification(context, summary),
+                createNotification(context, summary, now, alertAgain),
             )
         } catch (_: SecurityException) {
             // The permission changed between the check and notify; the next write retries.
         }
     }
 
-    internal fun createNotification(context: Context, summary: DaySummary): Notification {
+    internal fun createNotification(
+        context: Context,
+        summary: DaySummary,
+        now: LocalDate = LocalDate.now(),
+        alertAgain: Boolean = false,
+    ): Notification {
         val localized = ReminderNotifications.localizedContext(context)
         val locale = localized.resources.configuration.locales.let {
             if (it.isEmpty) Locale.getDefault() else it[0]
@@ -146,7 +165,7 @@ object DaySummaryNotifications {
         val collapsedNames = summary.medications
             .take(MAX_COLLAPSED_NAMES)
             .joinToString(", ") { it.medicationName }
-        val contentText = if (summary.medications.size > MAX_COLLAPSED_NAMES) {
+        val baseContentText = if (summary.medications.size > MAX_COLLAPSED_NAMES) {
             val remaining = summary.medications.size - MAX_COLLAPSED_NAMES
             collapsedNames + " " + localized.resources.getQuantityString(
                 R.plurals.day_summary_more,
@@ -155,6 +174,19 @@ object DaySummaryNotifications {
             )
         } else {
             collapsedNames
+        }
+        // A summary delivered after midnight must not read as if it were for the new day.
+        val contentText = if (summary.date != now) {
+            val shortDate = summary.date.format(
+                DateTimeFormatter.ofPattern("EEE, d MMM", locale),
+            )
+            localized.getString(
+                R.string.day_summary_dated_content,
+                shortDate,
+                baseContentText,
+            )
+        } else {
+            baseContentText
         }
 
         val publicNotification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -176,7 +208,7 @@ object DaySummaryNotifications {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(!alertAgain)
             .setAutoCancel(true)
             .setContentIntent(contentIntent(context))
             .setPublicVersion(publicNotification)
