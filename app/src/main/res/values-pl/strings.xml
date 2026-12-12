@@ -309,6 +309,24 @@
     <string name="reminder_action_undo">Cofnij</string>
     <string name="reminder_taken_confirmation">Dawka zapisana</string>
     <string name="reminder_notification_snoozed">Odłożone</string>
+    <string name="day_summary_channel_name">Podsumowanie dnia</string>
+    <string name="day_summary_channel_description">Jedno podsumowanie niezapisanych dawek.</string>
+    <string name="day_summary_public_title">Podsumowanie dawek</string>
+    <string name="day_summary_public_text">Otwórz Health Center, aby przejrzeć leki.</string>
+    <string name="day_summary_tap_hint">Dotknij, aby otworzyć Leki.</string>
+    <string name="day_summary_more">i jeszcze %1$d</string>
+    <plurals name="day_summary_title">
+        <item quantity="one">%1$d niezapisana dawka</item>
+        <item quantity="few">%1$d niezapisane dawki</item>
+        <item quantity="many">%1$d niezapisanych dawek</item>
+        <item quantity="other">%1$d niezapisanej dawki</item>
+    </plurals>
+    <plurals name="day_summary_medication_line">
+        <item quantity="one">%1$s — %2$d dawka</item>
+        <item quantity="few">%1$s — %2$d dawki</item>
+        <item quantity="many">%1$s — %2$d dawek</item>
+        <item quantity="other">%1$s — %2$d dawki</item>
+    </plurals>
     <string name="medication_error_reminder_duplicate">Każde przypomnienie musi mieć inną godzinę.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Wybierz jeden dzień.</item>

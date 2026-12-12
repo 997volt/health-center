@@ -9,6 +9,8 @@ import io.github.volt997.healthcenter.data.automaticbackup.BackupFailureNotifier
 import io.github.volt997.healthcenter.data.automaticbackup.BackupPassphraseStore
 import io.github.volt997.healthcenter.data.crypto.DatabaseBootstrap
 import io.github.volt997.healthcenter.data.crypto.DatabaseState
+import io.github.volt997.healthcenter.data.reminders.DaySummaryNotifications
+import io.github.volt997.healthcenter.data.reminders.DaySummaryScheduler
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.data.reminders.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +36,14 @@ open class HealthCenterApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         ReminderNotifications.ensureChannel(this)
+        DaySummaryNotifications.ensureChannel(this)
         BackupFailureNotifier(this).ensureChannel()
+        if (HealthPreferences.readDaySummarySettings(this).enabled) {
+            runCatching { DaySummaryScheduler(this).schedule() }
+                .onFailure {
+                    Log.e("HealthCenterApplication", "Could not schedule the end-of-day summary", it)
+                }
+        }
     }
 
     /**
@@ -91,6 +100,9 @@ open class HealthCenterApplication : Application() {
 
     fun eraseDatabase() = synchronized(databaseLock) {
         reminders.cancelAllKnown()
+        DaySummaryScheduler(this).cancel()
+        DaySummaryNotifications.cancel(this)
+        HealthPreferences.clearDaySummaryPosted(this)
         // An empty database must not become the newest automatic backup and prune the real files.
         // WorkManager may not be initialised in tests or when automatic backup was never enabled.
         runCatching { AutomaticBackupScheduler(this).cancelAll() }

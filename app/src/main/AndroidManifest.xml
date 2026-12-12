@@ -40,6 +40,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".data.reminders.DaySummaryReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".data.reminders.ReminderMaintenanceReceiver"
             android:exported="false">
             <intent-filter>

@@ -31,6 +31,11 @@ class ReminderMaintenanceReceiver : BroadcastReceiver() {
                 app.reminders.rescheduleAll()
             } catch (error: Exception) {
                 Log.e(TAG, "Could not reschedule reminders", error)
+            }
+            try {
+                DaySummaryScheduler(app).ensureScheduled()
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not reschedule the end-of-day summary", error)
             } finally {
                 pendingResult.finish()
             }

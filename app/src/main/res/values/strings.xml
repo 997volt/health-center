@@ -287,6 +287,20 @@
     <string name="reminder_action_undo">Undo</string>
     <string name="reminder_taken_confirmation">Dose recorded</string>
     <string name="reminder_notification_snoozed">Snoozed</string>
+    <string name="day_summary_channel_name">End-of-day summary</string>
+    <string name="day_summary_channel_description">One summary of doses not recorded.</string>
+    <string name="day_summary_public_title">Dose summary</string>
+    <string name="day_summary_public_text">Open Health Center to review your medications.</string>
+    <string name="day_summary_tap_hint">Tap to open Meds.</string>
+    <string name="day_summary_more">and %1$d more</string>
+    <plurals name="day_summary_title">
+        <item quantity="one">%1$d dose not recorded</item>
+        <item quantity="other">%1$d doses not recorded</item>
+    </plurals>
+    <plurals name="day_summary_medication_line">
+        <item quantity="one">%1$s — %2$d dose</item>
+        <item quantity="other">%1$s — %2$d doses</item>
+    </plurals>
     <string name="medication_error_reminder_duplicate">Each reminder needs a different time.</string>
     <plurals name="medication_error_days">
         <item quantity="one">Choose one day.</item>
