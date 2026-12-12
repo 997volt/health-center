@@ -203,14 +203,14 @@ fun PastDoseDialog(
                     }
                 }
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.past_dose_taken_on),
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
                     )
                     if (scheduledDate.isBefore(today)) {
                         TextButton(

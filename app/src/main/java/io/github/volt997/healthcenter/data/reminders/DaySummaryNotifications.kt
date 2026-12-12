@@ -18,6 +18,8 @@ import androidx.core.net.toUri
 import io.github.volt997.healthcenter.MainActivity
 import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.domain.DaySummary
+import io.github.volt997.healthcenter.domain.MissingDose
+import java.text.Collator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -132,6 +134,13 @@ object DaySummaryNotifications {
         val locale = localized.resources.configuration.locales.let {
             if (it.isEmpty) Locale.getDefault() else it[0]
         }
+        val collator = Collator.getInstance(locale)
+        val medications = summary.medications.sortedWith(
+            compareByDescending<MissingDose> { it.missing }
+                .thenComparator { first, second ->
+                    collator.compare(first.medicationName, second.medicationName)
+                },
+        )
         val title = localized.resources.getQuantityString(
             R.plurals.day_summary_title,
             summary.total,
@@ -140,7 +149,7 @@ object DaySummaryNotifications {
         val dateLine = summary.date.format(
             DateTimeFormatter.ofPattern("EEEE, d MMMM", locale),
         )
-        val lines = summary.medications.take(MAX_MEDICATION_LINES).map { missed ->
+        val lines = medications.take(MAX_MEDICATION_LINES).map { missed ->
             localized.resources.getQuantityString(
                 R.plurals.day_summary_medication_line,
                 missed.missing,
@@ -148,8 +157,8 @@ object DaySummaryNotifications {
                 missed.missing,
             )
         }.toMutableList()
-        if (summary.medications.size > MAX_MEDICATION_LINES) {
-            val remaining = summary.medications.size - MAX_MEDICATION_LINES
+        if (medications.size > MAX_MEDICATION_LINES) {
+            val remaining = medications.size - MAX_MEDICATION_LINES
             lines += localized.resources.getQuantityString(
                 R.plurals.day_summary_more,
                 remaining,
@@ -162,11 +171,11 @@ object DaySummaryNotifications {
                 localized.getString(R.string.day_summary_tap_hint)
             ).joinToString("\n")
 
-        val collapsedNames = summary.medications
+        val collapsedNames = medications
             .take(MAX_COLLAPSED_NAMES)
             .joinToString(", ") { it.medicationName }
-        val baseContentText = if (summary.medications.size > MAX_COLLAPSED_NAMES) {
-            val remaining = summary.medications.size - MAX_COLLAPSED_NAMES
+        val baseContentText = if (medications.size > MAX_COLLAPSED_NAMES) {
+            val remaining = medications.size - MAX_COLLAPSED_NAMES
             collapsedNames + " " + localized.resources.getQuantityString(
                 R.plurals.day_summary_more,
                 remaining,

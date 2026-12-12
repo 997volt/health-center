@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -59,6 +61,7 @@ fun DaySummarySection(
 ) {
     val context = LocalContext.current
     val locale = currentLocale()
+    val summaryLabel = stringResource(R.string.settings_day_summary)
     var notificationsAllowed by remember {
         mutableStateOf(DaySummaryNotifications.canPost(context))
     }
@@ -97,7 +100,7 @@ fun DaySummarySection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.settings_day_summary),
+                    text = summaryLabel,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
@@ -113,7 +116,9 @@ fun DaySummarySection(
                     onEnabled(enabled)
                     if (enabled) requestNotificationsIfNeeded()
                 },
-                modifier = Modifier.testTag(TestTags.SETTINGS_DAY_SUMMARY_TOGGLE),
+                modifier = Modifier
+                    .testTag(TestTags.SETTINGS_DAY_SUMMARY_TOGGLE)
+                    .semantics { contentDescription = summaryLabel },
             )
         }
 

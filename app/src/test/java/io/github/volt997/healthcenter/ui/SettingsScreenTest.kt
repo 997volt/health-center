@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -231,6 +232,16 @@ class SettingsScreenTest {
             .performClick()
 
         assertThat(enabled).isTrue()
+    }
+
+    @Test
+    fun theDaySummarySwitchHasAnAccessibleLabel() {
+        screening()
+
+        compose.onNodeWithTag(TestTags.SETTINGS_LIST)
+            .performScrollToNode(hasTestTag(TestTags.SETTINGS_DAY_SUMMARY_TOGGLE))
+        compose.onNodeWithTag(TestTags.SETTINGS_DAY_SUMMARY_TOGGLE)
+            .assertContentDescriptionEquals(context.getString(R.string.settings_day_summary))
     }
 
     @Test

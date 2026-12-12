@@ -201,6 +201,26 @@ class DaySummaryNotificationsTest {
     }
 
     @Test
+    fun polishNamesUseTheDisplayLanguageOrder() {
+        HealthPreferences(context).setLanguage(AppLanguage.POLISH)
+        val polish = summary.copy(
+            medications = listOf(
+                MissingDose(1L, "Zyrtec", missing = 1, scheduled = 1),
+                MissingDose(2L, "Łosoś", missing = 1, scheduled = 1),
+            ),
+        )
+
+        val notification = DaySummaryNotifications.createNotification(
+            context,
+            polish,
+            now = polish.date,
+        )
+
+        val bigText = notification.extras.getCharSequence("android.bigText").toString()
+        assertThat(bigText.indexOf("Łosoś")).isLessThan(bigText.indexOf("Zyrtec"))
+    }
+
+    @Test
     fun moreThanSixMedicationsAreCapped() {
         val eight = summary.copy(
             medications = (1..8).map { index ->

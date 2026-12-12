@@ -2,6 +2,7 @@ package io.github.volt997.healthcenter.ui
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -87,10 +90,15 @@ class MedicationsScreenTest {
         onMarkPastDose: (Medication, LocalDate, Int, Instant) -> Unit = { _, _, _, _ -> },
         onOpenHistory: (Medication) -> Unit = {},
         notificationsAvailable: Boolean = true,
+        fontScale: Float = 1f,
     ) {
         compose.setContent {
             HealthCenterTheme {
-                CompositionLocalProvider(LocalNow provides now) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalNow provides now,
+                    LocalDensity provides Density(density.density, fontScale),
+                ) {
                     MedicationsScreen(
                         state = state,
                         pendingMedicationIds = pending,
@@ -379,6 +387,25 @@ class MedicationsScreenTest {
         assertThat(savedDate).isEqualTo(today.minusDays(1))
         assertThat(savedInstant?.atZone(ZoneId.systemDefault())?.toLocalDate())
             .isEqualTo(today)
+    }
+
+    @Test
+    fun thePastDoseDialogKeepsTheTodayActionAtLargeText() {
+        content(
+            state = MedicationsUiState(isLoading = false, active = listOf(item())),
+            fontScale = 2f,
+        )
+
+        compose.onNodeWithTag(TestTags.MEDS_LIST)
+            .performScrollToNode(hasTestTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}"))
+        compose.onNodeWithTag("${TestTags.MEDS_PAST_DOSE_PREFIX}${medication.id}").performClick()
+
+        compose.onNodeWithTag(TestTags.PAST_DOSE_TODAY)
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.PAST_DOSE_TAKEN_DATE)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
