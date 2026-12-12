@@ -10,8 +10,10 @@ network permission.
 - Your medication list: name, optional dose, schedule (count, period and assigned days), optional
   notes and creation time.
 - Recorded medication doses: one row per scheduled day and dose number, with the instant you took
-  it and its time in the current time zone.
-- The glucose/weight unit choices and the language choice, in app-private preferences.
+  it and its time in the current time zone. The instant can be later than the scheduled day when
+  you record a dose taken late.
+- The glucose/weight unit choices, the language choice and the optional end-of-day summary
+  setting, in app-private preferences.
 - Optional reminder settings: a per-medication flag and local wall-clock times.
 
 ## Encryption at rest
@@ -90,13 +92,28 @@ alarms. `RECEIVE_BOOT_COMPLETED` is used only to rebuild the alarms after a rebo
 time-zone change rebuilds them too. There is no reminder server, no push service and no network
 request. Taking a dose or turning reminders off cancels the relevant alarm and notification.
 
+## End-of-day summary
+
+The summary is optional and off by default. If you turn it on, the app asks for the notification
+permission (Android 13+), stores your chosen local time, and posts at most one notification a day.
+The unlocked notification names the medications with doses still unrecorded and the number of
+doses; the lock-screen public version is generic and names no medication. Tapping it opens the
+Meds tab. When every scheduled dose was recorded, no notification is posted.
+
+The summary uses the same kind of inexact local alarm as dose reminders, so it can arrive late and
+never leaves the device. It is rebuilt after a reboot or a time-zone change. Turning the summary
+off cancels its alarm and removes a posted summary. The setting is stored in app-private
+preferences; it is not included in the `.hcb` backup, so it must be enabled again on another
+device.
+
 ## Permissions
 
-The source manifest declares `POST_NOTIFICATIONS` (runtime, requested when you enable reminders
-or automatic-backup failure alerts) and `RECEIVE_BOOT_COMPLETED` (normal, used only to rebuild reminder alarms). WorkManager
-merges the normal `WAKE_LOCK` permission so a background backup can finish after the app leaves
-the foreground. The unused `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE` permissions that
-WorkManager also contributes are explicitly removed. It does not declare the network permission.
+The source manifest declares `POST_NOTIFICATIONS` (runtime, requested when you enable reminders,
+the end-of-day summary, or automatic-backup failure alerts) and `RECEIVE_BOOT_COMPLETED` (normal,
+used only to rebuild reminder and summary alarms). WorkManager merges the normal `WAKE_LOCK`
+permission so a background backup can finish after the app leaves the foreground. The unused
+`ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE` permissions that WorkManager also contributes are
+explicitly removed. It does not declare the network permission.
 The built package also contains the signature-level
 `io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX defines
 for its own dynamically registered receiver. `tools/verify-release-permissions.sh` fails CI if any
@@ -109,9 +126,9 @@ recorded doses can be deleted from its editor. A medication with recorded doses 
 instead: it leaves the active list but keeps every dose, and can be restored from its history.
 An individual past dose can be deleted from an active medication's history with Undo; archived
 histories are read-only until restored. Clearing the app's data or uninstalling removes the
-database and the wrapped key. If the encrypted database cannot be opened, the recovery screen can
-erase the app's data; it asks for confirmation first. Each deletion or archive asks for
-confirmation.
+database, the wrapped key and the app's preferences (including the end-of-day summary choice). If
+the encrypted database cannot be opened, the recovery screen can erase the app's data; it asks for
+confirmation first. Each deletion or archive asks for confirmation.
 
 ## Backup and transfer
 
@@ -131,8 +148,9 @@ export: a passphrase-protected file is encrypted; an unprotected file is not. Au
 are always encrypted, but their safety still depends on the passphrase and on where you chose to
 store the folder.
 Screenshots and screen recordings are blocked with `FLAG_SECURE`, so health data does not appear
-in the recents thumbnail or the app switcher. A reminder notification shows its content only on an
-unlocked device; the lock-screen public version says only that a medication reminder exists.
+in the recents thumbnail or the app switcher. Reminder and end-of-day summary notifications show
+their content only on an unlocked device; the lock-screen public version says only that a
+medication notification exists.
 
 No protection can defend against a rooted or unlocked device, malware running as the app, or a
 backup file that you share or store insecurely.
@@ -144,9 +162,9 @@ The app is a personal record, not a medical device, and is not directed at child
 ## Medical note
 
 Health Center does not diagnose, treat, or give emergency guidance. Medication tracking is a
-log, not a prescription, diagnosis or interaction checker; dose reminders are local scheduling
-aids, not medical advice. Talk to a qualified clinician about what readings or medications mean
-for you.
+log, not a prescription, diagnosis or interaction checker; dose reminders and the end-of-day
+summary are local scheduling aids, not medical advice. Talk to a qualified clinician about what
+readings or medications mean for you.
 
 ## Contact
 

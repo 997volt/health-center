@@ -57,8 +57,8 @@
   <ul>
     <li>Readings you enter: metric, value, date and time, optional meal context, and an optional note.</li>
     <li>Your medication list: name, optional dose, schedule (count, period and assigned days), optional notes and creation time.</li>
-    <li>Recorded doses: one entry per scheduled day and dose number, with the time you took it.</li>
-    <li>Your glucose and weight unit choices, and your language choice.</li>
+    <li>Recorded doses: one entry per scheduled day and dose number, with the time you took it. The time may be on a later day when you record a dose taken late.</li>
+    <li>Your glucose and weight unit choices, your language choice, and whether the end-of-day summary is on and at what time.</li>
     <li>Optional per-medication reminder times and whether reminders are enabled.</li>
   </ul>
   <p>Readings and medication records are stored in a SQLCipher-encrypted Room (SQLite) database
@@ -74,12 +74,13 @@
     <li>The app declares no network permission. It cannot send data off the device.</li>
     <li>No data is sold or shared with third parties.</li>
     <li>No Android backup or device-to-device transfer is allowed for the app's data.</li>
-    <li>Notifications are requested when you enable dose reminders or automatic-backup failure
-    alerts; they are local and never sent anywhere.</li>
+    <li>Notifications are requested when you enable dose reminders, the end-of-day summary, or
+    automatic-backup failure alerts; they are local and never sent anywhere.</li>
   </ul>
-  <p>The app declares <code>POST_NOTIFICATIONS</code> (runtime, requested when you enable reminders
-  or automatic-backup failure alerts) and <code>RECEIVE_BOOT_COMPLETED</code> (normal, used only to rebuild reminder
-  alarms). WorkManager merges <code>WAKE_LOCK</code> (normal) so a background backup can finish;
+  <p>The app declares <code>POST_NOTIFICATIONS</code> (runtime, requested when you enable reminders,
+  the end-of-day summary, or automatic-backup failure alerts) and
+  <code>RECEIVE_BOOT_COMPLETED</code> (normal, used only to rebuild reminder and summary alarms).
+  WorkManager merges <code>WAKE_LOCK</code> (normal) so a background backup can finish;
   the unused network-state and foreground-service permissions it also contributes are removed.
   The app does not declare the network permission. The built package also contains the
   signature-level <code>io.github.volt997.healthcenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>,
@@ -127,12 +128,23 @@
   change does too. Taking a dose or disabling reminders cancels the affected alarm. There is no
   reminder server and no network request.</p>
 
+  <h2>End-of-day summary</h2>
+  <p>The summary is optional and off by default. If you turn it on, the app asks for the
+  notification permission on Android 13+, stores your chosen local time, and posts at most one
+  notification a day. The unlocked notification names the medications with doses still unrecorded;
+  the lock-screen version is generic and names no medication. Tapping it opens the Meds tab. When
+  every scheduled dose was recorded, no notification is posted. The summary uses the same kind of
+  inexact local alarm as dose reminders, may arrive late, and never leaves the device. Turning it
+  off cancels its alarm and removes a posted summary. The setting is stored in app-private
+  preferences and is not included in the <code>.hcb</code> backup, so it must be enabled again on
+  another device.</p>
+
   <h2>Security</h2>
   <p>Readings and medication records live in app-private storage and are encrypted at rest with
   SQLCipher; the database key and the automatic-backup passphrase are protected by separate
   Keystore keys. The app keeps its private data out of Android cloud backup and device transfer
-  and exposes no network path. Reminder notifications show their content only on an unlocked
-  device. Manual backups are only as safe as the choice made at export: a passphrase-protected
+  and exposes no network path. Reminder and end-of-day summary notifications show their content
+  only on an unlocked device. Manual backups are only as safe as the choice made at export: a passphrase-protected
   file is encrypted, an unprotected one is not. Automatic backups are always encrypted, but their
   safety depends on the passphrase and the folder you choose.
   Screenshots and screen recordings are blocked with <code>FLAG_SECURE</code>, so health data does
@@ -145,7 +157,8 @@
   recorded doses is archived instead, which keeps every dose and can be restored from its
   history. An individual past dose can be deleted from an active medication's history with Undo;
   archived histories are read-only until restored. Clearing the app's data or uninstalling
-  removes the private database and disables/forgets automatic backup. Because there is no server
+  removes the private database, the app's preferences (including the end-of-day summary choice),
+  and disables/forgets automatic backup. Because there is no server
   or account, there is no server-side copy to delete. Export before uninstalling if you want to
   keep the journal. Automatic backup files already written to your chosen folder are not deleted
   by clearing app data.</p>
@@ -157,8 +170,8 @@
   <h2>Medical note</h2>
   <p>Health Center is not a medical device. It does not diagnose, treat, cure, prevent or monitor
   a disease, gives no emergency guidance, and has no target ranges or "normal/high" labels.
-  Medication tracking is a log, not a prescription, reminder or interaction checker. Talk to a
-  qualified clinician about what readings or medications mean for you.</p>
+  Medication tracking is a log, not a prescription, reminder, end-of-day summary or interaction
+  checker. Talk to a qualified clinician about what readings or medications mean for you.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, the new version will be published at this URL with an updated

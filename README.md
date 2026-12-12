@@ -16,7 +16,9 @@ time.
 > 0.6.0 added optional local dose reminders, a **Past dose** action and a correctable active
 > medication history (Room v4). **0.6.1** added Taken/Snooze notification actions with Undo,
 > notification-settings access and a notifications-off card indicator. **0.7.0** adds optional
-> daily automatic local backup to a user-selected folder.
+> daily automatic local backup to a user-selected folder. The unreleased `main` adds an opt-in
+> end-of-day summary notification and late-dose recording; neither changes the Room schema or the
+> backup format.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
@@ -89,34 +91,44 @@ before discarding it, and an existing reading can be deleted from the top bar.
   the others open. Marking asks for the time; a marked dose can be given a new time or removed
   only through its menu and a confirmation, with Undo. Every card shows the last 30 days of
   doses, and the top of the tab summarises doses taken today. A medication can opt into local
-  dose reminders (with Taken / Snooze notification actions and Undo on the Taken confirmation), and an active card can record
-  a **Past dose** for a missed day. Active cards also open a full history where a dose time can be
-  corrected or the dose deleted with Undo. A card shows **Notifications off** if its reminders
-  cannot currently post.
+  dose reminders (with Taken / Snooze notification actions and Undo on the Taken confirmation), and
+  an active card can record a **Past dose** for a missed day. The same dialog separates the
+  scheduled day from the day it was taken, so a Monday dose taken on Tuesday is recorded as a late
+  Monday dose; the card shows it was taken late today and the history shows both days. Active
+  cards also open a full history where a dose time can be corrected or the dose deleted with Undo.
+  A card shows **Notifications off** if its reminders cannot currently post.
   Deleting a medication with doses archives it instead: an Archived section keeps its full
   read-only history and can restore it. Only a medication with no doses can be deleted outright.
+- **End-of-day summary** (optional): one notification at the chosen time (22:00 by default) states
+  how many doses were not recorded and names each affected medication; tapping it opens Meds. It is
+  skipped when every scheduled dose was recorded, and its lock-screen version does not name a
+  medication.
 
 The design deliberately avoids medical interpretation: there are no built-in “normal” or “high”
-classifications and no target bands. It is a record, not a diagnosis.
+classifications and no target bands. It is a record, not a diagnosis. The end-of-day summary
+reports unrecorded doses; it does not label them as a failure.
 
 ## Privacy
 
 - No account, no analytics. Health Center itself has no cloud service; optional automatic backup
   writes to a folder you choose, and a cloud-backed folder may be synchronized by its provider.
 - **No network permission** is declared. Automatic backup writes only to the folder you choose.
-- The runtime **notification** permission is requested when you enable dose reminders or
-  automatic-backup failure alerts. `RECEIVE_BOOT_COMPLETED` rebuilds those alarms after a reboot. WorkManager adds the normal
-  `WAKE_LOCK` permission so a background backup can finish; it contributes no network access.
-  The built package also carries the signature-level AndroidX receiver permission.
-  `tools/verify-release-permissions.sh` fails CI if any other permission, especially `INTERNET`,
-  appears in an APK.
-- Dose reminders are local notifications. They use Android's inexact alarms, so they can arrive
-  up to about an hour late (longer in Doze or battery saver), and never leave the device.
+- The runtime **notification** permission is requested when you enable dose reminders, the
+  end-of-day summary, or automatic-backup failure alerts. `RECEIVE_BOOT_COMPLETED` rebuilds those
+  alarms after a reboot. WorkManager adds the normal `WAKE_LOCK` permission so a background backup
+  can finish; it contributes no network access. The built package also carries the signature-level
+  AndroidX receiver permission. `tools/verify-release-permissions.sh` fails CI if any other
+  permission, especially `INTERNET`, appears in an APK.
+- Dose reminders and the optional end-of-day summary are local notifications. They use Android's
+  inexact alarms, so they can arrive up to about an hour late (longer in Doze or battery saver),
+  and never leave the device. The summary's lock-screen version is generic and never names a
+  medication.
 - Android backup and device-to-device transfer are excluded in
   `data_extraction_rules.xml` and `backup_rules.xml`.
-- Readings, medication names/doses/schedules/reminder times/notes, and recorded doses live in
-  app-private SQLCipher-encrypted Room storage; unit and language choices live in app-private
-  preferences. `FLAG_SECURE` blocks screenshots and the recents thumbnail.
+- Readings, medication names/doses/schedules/reminder times/notes, and recorded doses (including
+  doses recorded as taken late) live in app-private SQLCipher-encrypted Room storage; unit,
+  language and end-of-day summary choices live in app-private preferences. `FLAG_SECURE` blocks
+  screenshots and the recents thumbnail.
 - Export/import is user-initiated: a file leaves the app only where the user points the system
   picker, and the app never uploads it.
 - Deleting one reading or all of them is irreversible and confirmed by a dialog. A medication
@@ -166,20 +178,22 @@ machine can supply a normal JDK/SDK instead.
 
 | Layer | Coverage |
 |---|---|
-| Domain | Unit conversions, editable-precision round trips, every validation rule, note limits, decimal parsing, per-metric invariants, future timestamps |
+| Domain | Unit conversions, editable-precision round trips, every validation rule, note limits, decimal parsing, per-metric invariants, future timestamps, end-of-day missing-dose counting |
 | Persistence | Room insert/update/delete/clear, newest-first ordering, update-missing failure, unreadable-row handling, medication save/toggle/unique-day/cascade delete/import/export snapshot, v1 → v2 migration with a real v1 database file (Robolectric) |
 | CSV | Round-trip with commas/quotes/newlines, BOM, bad rows, bad headers, future rows, unknown meal contexts; medication round trip, merge-by-name and skipped rows |
-| Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, medication list/taken toggle/editor/delete, settings delete-all/import/loading, filter-chip touch target (Robolectric) |
+| Notifications | End-of-day summary copy in both languages, generic lock-screen version, Meds deep link, alarm registration, delivery/refresh, notification permission state (Robolectric) |
+| Compose | Empty dashboard, latest values, notes in rows, editor discard/validation, medication list/taken toggle/editor/delete, past and late dose dialog, late-dose history display, settings delete-all/import/loading, day-summary controls, filter-chip touch target (Robolectric) |
 | Localisation | Every translatable resource has Polish copy, placeholders match, Polish genitive dates |
 | Locale | `MainActivity` applies the persisted language before content; `FLAG_SECURE` is set |
 | Manifest | Source/merged reminder permissions, WorkManager WAKE_LOCK, no network, backup/transfer wiring |
 | Build guard | `gradlew` keeps the workspace-toolchain bootstrap |
 | Device | Empty Today screen launches (instrumentation smoke test) |
 
-The unit suite currently has 223 tests plus an instrumentation suite for launch, encryption,
-migration, automatic-backup passphrase wrapping and backup; the migration tests run in the unit suite against real v1 and v2 database
-files, and Robolectric covers reminder validation, occurrence calculation and alarm registration. `./gradlew testDebugUnitTest`
-reports the exact count.
+The unit suite currently has 273 tests plus an instrumentation suite for launch, encryption,
+migration, automatic-backup passphrase wrapping and backup; the migration tests run in the unit
+suite against real v1 and v2 database files, and Robolectric covers reminder validation, occurrence
+calculation and alarm registration, the end-of-day summary pipeline and late-dose entry.
+`./gradlew testDebugUnitTest` reports the exact count.
 
 ## Architecture
 
@@ -189,20 +203,24 @@ MainActivity
        ├─ HistoryScreen     filter + day-grouped record
        ├─ TrendsScreen      metric/range + charts (pulse has its own)
        ├─ TodayScreen       latest readings, log action, snapshot
-       ├─ MedicationsScreen schedules, dose controls, 30-day strip, archive
-       ├─ SettingsScreen    units, language, automatic/manual backup, delete-all readings
+       ├─ MedicationsScreen schedules, dose controls, late doses, 30-day strip, archive
+       ├─ SettingsScreen    units, language, notifications, automatic/manual backup, delete-all
        ├─ ReadingEditorScreen
        │    ├─ EditorFields  metric selector + numeric fields
        │    └─ EditorChrome  date/time card + save bar
        ├─ MedicationEditorScreen   name, dose, schedule + days, notes; archive/delete
-       └─ MedicationHistoryScreen  archived medication, every dose, Restore
+       └─ MedicationHistoryScreen  every dose, due and actual day, Restore
 HealthViewModel
   ├─ ReadingRepository    Flow<List<HealthReading>>
   ├─ MedicationRepository Flow<List<Medication>> + recorded doses
   ├─ ReadingCsv           canonical-units CSV encode/decode
   ├─ MedicationCsv        schedules, archive state + doses encode/decode
+  ├─ DaySummaryCalculator unrecorded-dose count for one local day
+  ├─ DaySummaryScheduler  one inexact daily summary alarm
+  ├─ DaySummaryReceiver / Delivery / Refresher  post, update or cancel the summary
+  ├─ DaySummaryNotifications  private summary channel + generic public version
   ├─ HealthDatabase       Room, version 4, migrations, schemas committed
-  ├─ HealthPreferences    unit and language choices
+  ├─ HealthPreferences    unit, language and end-of-day summary choices
   ├─ AutomaticBackupWorker   WorkManager daily encrypted SAF copy
   ├─ AutomaticBackupEngine   retention, failure threshold, serialisation
   ├─ BackupPassphraseStore   Keystore-wrapped automatic passphrase
@@ -229,6 +247,7 @@ SDK 37 · minSdk 26.
 - [Review findings and fix log](docs/REVIEW.md)
 - [Product and UI direction](docs/design.md)
 - [0.4.0 change specification](docs/PLANNED_CHANGES.md)
+- [End-of-day summary and late-dose implementation record](docs/PLANNED_DOSE_SUMMARY_AND_LATE_DOSES.md)
 - [Encrypted storage and whole-data backup design](docs/PLANNED_BACKUP_ENCRYPTION.md)
 - [Privacy policy](PRIVACY.md) and the [hosted version](https://997volt.github.io/health-center/privacy.html)
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)

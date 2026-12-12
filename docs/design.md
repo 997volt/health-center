@@ -7,7 +7,8 @@ fitness template.
 > **Status:** 0.7.0 released, including encrypted storage, the one-file whole-data backup,
 > optional automatic local backup, local dose reminders, notification actions with Undo,
 > notification settings feedback, Past dose backfill and active medication history (Room v4).
-> See the [README](../README.md) for build, test and privacy details.
+> Unreleased `main` adds the opt-in end-of-day dose summary and late-dose entry, with no schema or
+> backup change. See the [README](../README.md) for build, test and privacy details.
 
 ## Product intent
 
@@ -16,8 +17,8 @@ fitness template.
 - **One question answered:** what are my latest readings, how have they changed, and did I take
   my medications today?
 - **No interpretation:** readings are recorded and displayed without a diagnosis or a
-  good/bad judgement. The app never invents a target range, and an unmarked medication day is
-  not labelled as a failure because the free-text frequency is not a schedule.
+  good/bad judgement. The app never invents a target range, and the optional end-of-day summary
+  states which doses are unrecorded without calling them a failure.
 - **Private by construction:** no account and no network permission. Backup is manual, or an optional local automatic copy into a folder the user chooses.
 
 ## Visual language
@@ -130,7 +131,8 @@ button, borrowing the flow shape of the workout measurement editor.
   doses the schedule does not cover are skipped.
 - **Last 30 days** strip: filled when every scheduled dose was taken, a smaller filled centre when
   some were, an outline when none, and fainter still for unscheduled or pre-creation days. Today
-  has a ring, and the description reports how many days are marked.
+  has a ring, and the description reports how many days are marked. A dose from an earlier
+  scheduled day taken today adds a line such as “Taken late today: 09:15 (for Mon, 8 Dec)”.
 - **Archived (N)** section at the bottom: one clickable header with expand/collapse labels and
   read-only cards showing the schedule, archived date, dose count and last taken, opening a full
   read-only dose history with **Restore**.
@@ -139,10 +141,13 @@ button, borrowing the flow shape of the workout measurement editor.
   weekly/monthly, optional reminder times, and notes (optional). Saving validates and trims;
   closing a dirty form asks before discarding. A medication with recorded doses can only be
   **archived**; a medication with no doses can be deleted.
-- Active medication cards open a full history and offer **Past dose**. Past doses can be corrected
-  or deleted from the active history; archived history stays read-only with Restore.
+- Active medication cards open a full history and offer **Past dose**. Its **Scheduled day** is
+  the day the dose was due; **Taken on** defaults to that day and has a **Today** shortcut for a
+  dose taken later. The history shows both the due day and the actual taken day, and correcting a
+  late dose's time keeps its actual taken day. Past doses can be corrected or deleted from the
+  active history; archived history stays read-only with Restore.
 - Reminders are optional local notifications; the notification permission is requested when
-  reminders or automatic-backup failure alerts are enabled.
+  reminders, the end-of-day summary, or automatic-backup failure alerts are enabled.
 
 ### Settings
 
@@ -150,6 +155,9 @@ button, borrowing the flow shape of the workout measurement editor.
   persist locally and reload the app; both languages are declared for Android's per-app
   language setting.
 - Unit choices: `mg/dL` or `mmol/L`, `kg` or `lb`.
+- Notifications: the optional **End-of-day summary** toggle (off by default), its summary time
+  (22:00 by default, editable), and a warning with a settings shortcut when the summary channel
+  cannot post. Enabling asks for notification permission.
 - Automatic backup: choose a folder with SAF, set a passphrase, and enable a daily
   WorkManager backup. The app keeps the newest 7 automatic files; status, last error, **Back up
   now** and passphrase setup live in this section. Enabling asks for notification permission for
@@ -170,9 +178,13 @@ Canonical storage:
 - Weight: kg.
 - Body fat: percent.
 - Timestamp: epoch milliseconds, displayed in the device timezone.
-- Medication: name, optional dose, free-text frequency, optional notes, creation time.
-- Medication intake: one row per medication and local calendar day (`LocalDate.toEpochDay()`),
-  with the wall-clock time it was marked.
+- Medication: name, optional dose, structured schedule (count, Daily/Weekly/Monthly and assigned
+  days), optional notes and creation time, archive time, and optional reminder flag and local
+  wall-clock times.
+- Medication intake: one row per scheduled local day and dose number (`dueDate` epoch day +
+  `slotIndex`), plus the `takenAt` instant. `takenAt` may be on a later day than `dueDate` for a
+  late dose; the due day remains the record's identity for progress, the 30-day strip and the
+  end-of-day summary.
 
 Display conversions happen at the edge. Changing units never rewrites stored values. The
 editor seeds its fields from the stored value (up to four decimals in a converted unit), not
@@ -246,14 +258,34 @@ notification warning opens Android's notification settings, and reminder cards s
 editing or archiving a medication, and disabling reminders cancel the affected alarms and
 notifications. There is no reminder server, no network path and no exact-alarm permission.
 
-## Past doses
+## End-of-day summary
 
-An active medication card offers **Past dose**. The dialog defaults to yesterday, allows a date up
-to today (ten years back), lists only the dose slots scheduled on that day, and prefills the time
-from the dose's reminder or the current time. A slot already recorded that day, a day with no
-scheduled dose, and a future time on today are rejected. The write path validates the same rules
-again, records the chosen local date and instant, and reschedules reminders; the card's 30-day strip
-shows the backfilled mark. The archived history remains read-only.
+An optional, device-local setting (off by default, **22:00** by default, editable) posts at most one
+notification a day. It counts unrecorded scheduled doses on active medications that existed that
+day and lists each affected medication with its own count; if nothing is missing, no notification
+is posted. Tapping opens Meds.
+
+The summary uses a separate notification channel, private visibility and a generic public version,
+so the lock screen never names a medication. It runs on an inexact daily `AlarmManager` alarm and
+is rebuilt on boot, clock and time-zone changes. A summary already posted is updated or cancelled
+when doses are recorded, but the app never posts a summary before the alarm. The notification's
+number is doses, not medications: a 3 × daily medication with one recorded dose adds two to the
+count.
+
+## Past and late doses
+
+An active medication card offers **Past dose**. The dialog separates the **Scheduled day** (the day
+the dose was due; up to today, ten years back) from **Taken on** (the actual day, defaulting to the
+scheduled day and bounded by it and today). A **Today** shortcut sets the taken date and time to
+now, for the missed-Monday-taken-Tuesday case. The dialog lists only the unrecorded slots scheduled
+on that day, prefills the time from the reminder or now, and rejects a day with no scheduled slot,
+an already-recorded slot, a taken date before the scheduled day, and a future instant. The
+ViewModel validates the same rules again.
+
+The record keeps the scheduled day as its due day and stores the actual instant separately, so the
+30-day strip, weekly/monthly progress and the end-of-day summary credit the scheduled period; the
+card shows a late dose taken today, and the history shows both days. Correcting a late dose's time
+preserves its actual taken day. Archived history remains read-only.
 
 ## Accessibility
 
@@ -271,10 +303,15 @@ shows the backfilled mark. The archived history remains read-only.
   action instead of pretending to be a toggle. The 30-day strip encodes taken days by fill and
   reports the marked count in its description, so it never relies on colour alone; the card's
   edit action names the medication.
+- The late-dose line, the dialog's Scheduled day / Taken on / Taken at labels and the late hint
+  are text, not colour-only. The end-of-day summary names medications only on the unlocked
+  notification; the public version is generic.
 
 ## Non-goals for the first release
 
 - Accounts, sync, or cloud storage.
 - Medical interpretation, risk scores, or reference ranges.
 - Reminders, notifications, per-dose timing, and automatic due-day scheduling. (Reminders and per-dose times shipped later; see above.)
+- Recording an unplanned extra dose on an unscheduled day, or moving an existing dose to another
+  day. Late doses and time correction are supported; see above.
 - Health Connect or wearable import.
