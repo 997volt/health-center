@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-12
 
 - Optional **End-of-day summary**: one notification at a chosen time (22:00 by default) states how
   many scheduled doses were not recorded and names each affected medication; tapping opens Meds.
@@ -8,11 +8,14 @@
   keeps medication names off the lock screen. The setting is off by default and device-local.
 - The summary uses one inexact daily alarm, rebuilt after boot, clock and time-zone changes. A
   posted summary is refreshed or cancelled when doses are recorded, but no summary is posted
-  before its alarm.
+  before its alarm. A tapped or dismissed summary is not re-posted, a late dose clears the summary
+  for its scheduled day, a new day's summary is a fresh alert, and each alarm carries its target
+  day so an app start cannot replace a still-pending alarm.
 - **Late doses**: the Past dose dialog now separates the scheduled day from the day the dose was
   actually taken. A **Today** shortcut records "missed Monday, taken Tuesday" as a late Monday dose
   with the actual instant; the card shows it was taken late, the history shows both days, and
-  changing its time no longer moves it back to the scheduled day.
+  changing its time no longer moves it back to the scheduled day. Imported or time-zone-shifted
+  records that already display before their due day keep a working **Change time** action.
 - No database schema change, no `.hcb` format change and no new permission. Existing 0.7.0 data
   and backups remain compatible. The end-of-day summary choice is not included in backups.
 

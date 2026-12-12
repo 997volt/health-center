@@ -1,6 +1,6 @@
 # Planned: end-of-day dose summary and late dose entry
 
-**Status: implemented on `main`, unreleased.** The plan was applied with the decisions below:
+**Status: released as 0.8.0 on 2026-12-12.** The plan was applied with the decisions below:
 the summary is off by default at **22:00**, counts unrecorded **doses**, and a dose taken on a
 later day is a **late dose** against its scheduled day. Baseline was 0.7.0 (`versionCode 8`,
 Room schema v4). No Room migration or backup format change was needed.
@@ -523,7 +523,7 @@ to reschedule dose reminders after a successful write.
 - No new permission; `tools/verify-release-permissions.sh` should still pass.
 - Device-local summary setting: mention in release notes that it must be re-enabled after a restore
   on another device.
-- Suggested version: 0.8.0, `versionCode 9`.
+- Released as 0.8.0, `versionCode 9`, on 2026-12-12.
 
 ## Test and verification gate
 
