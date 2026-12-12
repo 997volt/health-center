@@ -12,10 +12,11 @@ import java.time.ZoneId
 /**
  * Keeps an already-posted summary honest after the user records more doses.
  *
- * The app never posts a summary early: a refresh only updates or cancels a summary that the alarm
- * posted for [LocalDate.now]. When no summary was posted today, a refresh cancels a stale one only
- * once today has no missing doses — otherwise yesterday's notification is left for the next alarm
- * to replace.
+ * A refresh never posts a new summary; it only updates or cancels the one the alarm posted. The
+ * posted day is not necessarily today: a late dose for yesterday can clear yesterday's summary
+ * even while today still has its own missing doses. A notification the user tapped or dismissed is
+ * treated as gone and is not re-posted, because the alarm is the only thing allowed to start a
+ * summary.
  */
 object DaySummaryRefresher {
     suspend fun refresh(
@@ -23,17 +24,39 @@ object DaySummaryRefresher {
         app: HealthCenterApplication,
         today: LocalDate = LocalDate.now(),
     ) {
-        if (!HealthPreferences.readDaySummarySettings(context).enabled) return
-        val summary = readDaySummary(app, today) ?: return
-        val postedToday = HealthPreferences.readDaySummaryPostedDay(context) == today
-        when {
-            postedToday && (summary.isEmpty || !DaySummaryNotifications.canPost(context)) ->
-                cancel(context)
-
-            postedToday -> DaySummaryNotifications.show(context, summary)
-            summary.isEmpty -> cancel(context)
-            else -> Unit
+        if (!HealthPreferences.readDaySummarySettings(context).enabled) {
+            // A failed disable path must not leave a stale summary behind.
+            if (HealthPreferences.readDaySummaryPostedDay(context) != null) cancel(context)
+            return
         }
+
+        val postedDay = HealthPreferences.readDaySummaryPostedDay(context)
+        if (postedDay != null) {
+            val postedSummary = readDaySummary(app, postedDay) ?: return
+            if (postedSummary.isEmpty || !DaySummaryNotifications.canPost(context)) {
+                cancel(context)
+                return
+            }
+            // The plan clears a still-visible summary for an earlier day once today is complete.
+            if (postedDay != today) {
+                val todaySummary = readDaySummary(app, today) ?: return
+                if (todaySummary.isEmpty) {
+                    cancel(context)
+                    return
+                }
+            }
+            // A tapped (auto-cancelled) or swiped notification leaves the preference behind. Do
+            // not resurrect it; the next alarm is responsible for a new summary.
+            if (!DaySummaryNotifications.isShowing(context)) {
+                HealthPreferences.clearDaySummaryPosted(context)
+                return
+            }
+            DaySummaryNotifications.show(context, postedSummary)
+            return
+        }
+
+        val todaySummary = readDaySummary(app, today) ?: return
+        if (todaySummary.isEmpty) cancel(context)
     }
 
     private fun cancel(context: Context) {

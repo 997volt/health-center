@@ -183,6 +183,11 @@ object DaySummaryNotifications {
             .build()
     }
 
+    /** True while the summary notification with [NOTIFICATION_ID] is still in the shade. */
+    fun isShowing(context: Context): Boolean =
+        NotificationManagerCompat.from(context).activeNotifications
+            .any { it.id == NOTIFICATION_ID }
+
     fun cancel(context: Context) {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }

@@ -86,6 +86,50 @@ class DaySummaryRefresherTest {
     }
 
     @Test
+    fun aRefreshDoesNotRepostADismissedSummary() = runBlocking {
+        insertMedication(times = 1)
+        DaySummaryDelivery(context, application).deliver(day)
+        // A tap (auto-cancel) or a swipe removes the notification but not the posted-day marker.
+        DaySummaryNotifications.cancel(context)
+
+        DaySummaryRefresher.refresh(context, application, day)
+
+        assertThat(
+            shadowOf(manager).getNotification(DaySummaryNotifications.NOTIFICATION_ID),
+        ).isNull()
+        assertThat(HealthPreferences.readDaySummaryPostedDay(context)).isNull()
+    }
+
+    @Test
+    fun aLateDoseClearsTheSummaryForItsDueDay() = runBlocking {
+        val medicationId = insertMedication(times = 1)
+        DaySummaryDelivery(context, application).deliver(day)
+        // Monday's dose is recorded on Tuesday; Tuesday's own dose is still unrecorded.
+        insertDose(medicationId, slotIndex = 0, dueDate = day)
+
+        DaySummaryRefresher.refresh(context, application, day.plusDays(1))
+
+        assertThat(
+            shadowOf(manager).getNotification(DaySummaryNotifications.NOTIFICATION_ID),
+        ).isNull()
+        assertThat(HealthPreferences.readDaySummaryPostedDay(context)).isNull()
+    }
+
+    @Test
+    fun aRefreshClearsAPostedSummaryAfterTheSettingIsDisabled() = runBlocking {
+        insertMedication(times = 1)
+        DaySummaryDelivery(context, application).deliver(day)
+        HealthPreferences(context).setDaySummaryEnabled(false)
+
+        DaySummaryRefresher.refresh(context, application, day)
+
+        assertThat(
+            shadowOf(manager).getNotification(DaySummaryNotifications.NOTIFICATION_ID),
+        ).isNull()
+        assertThat(HealthPreferences.readDaySummaryPostedDay(context)).isNull()
+    }
+
+    @Test
     fun aRefreshCancelsTheSummaryWhenEverythingIsRecorded() = runBlocking {
         val medicationId = insertMedication(times = 1)
         DaySummaryDelivery(context, application).deliver(day)
