@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+@Suppress("DEPRECATION") // Robolectric exposes ScheduledAlarm.operation/triggerAtTime as fields.
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class DaySummarySchedulerTest {
@@ -80,6 +81,7 @@ class DaySummarySchedulerTest {
         val day = intent.getLongExtra(DaySummaryReceiver.EXTRA_SUMMARY_DAY, Long.MIN_VALUE)
         val today = LocalDate.now()
         assertThat(day).isIn(listOf(today.toEpochDay(), today.plusDays(1).toEpochDay()))
+        assertThat(intent.data?.toString()).endsWith(day.toString())
     }
 
     @Test
@@ -98,6 +100,22 @@ class DaySummarySchedulerTest {
     fun cancelRemovesThePendingAlarm() {
         HealthPreferences(context).setDaySummaryEnabled(true)
         DaySummaryScheduler(context).ensureScheduled()
+
+        DaySummaryScheduler(context).cancel()
+
+        assertThat(shadowOf(alarmManager).scheduledAlarms).isEmpty()
+    }
+
+    @Test
+    fun cancelAlsoRemovesAnAlarmInstalledForTomorrow() {
+        HealthPreferences(context).apply {
+            setDaySummaryEnabled(true)
+            // Midnight is already past for every real-clock run except 00:00:00 exactly, where
+            // the scheduler still rolls forward, so the alarm targets tomorrow.
+            setDaySummaryTime(LocalTime.MIDNIGHT)
+        }
+        DaySummaryScheduler(context).ensureScheduled()
+        assertThat(shadowOf(alarmManager).scheduledAlarms).hasSize(1)
 
         DaySummaryScheduler(context).cancel()
 

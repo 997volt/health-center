@@ -13,9 +13,12 @@ import java.time.ZonedDateTime
 /**
  * One inexact daily alarm for the end-of-day summary, in the same style as dose reminders.
  *
- * A one-shot alarm re-schedules itself from the receiver; the stable action + data URI makes
- * cancellation deterministic. The alarm carries the day it is meant to summarise, so a delivery
- * delayed past midnight still reports the intended day.
+ * A one-shot alarm re-schedules itself from the receiver. The data URI includes the target day,
+ * so scheduling tomorrow's summary does not replace a still-pending alarm for today; an app start
+ * just after the configured time cannot silently drop that day's summary. Cancellation covers
+ * today through the next two days, which is every target the scheduler can have installed. The
+ * alarm carries the day it is meant to summarise, so a delivery delayed past midnight still
+ * reports the intended day.
  */
 class DaySummaryScheduler(context: Context) {
     private val appContext = context.applicationContext
@@ -41,15 +44,20 @@ class DaySummaryScheduler(context: Context) {
     }
 
     fun cancel() {
-        val pending = pendingIntent(LocalDate.now())
-        alarmManager?.cancel(pending)
-        pending.cancel()
+        val today = LocalDate.now()
+        // Today and tomorrow cover the normal cases; the extra day absorbs a time-zone shift that
+        // happened after the last schedule.
+        for (offset in 0L..2L) {
+            val pending = pendingIntent(today.plusDays(offset))
+            alarmManager?.cancel(pending)
+            pending.cancel()
+        }
     }
 
     private fun pendingIntent(day: LocalDate): PendingIntent {
         val intent = Intent(appContext, DaySummaryReceiver::class.java).apply {
             action = DaySummaryReceiver.ACTION_DAY_SUMMARY
-            data = "healthcenter://day-summary".toUri()
+            data = "healthcenter://day-summary/${day.toEpochDay()}".toUri()
             putExtra(DaySummaryReceiver.EXTRA_SUMMARY_DAY, day.toEpochDay())
         }
         return PendingIntent.getBroadcast(
