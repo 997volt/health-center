@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
@@ -68,6 +69,8 @@ class ReminderNotificationsTest {
         assertThat(notification.actions.map { it.title.toString() })
             .containsExactly("Taken", "Snooze ~10 min")
             .inOrder()
+        assertThat(notification.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
+        assertThat(notification.publicVersion.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
         val taken = shadowOf(notification.actions.first().actionIntent).savedIntent
         assertThat(taken.component?.className)
             .isEqualTo(ReminderActionReceiver::class.java.name)
@@ -94,6 +97,7 @@ class ReminderNotificationsTest {
             snoozed = true,
         )
         assertThat(snoozed.extras.getCharSequence("android.text").toString()).contains("Snoozed")
+        assertThat(snoozed.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
 
         val confirmation = ReminderNotifications.createTakenConfirmation(
             context = context,
@@ -103,6 +107,7 @@ class ReminderNotificationsTest {
             takenAtMillis = 1_000L,
         )
         assertThat(confirmation.actions.map { it.title.toString() }).containsExactly("Undo")
+        assertThat(confirmation.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
         assertThat(confirmation.publicVersion.actions).isNull()
     }
 

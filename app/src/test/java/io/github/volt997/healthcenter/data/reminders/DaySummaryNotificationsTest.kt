@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.MainActivity
+import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.data.HealthPreferences
 import io.github.volt997.healthcenter.domain.AppLanguage
 import io.github.volt997.healthcenter.domain.DaySummary
@@ -72,6 +73,7 @@ class DaySummaryNotificationsTest {
 
         assertThat(notification.extras.getCharSequence("android.title").toString())
             .isEqualTo("3 doses not recorded")
+        assertThat(notification.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
         assertThat(notification.extras.getCharSequence("android.text").toString())
             .isEqualTo("Metformin, Vitamin D")
         val bigText = notification.extras.getCharSequence("android.bigText").toString()
@@ -86,6 +88,7 @@ class DaySummaryNotificationsTest {
         val notification = DaySummaryNotifications.createNotification(context, summary, now = summary.date)
 
         val public = requireNotNull(notification.publicVersion)
+        assertThat(public.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
         assertThat(public.extras.getCharSequence("android.title").toString())
             .isEqualTo("Dose summary")
         assertThat(public.extras.getCharSequence("android.text").toString())

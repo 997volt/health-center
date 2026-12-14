@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.volt997.healthcenter.MainActivity
+import io.github.volt997.healthcenter.R
 import io.github.volt997.healthcenter.data.reminders.ReminderNotifications
 import io.github.volt997.healthcenter.domain.FrequencyPeriod
 import io.github.volt997.healthcenter.domain.Medication
@@ -41,6 +42,9 @@ class BackupFailureNotifierTest {
         assertThat(channel.importance).isEqualTo(NotificationManager.IMPORTANCE_LOW)
         val notification = shadowOf(manager).getNotification(BackupFailureNotifier.NOTIFICATION_ID)
         assertThat(notification).isNotNull()
+        assertThat(notification.smallIcon.resId).isEqualTo(R.drawable.ic_notification)
+        assertThat(requireNotNull(notification.publicVersion).smallIcon.resId)
+            .isEqualTo(R.drawable.ic_notification)
         assertThat(notification!!.extras.getCharSequence("android.text").toString())
             .contains("backup folder")
         val intent = shadowOf(notification.contentIntent).savedIntent
