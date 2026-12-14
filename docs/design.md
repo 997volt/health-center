@@ -4,11 +4,12 @@ Health Center is a calm, local-only health journal for four body metrics and the
 you take. It is designed to feel like a sibling of `997volt/workout`, not a generic Material
 fitness template.
 
-> **Status:** 0.8.0 released, including encrypted storage, the one-file whole-data backup,
+> **Status:** 0.8.1 released, including encrypted storage, the one-file whole-data backup,
 > optional automatic local backup, local dose reminders, notification actions with Undo,
 > notification settings feedback, Past dose backfill, active medication history (Room v4), the
-> opt-in end-of-day dose summary and late-dose entry. Neither new feature changes the schema or the
-> backup format. See the [README](../README.md) for build, test and privacy details.
+> opt-in end-of-day dose summary, late-dose entry and the white pulse notification icon. The
+> 0.8.0 features do not change the schema or the backup format. See the [README](../README.md)
+> for build, test and privacy details.
 
 ## Product intent
 
@@ -256,7 +257,9 @@ replacing the regular next alarm; the returning notification is marked Snoozed).
 notification warning opens Android's notification settings, and reminder cards show a small
 **Notifications off** indicator when posting is unavailable. Marking a dose,
 editing or archiving a medication, and disabling reminders cancel the affected alarms and
-notifications. There is no reminder server, no network path and no exact-alarm permission.
+notifications. Every notification uses the app's white pulse mark as its small icon; the launcher
+icon is a separate asset. There is no reminder server, no network path and no exact-alarm
+permission.
 
 ## End-of-day summary
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2026-12-14
+
+- The notification small icon is now the app's white pulse mark instead of the generic bell. It
+  applies to dose reminders, the Taken confirmation, Snoozed reminders, the end-of-day summary
+  and backup-failure notices. Notification text, channels, actions, the launcher icon and
+  permissions are unchanged.
+
 ## 0.8.0 — 2026-12-12
 
 - Optional **End-of-day summary**: one notification at a chosen time (22:00 by default) states how

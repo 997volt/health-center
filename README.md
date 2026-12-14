@@ -10,15 +10,15 @@ screen titles, and a bottom tab bar with a selected pill. The domain is differen
 about four everyday measurements, the medications you take, and the direction they form over
 time.
 
-> **Status:** 0.8.0 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
+> **Status:** 0.8.1 released. [Download the signed APK](https://github.com/997volt/health-center/releases/latest)
 > for Android 8.0+. The database is encrypted at rest, and Settings exports one passphrase-
 > protected (or deliberately unprotected) `.hcb` backup containing every reading and medication.
 > 0.6.0 added optional local dose reminders, a **Past dose** action and a correctable active
 > medication history (Room v4). **0.6.1** added Taken/Snooze notification actions with Undo,
 > notification-settings access and a notifications-off card indicator. **0.7.0** added optional
-> daily automatic local backup to a user-selected folder. **0.8.0** adds an opt-in end-of-day
-> summary notification and late-dose recording; neither changes the Room schema or the backup
-> format.
+> daily automatic local backup to a user-selected folder. **0.8.0** added an opt-in end-of-day
+> summary notification and late-dose recording; neither changed the Room schema or the backup
+> format. **0.8.1** replaces the notification bell with the app's white pulse mark.
 >
 > **Google Play:** the app is **not** submitted to Play. The listing copy, health/data-safety
 > answers and submission checklist in [play/README.md](play/README.md) and
